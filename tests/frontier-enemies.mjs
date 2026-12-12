@@ -53,9 +53,9 @@ assert.deepEqual(bosses,new Set(Object.keys(frontierBosses)));
 assert.deepEqual(mobs,new Set(Object.keys(frontierMobs)));
 console.log('新增首领两阶段轮转、模板映射及小怪前摇、命中与收势通过。');
 
-// 画稿和姿态的替换不能改变攻击、碰撞、悬浮、生命、速度和掉落。
+// 平衡调整后的实战值。画稿替换不能影响攻击、碰撞、悬浮与掉落。
 for(const [id,size,hp,speed,damage,float,skill] of [
-  ['reefSpire',113,425,40,22,false,'fan'],['frostEye',112,370,50,21,true,'twin']
+  ['reefSpire',113,438,41,22.88,false,'fan'],['frostEye',112,381,52,21.84,true,'twin']
 ]){
   const d=enemies[id];
   assert.deepEqual([d.size,d.hp,d.speed,d.damage,!!d.float,d.pattern,d.xp],[size,hp,speed,damage,float,'fan',undefined]);

@@ -7,9 +7,28 @@ import { DamageLog } from '../src/engine/damage.js';
 
 const close=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' != '+b);
 for(const [id,mob] of Object.entries(enemies)){
-  const {armor,resist}=defenseOf(id);
-  const lo=mob.pattern?.05:0,hi=mob.pattern?.20:.15;
-  assert(armor>=lo&&armor<=hi&&resist>=lo&&resist<=hi&&armor!==resist,id);
+  const base=defenseOf(id),{armor,resist}=base;
+  const strong=Math.max(armor,resist),weak=Math.min(armor,resist);
+  assert(weak>=.02&&weak<=.10,id);
+  assert(strong>=(mob.pattern ? .27 : .22)&&strong<=(mob.pattern ? .40 : .35),id);
+  assert(strong-weak>=.16-1e-8,id);
+  assert.equal(base.state,'');
+  const e={boss:!!mob.pattern,action:{time:0,wind:.75,duration:.5,recovery:.6}};
+  const raised=defenseOf(id,e);
+  if(!mob.pattern){assert.equal(raised,base);continue;}
+  assert.equal(raised.state,'蓄力',id);
+  close(Math.max(raised.armor,raised.resist),strong+.09);
+  close(Math.min(raised.armor,raised.resist),weak);
+  e.action.time=.75;
+  assert.equal(defenseOf(id,e),base);
+  e.action.time=1.25;
+  const open=defenseOf(id,e);
+  assert.equal(open.state,'破绽',id);
+  assert(open.armor<=armor*.5&&open.resist<=resist*.5,id);
+  e.action.time=1.85;
+  assert.equal(defenseOf(id,e),base);
+  e.action=null;
+  assert.equal(defenseOf(id,e),base);
 }
 for(const stage of Object.values(stages)){
   for(const ids of [stage.mobs,[...stage.bosses,stage.finalBoss]]){
@@ -17,7 +36,32 @@ for(const stage of Object.values(stages)){
     assert(values.some(d=>d.armor>d.resist)&&values.some(d=>d.resist>d.armor));
   }
 }
-assert.deepEqual(defenseOf(undefined),{armor:0,resist:0});
+assert.deepEqual(defenseOf(undefined),{armor:0,resist:0,state:''});
+assert.equal(defenseOf('toString',{boss:true,action:{time:0,wind:1}}),defenseOf(undefined));
+assert(defenseOf('golem').armor>defenseOf('golem').resist);
+assert(defenseOf('sandOracle').armor<defenseOf('sandOracle').resist);
+{
+  const m={time:0,wind:Infinity,duration:0,recovery:.79,last:0,timers:[{done:false}],motions:[]};
+  const e={boss:true,maneuver:m};
+  const base=defenseOf('hollow');
+  assert.equal(defenseOf('hollow',e),base);
+  Object.assign(m,{time:.1,wind:1,duration:.18,last:1,motions:[{start:.3,end:1}]});
+  const guard=defenseOf('hollow',e);
+  close(guard.armor,base.armor+.13);
+  close(guard.resist,base.resist);
+  m.time=.6;
+  assert.equal(defenseOf('hollow',e),base);
+  m.time=1.2;
+  assert.equal(defenseOf('hollow',e),base);
+  m.timers[0].done=true;
+  Object.assign(m,{last:2,duration:1.18});
+  m.time=2.1;
+  assert.equal(defenseOf('hollow',e),base);
+  m.time=2.3;
+  assert.equal(defenseOf('hollow',e).state,'破绽');
+  m.time=2.8;
+  assert.equal(defenseOf('hollow',e),base);
+}
 for(const id of Object.keys(actives))assert(['physical','magic'].includes(damageClass(id)),id);
 for(const {from,to} of recipes)assert.equal(damageClass(to),damageClass(from[0]));
 assert.equal(damageClass('bolt'),'magic');
@@ -38,7 +82,7 @@ function trial(hero='blue'){
   for(const id of ['needle','bolt','bomb','trait','citrus',null]){
     const before=e.hp;
     hit(g,e,100,g.player,id);
-    close(before-e.hp,['needle','bomb','citrus'].includes(id)?94:88);
+    close(before-e.hp,['needle','bomb','citrus'].includes(id)?94:70);
     assert(g.fx.at(-1).damageClass!=='true');
   }
   delete e.type;
@@ -49,6 +93,7 @@ function trial(hero='blue'){
 {
   const {g,e}=trial('yuzu');
   g.player.trueUntil=10.5;
+  e.action={time:.1,wind:.75,duration:.5,recovery:.6};
   for(const id of [...Object.keys(actives),'bomb','trait','citrus']){
     const before=e.hp;
     hit(g,e,10,g.player,id);
@@ -58,11 +103,17 @@ function trial(hero='blue'){
   // 地图伤害不能偷用角色的真伤倍率。
   const hp=e.hp;
   hit(g,e,100,g.player,null);
-  close(hp-e.hp,88);
+  close(hp-e.hp,61);
+  e.action.time=1.3;
+  const openHp=e.hp;
+  hit(g,e,100,g.player,'bolt');
+  close(openHp-e.hp,150);
   g.time=10.5;
   const before=e.hp;
   hit(g,e,100,g.player,'citrus');
-  close(before-e.hp,94);
+  close(before-e.hp,98);
+  hit(g,e,100,g.player,'bolt');
+  close(before-e.hp,98+91);
 }
 {
   const {g,e}=trial('yuzu');
@@ -70,11 +121,11 @@ function trial(hero='blue'){
   g.passive.set('crit',2);g.passive.set('cadence',1);
   e.beats=4;
   hit(g,e,100,g.player,'bolt');
-  close(g.damageLog.snapshot(g.time).total,(100*1.14+16)*.88);
+  close(g.damageLog.snapshot(g.time).total,(100*1.14+16)*.70);
   g.player.trueUntil=11;
   e.beats=4;
   hit(g,e,100,g.player,'bolt');
-  close(5000-e.hp,(100*1.14+16)*(.88+1.5));
+  close(5000-e.hp,(100*1.14+16)*(.70+1.5));
 }
 {
   const {g,e}=trial('yuzu');

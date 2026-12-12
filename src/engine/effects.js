@@ -236,6 +236,7 @@ export function paintEffects(view,game,asset){
   const {ctx:c,zoom:z}=view,p=game.player;
   // 同一小片区域只显示最新的一次友方溅射与数字，保留每条连锁和所有敌方信号。
   const seen=view.fxDensity<.78?new Set():null;
+  let contacts=view.fxDensity<.7?3:7;
   if(p.doll){
     for(const f of game.fx)if(f.kind==='sword'&&view.visible(f.x,f.y,f.r+60))
       paintSwordArt(view,f,view.x(f.x),view.y(f.y),1-f.life/f.max);
@@ -257,7 +258,7 @@ export function paintEffects(view,game,asset){
     if(fx.kind==='signature')impact(view,fx,asset,x,y,phase);
     if(fx.kind==='number'){
       if(view.fxDensity<.6&&phase>.46)continue;
-      if(fx.cutKind!=null)drawContact(view,fx,x,y,phase);
+      if(fx.cutKind!=null&&phase<.68&&(fx.finish||contacts-- > 0))drawContact(view,fx,x,y,phase);
       if(fx.damage){damageText(view,fx,x,y,phase);continue;}
       c.save();c.globalAlpha=(1-phase)*view.fxDensity;
       c.fillStyle=fx.color;c.font='bold 13px system-ui';c.textAlign='center';

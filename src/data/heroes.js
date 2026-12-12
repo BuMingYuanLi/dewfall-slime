@@ -1,3 +1,4 @@
+import {giftsFor} from './hero-gifts.js';
 export const heroes={
   blue:{name:'露滴',art:'slime',color:'#8bdcff',nameTrait:'浪返',trait:'每第三次闪避掀起一道水浪，对周围敌人造成 24 点伤害。',weapon:'bolt'},
   ruby:{name:'绯焰',art:'slimeRuby',color:'#ff967e',nameTrait:'背水战意',trait:'生命上限减少 25，损失生命的比例越高，武器增伤越高，最高 75%。',weapon:'comet'},
@@ -12,6 +13,7 @@ export const heroes={
   quartz:{name:'晶栗',art:'slimeQuartz',color:'#ffb09c',nameTrait:'晶壳',trait:'静止 1.5 秒凝成晶壳，下一次受伤减半。移动时保留已凝成的晶壳。',weapon:'snare'},
   zest:{name:'闪柠',art:'slimeZest',color:'#e1ff73',nameTrait:'蓄电',trait:'每次闪避后，武器冷却速度提高 40%，持续 0.9 秒。再次闪避刷新时间。',weapon:'scythe'},
   ink:{name:'墨团',art:'slimeInk',color:'#acbaff',nameTrait:'远墨',trait:'武器命中时，若目标与你相距至少 180，伤害提高 25%，飘字变为淡紫色。',weapon:'shard'},
-  yuzu:{name:'魔王兔',art:'slime',color:'#ffcf76',nameTrait:'斜月剑舞',trait:'近身自动交替斜斩，穿插横扫和竖劈。点「王权」或按 E，15 秒内所有攻击造成 1.5 倍真伤，冷却 45 秒。',weapon:'citrus'}
+  yuzu:{name:'魔王兔',art:'slime',color:'#ffcf76',nameTrait:'斜月剑舞',trait:'王权持续 15 秒，1.5 倍真伤，冷却 45 秒。',weapon:'citrus'}
 };
+for(const [id,h] of Object.entries(heroes))h.talents=giftsFor(id);
 export const DEFAULT_HERO='blue';

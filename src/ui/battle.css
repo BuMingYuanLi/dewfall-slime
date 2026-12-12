@@ -108,3 +108,10 @@
 @media(max-height:580px),(max-width:940px){
   #hud #field-hint{right:.4em;top:max(4.8em,50px);max-width:27vw;font-size:1em}
 }
+
+#hud #boss-guard{display:block;line-height:1.22;font-size:max(.88em,10px);color:#c5dffa;font-variant-numeric:tabular-nums}
+#hud #boss-guard[data-phase="蓄力"]{color:#ffc47d}
+#hud #boss-guard[data-phase="破绽"]{color:#7cffe3;font-weight:bold}
+#overlay .hero-gifts{display:block;color:#c0d6ee;line-height:1.36;margin-top:.22em}
+#overlay .hero-gifts span{display:block}
+#overlay .hero-gifts b{color:#92ecdf}

@@ -19,7 +19,15 @@ export const attacks={
 };
 export function startAttack(g,e,skill=nextMode(e),leg=0){
   const [label,mode,wind,duration,recovery]=attacks[skill];
-  const p=g.player,angle=aimAt(e,p),spec=intel(e.type);
+  // 蓄力前短距截击，预警一旦出现，方向和落点就不再跟着玩家变化。
+  let p=g.player;
+  if(g.world.duelWalls&&dist(e,p)>94&&['rush','trample','leap','doubleLeap','fan'].includes(skill)){
+    const vx=p.vxSample||0,vy=p.vySample||0;
+    const lead=Math.min(e.enraged?.3:.21,62/(Math.hypot(vx,vy)||1));
+    const next={x:p.x+vx*lead,y:p.y+vy*lead};
+    if(!blockedBy(e,next,g.world.barriers)&&!blockedBy(p,next,g.world.barriers))p=next;
+  }
+  const angle=aimAt(e,p),spec=intel(e.type);
   const a=e.action={skill,mode,label,leg,angle,aim:{x:p.x,y:p.y},from:{x:e.x,y:e.y},
     time:0,wind:leg?.49:wind,duration,recovery,struck:false,beat:0,spec,
     radius:mode==='charge'?e.size*.25+12:skill==='doubleLeap'?93:112};
@@ -39,6 +47,11 @@ export function startAttack(g,e,skill=nextMode(e),leg=0){
     a.repeats=skill==='leap'?1:2;
     if(a.repeats>1)a.label=label+' '+(leg+1)+'/2';
     standOutside(a.aim,g.world.barriers,e.size*.18);
+  }
+  // 把连招末段之后的一部分走位时间移到收招，保留躲完再反击的时间。
+  if(g.world.duelWalls&&!(leg+1<a.repeats)){
+    a.opening=e.enraged?.17:.31;
+    a.recovery+=a.opening;
   }
   if(skill==='summon'){
     if(g.world.duelWalls)a.label='封印爆裂';
@@ -166,7 +179,7 @@ export function stepAttack(g,e,dt){
     if(a.leg+1<a.repeats&&dist(p,e)<610){startAttack(g,e,a.skill,a.leg+1);return;}
     e.action=null;e.lift=0;
     e.attackWait=e.phasePending?.39:
-      g.world.duelWalls?(e.pattern==='cycle'?.94:1.27)*(e.enraged?.57:1):
+      g.world.duelWalls?(e.pattern==='cycle'?.94:1.27)*(e.enraged?.57:1)-(a.opening||0):
       (e.pattern==='cycle'?1.46:1.88)*(e.enraged?.63:1);
   }
 }

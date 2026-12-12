@@ -35,6 +35,72 @@ function strike(game,enemy,action,move,barriers){
      !blockedBy(enemy,p,barriers)&&!blockedBy(aim,p,barriers))game.hurt(enemyPower(game,enemy),move.mode==='pulse'?'magic':'physical');
 }
 
+// 只用已经走出的速度做短预判。急转、停步、贴脸或躲到掩体后都能破坏预判。
+function anticipate(enemy,p,gap,seconds,limit,barriers){
+  const vx=p.vxSample||0,vy=p.vySample||0;
+  if((!vx&&!vy)||gap<34||!limit)return p;
+  const t=Math.min(seconds,limit/Math.hypot(vx,vy));
+  const ahead={x:p.x+vx*t,y:p.y+vy*t};
+  if(barriers.length&&(blockedBy(p,ahead,barriers)||blockedBy(enemy,ahead,barriers)))return p;
+  return ahead;
+}
+
+// 远程优先找同时能走到、能看见目标的侧翼射点。转角两边都不通则交回原有绕障寻路。
+function firingPoint(enemy,p,focus,range,nx,ny,side,barriers,radius){
+  const back=range*.69,offset=range*.35;
+  for(let i=0;i<2;i++){
+    const along=i?-side:side;
+    const point={x:focus.x-back*nx-along*offset*ny,y:focus.y-back*ny+along*offset*nx};
+    if(!barriers.length||(!blockedBy(enemy,point,barriers,radius)&&!blockedBy(point,p,barriers)))return point;
+  }
+  return p;
+}
+
+function approach(enemy,p,move,gap,barriers,radius){
+  const ranged=move.mode==='shot';
+  const flank=move.mode==='sting'||move.mode==='bite';
+  const press=move.mode==='pulse'||move.mode==='sweep';
+  const seed=enemy.poseSeed||0,side=Math.floor(seed*3)%2?1:-1;
+  const nx=(p.x-enemy.x)/gap,ny=(p.y-enemy.y)/gap;
+  // 快速近战抢侧翼，范围攻击卡在前进方向，重型敌人压正面。越近越直接追身。
+  const closing=unit((gap-30)/100);
+  const focus=anticipate(enemy,p,gap,ranged ? .26 : press ? .35 : flank ? .42 : .19,
+    closing*(ranged?32:press?45:flank?62:27),barriers);
+  if(ranged&&gap<move.range*1.48)
+    return firingPoint(enemy,p,focus,move.range,nx,ny,side,barriers,radius);
+  if(!flank&&!ranged&&move.mode!=='sweep')return focus;
+  const span=side*unit((gap-move.range*.82)/120)*
+    (move.mode==='sting'?72:move.mode==='sweep'?31:44);
+  if(!span)return focus;
+  const point={x:focus.x-ny*span,y:focus.y+nx*span};
+  return barriers.length&&blockedBy(enemy,point,barriers,radius)?p:point;
+}
+
+function steer(enemy,p,move,gap,barriers,radius,lured){
+  // 每只怪错开重算。缓存只供寻路，绝不拿旧位置判定攻击。
+  const age=enemy.age||0;
+  const direct=lured||gap>480||(gap<move.range*.75&&move.mode!=='shot');
+  if(enemy.planFor===p&&(direct?enemy.waypoint===p:enemy.planUntil>age))return enemy.waypoint;
+  const point=direct?p:approach(enemy,p,move,gap,barriers,radius);
+  if(enemy.planFor!==p||(enemy.route===enemy.waypoint&&point!==enemy.waypoint))enemy.routeUntil=0;
+  enemy.planFor=p;enemy.planUntil=direct?0:age+.24+(enemy.poseSeed||0)*.014;
+  enemy.waypoint=point;
+  return point;
+}
+
+function prepare(enemy,p,move,gap,barriers,lured){
+  const shot=move.mode==='shot',pulse=move.mode==='pulse';
+  const lead=shot ? .31+gap/move.speed*.18 : move.mode==='sting' ? .21 : move.mode==='bite' ? .13 : .18;
+  const limit=shot ? gap*.34 : Math.min(gap*.48,move.radius*.69);
+  const target=lured||pulse?p:anticipate(enemy,p,gap,lead,limit,barriers);
+  const angle=Math.atan2(target.y-enemy.y,target.x-enemy.x);
+  const reach=pulse?0:Math.min(target===p?gap:dist(enemy,target),move.range-move.radius*.23);
+  const aim=shot?{x:target.x,y:target.y}:{x:enemy.x+Math.cos(angle)*reach,y:enemy.y+Math.sin(angle)*reach};
+  enemy.monsterAction={time:0,angle,aim,struck:false};
+  enemy.planUntil=enemy.routeUntil=0;
+  enemy.moving=false;
+}
+
 export function stepMonster(game,enemy,dt,barriers,radius,speed,gap){
   const profile=monsterTypes[enemy.type],move=profile.move;
   if(enemy.freezeUntil>game.clock){enemy.moving=false;return;}
@@ -68,13 +134,11 @@ export function stepMonster(game,enemy,dt,barriers,radius,speed,gap){
   }
   const ready=gap<move.range&&enemy.attackWait<=0&&!blockedBy(enemy,p,barriers);
   if(ready){
-    const angle=Math.atan2(p.y-enemy.y,p.x-enemy.x);
-    const reach=move.mode==='pulse'?0:Math.min(gap,move.range-move.radius*.23);
-    const aim=move.mode==='shot'?{x:p.x,y:p.y}:{x:enemy.x+Math.cos(angle)*reach,y:enemy.y+Math.sin(angle)*reach};
-    enemy.monsterAction={time:0,angle,aim,struck:false};
-    enemy.moving=false;
+    prepare(enemy,p,move,gap,barriers,p!==game.player);
     return;
   }
-  if(gap>23)walkEnemy(enemy,p,barriers,radius,speed,dt);
-  else enemy.moving=false;
+  if(speed>0&&gap>23){
+    const waypoint=steer(enemy,p,move,gap,barriers,radius,p!==game.player);
+    walkEnemy(enemy,waypoint,barriers,radius,speed,dt);
+  }else enemy.moving=false;
 }

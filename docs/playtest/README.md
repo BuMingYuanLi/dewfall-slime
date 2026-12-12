@@ -1,3 +1,37 @@
+# 试玩 4 · 双天赋和首领双抗
+
+![魔王兔常态、王权及剑术联动](royal4.webp)
+
+[横屏浏览器录制与绘制耗时对照](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49018967535)。使用 960 × 460 视口，按每秒 20 帧采样 203 帧。脚本固定敌人位置、血量和装备，逐帧推进实际剑术和渲染逻辑。回放帧率与手机实际帧率无关。
+
+## 战斗尺寸与天赋
+
+![露滴、魔王兔和暮绒的等比例对照](v4-sizeCompare.jpg)
+![640 × 295 横屏的整备页](v4-setup4.jpg)
+
+## 王权前后
+
+![斜斩](v4-duel3.jpg)
+![狂刃](v4-duel33.jpg)
+![回身扫切](v4-duel63.jpg)
+![封王夺势](v4-link46.jpg)
+
+## 铜砂祭司
+
+下图使用同一招「星爆」检查实时双抗。蓄力期间物抗 6%、法抗 45%，收招露出破绽后降到 2% 和 11%。
+
+![蓄力](v4-guard4.jpg)
+![破绽](v4-open4.jpg)
+
+## 安卓 14 模拟器
+
+[试玩 3 覆盖升级到试玩 4](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49019050773)。以下为安装 APK 后的系统截图，已缩小方便查看。
+
+![整备](phoneSetup4.jpg)
+![战斗](phoneBattle4.jpg)
+
+---
+
 # 试玩 3 · 魔王兔剑术
 
 ![斜月剑舞、王权与剑术羁绊](royal.webp)

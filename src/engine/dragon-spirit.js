@@ -219,3 +219,8 @@ export function drawDragon(c,t,age,calm,detail,facing){
   breath(c,phase,fine);
   c.restore();
 }
+
+// 直接绘制到人物的变换矩阵，避免每帧在两个画布之间拷贝材质。
+export function drawSpirit(c,t,age,calm,detail,facing){
+  if(calm||age>0)drawDragon(c,t,age,calm,detail,facing);
+}

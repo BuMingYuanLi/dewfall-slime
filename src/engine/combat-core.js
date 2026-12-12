@@ -48,7 +48,7 @@ export function hit(game,target,amount,source=game.player,origin=true){
     }
   }
   // 先完成增伤、暴击和连击，再按本次攻击的属性统一减免一次。
-  const kind=damageClass(origin,game),def=defenseOf(target.type);
+  const kind=damageClass(origin,game),def=defenseOf(target.type,target);
   if(kind==='true')amount*=CROWN_MULTIPLIER;
   else amount*=1-(kind==='physical'?def.armor:def.resist);
   // 先结算本次命中的有效伤害，再用剩余生命计算霜裂，避免过量伤害或重复归属。
@@ -68,7 +68,13 @@ export function hit(game,target,amount,source=game.player,origin=true){
   target.hitAngle=Math.atan2(target.y-source.y,target.x-source.x);
   const cutKind=game.setup?.hero==='yuzu'&&origin&&origin!=='bomb'&&origin!=='trait'
     ?(origin==='citrus'?(game.player?.swordPose?.kind??2):origin):null;
-  if(game.fx.length<100)game.fx.push({cutKind,kind:'number',damage:true,damageClass:kind,heavy:critical||resonance,finish:target.hp<=0,angle:target.hitAngle,
+  // 同一目标的连招伤害分列，保留每段的数值和命中位置。
+  let lane=0;
+  if(cutKind!=null){
+    const n=game.time-(target.lastCut??-1)<.44?((target.cutSlot||0)+1)%5:0;
+    lane=[0,-1,1,-2,2][n];target.cutSlot=n;target.lastCut=game.time;
+  }
+  if(game.fx.length<100)game.fx.push({cutKind,lane,kind:'number',damage:true,damageClass:kind,heavy:critical||resonance,finish:target.hp<=0,angle:target.hitAngle,
     x:target.x,y:target.y-15,text:Math.ceil(amount)+(critical?'!':''),
     color:farInk?'#c6b4ff':critical?'#ffab62':resonance?'#ecacff':target.boss?'#f1cc84':'#daf8e9',life:.55,max:.55});
   if(target.hp>0)return;

@@ -43,6 +43,13 @@ for(const [id,{model,name,hp,speed,damage}] of Object.entries(frontierMobs)){
   enemies[id]={...enemies[model],model,name,hp,speed,damage};
 }
 
+// 先合并借用外形的单位，再做统一调整，避免继承时二次放大。
+for(const enemy of Object.values(enemies)){
+  enemy.hp=Math.round(enemy.hp*(enemy.pattern?1.03:1.04));
+  enemy.speed=Math.ceil(enemy.speed*1.025);
+  enemy.damage=+(enemy.damage*1.04).toFixed(2);
+}
+
 export const biomes = {
   reef:{name:'潮汐礁湾',base:'#104653',density:[3,6],props:['coral','coral','fern','stone','fern']},
   tidepool:{name:'珊瑚浅滩',base:'#2d746e',density:[2,4],props:['coral','stone','fern','fern']},
@@ -104,8 +111,8 @@ export const stages = {
     subtitle:'月海晶簇之间，陨石雨会追踪你的足迹。',
     regions:['moon'],foreign:[],bosses:['amethyst','orbit','luna','eclipse'],finalBoss:'selene',
     mobs:['moonRock','moonEye','moonJelly'],
-    // 着陆区给较轻的月灵留出位置，40 秒后恢复常规波次，保留重甲傀儡的地图特色。
-    phases:phases(['着陆点','静海盆地','月背','晶脉裂谷','月神殿']).map((v,i)=>i===0?{...v,weights:[5,1,4]}:v),bossTimes,
+    // 着陆区重甲傀儡占三成，第二波四成；进入首领战后恢复常规波次。
+    phases:phases(['着陆点','静海盆地','月背','晶脉裂谷','月神殿']).map((v,i)=>i<2?{...v,weights:i?[4,3,3]:[3,2,5]}:v),bossTimes,
     event:{kind:'meteor',name:'月海陨雨',warning:'陨石即将坠落。',description:'观察落点，离开紫色星标。',first:[20,32],duration:[10,14],repeat:[48,72]}
   },
   reef:{

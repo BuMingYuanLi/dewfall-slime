@@ -75,6 +75,15 @@ function score(s,card){
         e=g.targets[i]={type:e.type,damage:e.damage,size:e.size,float:e.float,x:e.x,y:e.y,
           maxHp:e.maxHp,hp:e.maxHp,expendable:true};
       }
+      if(e.boss&&s.bossAction){
+        const a=s.bossAction,key=a.special?'maneuver':'action';
+        const end=(a.special?a.last:a.wind+a.duration)+a.recovery;
+        if(a.time+g.time<end){
+          if(!e[key])e[key]={...a,timers:a.timers?.map(x=>({...x}))};
+          e[key].time=a.time+g.time;
+          if(e[key].timers)for(const timer of e[key].timers)if(timer.time<=e[key].time)timer.done=true;
+        }else e[key]=null;
+      }
       e.x+=offset-previous;
       if(!e.expendable)e.hp=e.maxHp*Math.max(.04,e.start*(1-g.time/seconds));
       if(e.slow>0)e.slow=Math.max(0,e.slow-dt);

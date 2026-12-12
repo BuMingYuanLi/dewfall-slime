@@ -114,7 +114,8 @@ export function damageText(view,fx,x,y,phase){
     c.restore();
   }
   const lift=1-(1-t)**3;
-  c.translate(Math.round(x+sign*lift*(hard?17:6)),Math.round(y-16-lift*(hard?41:29)+t*t*9));
+  const lane=fx.lane||0;
+  c.translate(Math.round(x+lane*31+sign*lift*(hard?17:6)),Math.round(y-16-(Math.abs(lane)%2)*16-lift*(hard?41:29)+t*t*9));
   const pop=calm?1:1+(hard?.43:.19)*Math.sin(Math.PI*clamp(t*5))-.2*t*t;
   c.scale(pop,pop);
   if(hard&&!calm)c.rotate(-sign*.12*(1-t));

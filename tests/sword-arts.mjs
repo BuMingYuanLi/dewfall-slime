@@ -32,13 +32,13 @@ function run(...arts){
   g.time=6;assert.equal(enemyPower(g,e),15);
 }
 for(const [a,b,title] of [['bladeWave','bladeEcho','月影双行'],['bladeRing','bladeRain','千锋归环']]){
-  const g=run(a,b);g.add(80);
+  const g=run(a,b);g.add(80);g.player.swordWait=5;
   for(const id of [a,b])g.active.get(id).wait=50;
   g.step();
   for(let i=0;i<40;i++)g.step(.02);
   assert.deepEqual(g.bonds.map(v=>v.name),[title]);
   // 同样的联动开王权，所有段数保留，每段在原有联动增幅之上只乘一次。
-  const boosted=run(a,b);boosted.add(80);
+  const boosted=run(a,b);boosted.add(80);boosted.player.swordWait=5;
   for(const id of [a,b])boosted.active.get(id).wait=50;
   assert(awakenSword(boosted));
   boosted.step();

@@ -22,7 +22,7 @@ export function startSignature(g,e){
   const boss=copy(e),player=copy(g.player),center=copy(d);
   const angle=Math.atan2(player.y-boss.y,player.x-boss.x),x=Math.cos(angle),y=Math.sin(angle);
   const step=e.specialCount||0;
-  const m=e.maneuver={skill:e.type,mode,label,hint,time:0,wind:Infinity,duration:0,recovery:.79,
+  const m=e.maneuver={skill:e.type,mode,label,hint,time:0,wind:Infinity,duration:0,recovery:e.enraged?.90:1.05,
     zones:[],motions:[],timers:[],last:0,color:intel(e.type).color,spent:false};
   e.phasePending=false;e.specialCount=step+1;
   e.moving=false;e.flip=player.x<boss.x;
@@ -90,7 +90,7 @@ export function stepSignature(g,e,dt){
   }
   if(sound)g.hooks?.sound?.('boom',e,1.14);
   if(m.time>m.last+m.recovery&&!m.timers.some(t=>!t.done)){
-    e.maneuver=null;e.lift=0;e.attackWait=e.phasePending?.39:e.enraged?.53:.89;
+    e.maneuver=null;e.lift=0;e.attackWait=e.phasePending?.39:e.enraged?.42:.63;
     e.nextSignature=e.phasePending?0:e.tactic+(e.enraged?1:2);
   }
 }

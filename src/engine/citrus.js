@@ -1,3 +1,4 @@
+import {giftsFor} from '../data/hero-gifts.js';
 import {blockedBy} from './barriers.js';
 import {hit} from './combat-core.js';
 
@@ -23,7 +24,11 @@ export const intervalScale=g=>1-(g.passive.get('swordTempo')||0)*.06;
 export function swordTick(g,dt){
   const heat=Math.min(dt,Math.max(0,(g.heatUntil||0)-(g.clock||0)));
   const rush=(g.passive.get('swordFlow')||0)*.12;
-  return (dt+heat*.15)*(1+(g.buffs?.tempo||0)+(g.player.rush>0?rush:0));
+  // 只加速王权窗口内的那部分战斗时间，不改基础间隔，也不让加速跨出窗口。
+  const until=g.player.trueUntil||0;
+  const overlap=Math.max(0,Math.min(g.time,until)-Math.max(g.time-dt,until-SWORD_DURATION));
+  const boost=overlap*((giftsFor(g.setup?.hero)[1]?.tempo||1)-1);
+  return (dt+heat*.15+boost*(1+(dt?heat/dt:0)*.15))*(1+(g.buffs?.tempo||0)+(g.player.rush>0?rush:0));
 }
 export function bladeHit(g,e,base,source,id){
   if(e.dead)return;
@@ -71,7 +76,7 @@ export function stepSword(game,dt){
     p.swordWait=Math.max(0,p.swordWait-swordTick(game,dt));
   }
   if(pose){
-    const elapsed=t-pose.start;
+    const elapsed=(t-pose.start)*(pose.rate||1);
     if(!p.swordSpent&&elapsed+1e-9>=contact){
       p.swordSpent=true;
       strike(game,pose);
@@ -92,7 +97,8 @@ export function stepSword(game,dt){
   if(!nearest)return;
   const index=p.swordStep||0,kind=sequence[index];
   const angle=Math.atan2(nearest.y-p.y,nearest.x-p.x);
-  p.swordPose={angle,kind,start:t,reach:range*reachScale(game)};
+  const rate=p.trueUntil>t?giftsFor(game.setup.hero)[1].tempo:1;
+  p.swordPose={angle,kind,start:t,rate,reach:range*reachScale(game)};
   p.swordStep=(index+1)%sequence.length;
   p.swordSpent=false;
   p.swordWait=.78*intervalScale(game);

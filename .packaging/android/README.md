@@ -19,5 +19,6 @@ bash .packaging/android/build.sh
 
 - `node tests/mobile-input.mjs` 单独测试双指、轻推、滑出、取消、应用失焦和键盘。
 - `bash .packaging/android/smoke.sh` 在已启动的 Android 14 或 15 Google APIs 模拟器里安装并测试。使用 adb、Python 3 和 Pillow 或 ImageMagick。测试用启动参数只在匹配的 Google 模拟器上启用 WebView 调试。真实手机不需要开发者模式。
-- 可选安装包 `previous.apk` 是原版，`preview1.apk` 和 `preview2.apk` 分别为前两次试玩。脚本按顺序安装提供的历史版本，再用 `adb install -r` 安装试玩 3，核对版本和包名。
-- [打包、伤害测试与 Android 14](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49016649344)、[Android 15 独立测试](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49016764675)。两组使用同一 APK，从试玩 2 覆盖升级。真机触控与帧率仍需实机验证。
+- 可选安装包 `previous.apk` 是原版，`preview1.apk` 是试玩 1。脚本优先识别 `preview3.apk`，若未提供则尝试 `preview2.apk`，随后用 `adb install -r` 安装试玩 4，核对版本和包名。
+- [签名 APK、回归测试和 Android 14](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49019050773) · [Android 15](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49019135634) · [浏览器画面与首次绘制对照](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49018967535)。模拟器验证从试玩 3 更新到试玩 4，并检查与原版并存。
+- 模拟器测试覆盖左右边缘、选角、摇杆、闪避、王权、暂停和继续。实际设备的合成效果、触控延迟和持续帧率需要在手机上验证。安卓 15 模拟器历史上出现过系统截图重影，检查日志时请一并查看录制的画面。

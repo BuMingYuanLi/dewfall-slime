@@ -31,7 +31,7 @@ assert(vals.every(d=>d>0));
 assert.equal(g.player.trueUntil,75);
 assert.equal(e.hp,4946);
 g.time=75;hit(g,e,100,g.player,'bladeWave');
-assert.equal(e.hp,4858);assert(!awakenSword(g));
+assert.equal(e.hp,4876);assert(!awakenSword(g));
 g.world.dispose();
 console.log('跨开技时刻的弹体、剑术、读秒、秒伤预演与截止后双防通过');
 const {swordArts,swordTraits}=await import('../src/data/swords.js');

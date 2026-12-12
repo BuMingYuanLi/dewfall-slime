@@ -2,6 +2,13 @@ import {stages} from '../data/stages.js';
 import {leaders} from '../engine/build-advice.js';
 
 // 数值只留在估算器。选牌时战斗冻结，采集同一批目标和当前已装备的技能。
+function guardSnapshot(e){
+  const a=e.maneuver||e.action;
+  if(!a)return null;
+  const {time,wind,duration,recovery,last}=a;
+  return {time,wind,duration,recovery,last,special:!!e.maneuver,
+    motions:a.motions?.map(m=>({start:m.start})),timers:a.timers?.map(x=>({time:x.time,done:x.done}))};
+}
 export function snapshotOf(g){
   const p=g.player;
   const pack=[];
@@ -18,6 +25,8 @@ export function snapshotOf(g){
     drainLeft:Math.max(0,(p.drainUntil||0)-g.time),drainPower:p.drainPower,swordWait:p.swordWait,swordStep:p.swordStep,swordSpent:p.swordSpent,
     swordPose:p.swordPose&&{...p.swordPose,start:p.swordPose.start-g.time},
     trueLeft:Math.max(0,(p.trueUntil||0)-g.time),readyIn:Math.max(0,(p.swordReady||0)-g.time),
+    // 只记录已预告的一招，不猜测尚未确定的下一招。
+    bossAction:boss?guardSnapshot(nearest):null,
     bossType:boss?nearest?.type:undefined,hero:g.setup.hero,meta:{...g.meta},boss,near,range:nearest?range:200,
     buffs:{...g.buffs},heatLeft:Math.max(0,(g.heatUntil||0)-g.clock),dashWait:p.dashWait,moving:!!p.moving,
     hpRatio:p.hp/p.maxHp,enemyHpRatio:nearest?nearest.hp/nearest.maxHp:1,heroLevel:g.level,

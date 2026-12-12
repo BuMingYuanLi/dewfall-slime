@@ -49,7 +49,7 @@ for(const [id,stage] of Object.entries(stages)){
 {
   const g=create('forge'),p=g.player,m=g.spawn('forgeDrone',0,0),far=g.spawn('forgeSpark',120,0);
   assert.equal(g.zones.length,1);hazards(g,1.2);assert.equal(m.hp,m.maxHp);
-  hazards(g,.06);assert.equal(p.hp,p.maxHp-15);assert(Math.abs(m.hp-.35*m.maxHp)<1e-6);
+  hazards(g,.06);assert.equal(p.hp,p.maxHp-15);assert(Math.abs(m.hp-(1-.65*.98)*m.maxHp)<1e-6);
   assert.equal(far.hp,far.maxHp);assert.equal(g.damageLog.snapshot(5).total,0);
   g.clock+=2.3;g.stepEvent(.02);p.x=200;hazards(g,1.3);
   assert(m.dead);assert.equal(g.kills,1);assert.equal(p.hp,p.maxHp-15);g.world.dispose();

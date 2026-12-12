@@ -1,6 +1,7 @@
 import {showGuide,swordGuide} from './ui/guide.js';
-import {drawCutIn} from './engine/royal-cutin.js';
-import {portrait,crownSkill,typeLabel,resistance} from './ui/crown.js';
+import {showReveal,hideReveal} from './ui/reveal.js';
+import {prepareSwordFX} from './engine/sword-prewarm.js';
+import {portrait,crownSkill,typeLabel,resistance,showGuard,giftList} from './ui/crown.js';
 import {rateDraft,cancelDraft} from './ui/draft-preview.js';
 import {stickLayout} from './ui/stick-layout.js';
 import {routeHint,bondPanel,bondPartner,recommendation,topNote,bondFlare} from './ui/bonds.js';
@@ -77,7 +78,7 @@ function selectStages(){
 }
 
 function starterDescription(id){
-  if(id==='citrus')return '物理 · 专属剑术池，只出现剑招与剑术被动。';
+  if(id==='citrus')return '近身自动斩击，专属剑术池。点王权或按 E 开启。';
   const pair=partnerOf(id);
   return typeLabel(id)+' · '+actives[id].text+bondPartner(id)+(pair?'　搭配'+actives[pair.id].name+'可融合为'+actives[pair.to].name+'。':'');
 }
@@ -96,7 +97,7 @@ function selectLoadout(stageId){
   modal('setup','出发前整备','<p>'+(endless?'无尽模式':stages[stageId].chapter)+' · '+stages[stageId].name+'</p>'+
     '<div class="hero-roster" aria-label="选择角色">'+cards+'</div>'+
     '<p class="starter-passive"><img src="'+portrait(hero,setupDraft.hero)+'" alt=""><span><strong>角色特性 · '+
-    (royal?'王权':hero.nameTrait)+'</strong><br>'+hero.trait+'<br><small>随角色生效，不占被动槽。</small></span></p>'+
+    (royal?'王权':hero.nameTrait)+'</strong><br>'+hero.trait+giftList(hero)+'</span></p>'+
     '<label class="starter-weapon"><img id="starter-icon" src="'+weaponIcon(setupDraft.weapon)+'" alt="">'+
     '<span>'+(royal?'专属剑术':'初始武器')+'<select id="starter-choice"'+(royal?' disabled':'')+'>'+weapons+'</select><small id="starter-description">'+
     starterDescription(setupDraft.weapon)+'</small></span></label>'+
@@ -270,6 +271,7 @@ function hud(){
     const ratio=Math.max(0,boss.hp/boss.maxHp)*100;
     get('boss-fill').style.width=ratio+'%';
     get('boss-percent').textContent=Math.ceil(ratio)+'%';
+    showGuard(get('boss-guard'),boss);
     get('boss-bar').classList.toggle('awakened',!!boss.enraged);
   }
   const equipped=[...game.active],passiveGear=[...game.passive];
@@ -291,7 +293,7 @@ function hud(){
   }).join('');
 }
 // 特写只冻结模拟，绝不从 15 秒真伤窗口或首领预警倒计时中扣除。
-function skipReveal(){if(game)game.crownReveal=null;}
+function skipReveal(){hideReveal();if(game)game.crownReveal=null;}
 addEventListener('pointerdown',skipReveal,true);
 addEventListener('keydown',skipReveal,true);
 function loop(now){
@@ -304,9 +306,9 @@ function loop(now){
   if(reveal>=1){
     game.crownReveal=null;
     if(game.status==='running'&&!overlay.open)game.step(dt,input.read(),renderer.size);
-  }
-  renderer.draw(game);
-  if(reveal<1)drawCutIn(renderer.ctx,renderer.w,renderer.h,reveal);
+    hideReveal();
+    renderer.draw(game);
+  }else showReveal(renderer,reveal);
   if(now-(game.lastHud||0)>80||game.status!=='running'){hud();game.lastHud=now;}
   if(game.status==='running'&&!overlay.open)requestFrame();
 }
@@ -314,6 +316,7 @@ function requestFrame(){
   if(!raf)raf=requestAnimationFrame(loop);
 }
 function resetField(){
+  hideReveal(true);
   game?.palace?.world.dispose();
   game?.world.dispose();
   game=null;renderer=null;
@@ -330,8 +333,8 @@ async function start(stageId,setup=setupDraft){
   const unique=items=>[...new Set(items)];
   const landscape=biome=>[...biome.props,...(biome.structures||[])];
   const near=unique([heroes[setup.hero].art,'chest','gem',...(setup.hero==='yuzu'?[]:[weaponModels[setup.weapon]]),'waterBolt','fxWater','fxSigil',...landscape(startingBiome)]);
-  await Promise.all([prepareGround(stage),Promise.race([preload(near),new Promise(resolve=>setTimeout(resolve,1600))])]);
-  void preload(unique(['floor_'+stageId,'rail_'+stageId,'temple','pyramid','relicBox','forestBox','desertBox','moonBox','cityBox','reefBox','frostBox','forgeBox','groveBox','bomb','magnet','needleShot',...effectsArt,...Object.values(weaponModels),...stage.regions.flatMap(id=>[...landscape(biomes[id]),...wreckPools[id],...landscapeSkins(id)])]));
+  await Promise.all([prepareGround(stage),setup.hero==='yuzu'&&prepareSwordFX(),Promise.race([preload(near),new Promise(resolve=>setTimeout(resolve,1600))])]);
+  void preload(unique(['floor_'+stageId,'rail_'+stageId,'temple','pyramid','relicBox','forestBox','desertBox','moonBox','cityBox','reefBox','frostBox','forgeBox','groveBox','bomb','magnet','needleShot',...effectsArt,...(setup.hero==='yuzu'?[]:Object.values(weaponModels)),...stage.regions.flatMap(id=>[...landscape(biomes[id]),...wreckPools[id],...landscapeSkins(id)])]));
   field.hidden=false;home.hidden=true;
   game=new Run(stage,save.skills,{notice,bond:link=>bondFlare(game,link),portal:portalDialog,choice:choices,finish:result,sound:(...args)=>sound.at(game,...args),cast:(id,angle)=>sound.cast(id,angle)},setup);
   game.startStageId=game.stageId=stageId;
@@ -361,7 +364,7 @@ function pausedPanel(){
       (made?' · 已融合':ready?' · 可抽取':'')+'<br>'+parts.join(' ＋ ')+'</span></div>';
   }).join('');
   const target=game.targets.find(e=>e.boss&&!e.dead);
-  modal('pause','冒险暂停',(target?'<p>'+target.name+'　'+resistance(target.type)+'</p>':'')+bondPanel(game)+relicPanel(game)+damageReport(game)+(game.setup.hero==='yuzu'?'<details class="pause-recipes"><summary>剑术与心法</summary>'+swordGuide()+'</details>':'<details class="pause-recipes"><summary>融合进度</summary>'+routes+'<p>双武器达到五级后，升级时有机会融合。</p></details>')+'<details class="pause-recipes"><summary>声音设置</summary>'+mixer()+'</details><div class="modal-actions">'+action('confirm-leave','结束冒险','secondary')+stickUI.button+action('resume','继续冒险')+'</div>');
+  modal('pause','冒险暂停',(target?'<p>'+target.name+'　'+resistance(target.type,target)+'</p>':'')+giftList(heroes[game.setup.hero],true)+bondPanel(game)+relicPanel(game)+damageReport(game)+(game.setup.hero==='yuzu'?'<details class="pause-recipes"><summary>剑术与心法</summary>'+swordGuide()+'</details>':'<details class="pause-recipes"><summary>融合进度</summary>'+routes+'<p>双武器达到五级后，升级时有机会融合。</p></details>')+'<details class="pause-recipes"><summary>声音设置</summary>'+mixer()+'</details><div class="modal-actions">'+action('confirm-leave','结束冒险','secondary')+stickUI.button+action('resume','继续冒险')+'</div>');
 }
 function resume(){
   if(!game||game.status!=='paused')return;

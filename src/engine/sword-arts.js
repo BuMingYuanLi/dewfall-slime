@@ -63,7 +63,12 @@ function casting(g,id,target,bond=1){
   if(id==='bladeWave')a.r=runupLength(p,angle,a.r,g.world.barriers,0);
   const duration=life||a.r/840;
   if(duration<=0)return false;
-  if(!g.previewDps&&g.fx.length<126)g.fx.push({kind:'sword',...a,life:duration,max:duration,fromX:p.x,fromY:p.y});
+  if(!g.previewDps){
+    // 完全重合的同帧双发只绘制羁绊版本，两个伤害实例均保留。
+    const slot=linked&&skill.firedAt===g.time?g.fx.findIndex(f=>f.kind==='sword'&&!f.bond&&
+      f.weaponId===id&&f.life===f.max&&f.angle===angle&&f.x===a.x&&f.y===a.y):-1;
+    if(slot>=0||g.fx.length<126)g.fx[slot<0?g.fx.length:slot]={kind:'sword',...a,life:duration,max:duration,fromX:p.x,fromY:p.y};
+  }
   if(!linked){skill.firedAt=g.time;skill.angle=angle;}
   g.hooks?.cast?.(id,angle);
   const defer=()=>{

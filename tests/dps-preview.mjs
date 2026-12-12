@@ -91,3 +91,16 @@ console.log('逐卡秒伤增量、命中与攻速、暴击期望、羁绊、融�
   assert(on[0]>off[0]);
   close(off[1],on[1]);close(off[2],on[2]);
 }
+
+{
+  // 相同属性和队形，只有已知的施法姿态不同。快照必须在每次预演后保持原样。
+  const subject={...base,bossType:'sandOracle'};
+  const action={time:0,wind:2,duration:.12,recovery:.8,special:false};
+  const forecast=bossAction=>estimateDraft({...subject,bossAction},[passive('focus')])[0];
+  const raised=forecast(action),idle=forecast(null),open=forecast({...action,time:2.12});
+  assert(raised<idle&&open>idle);
+  const sig={...action,special:true,last:2,timers:[{time:1,done:false}],motions:[]};
+  const before=JSON.stringify(sig);
+  assert(forecast(sig)<idle);
+  assert.equal(JSON.stringify(sig),before);
+}

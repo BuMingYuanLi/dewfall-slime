@@ -35,10 +35,10 @@ for(const id of ids){
   const g=game();grantRelic(g,'forgeHammer');
   g.player.swordPose={kind:3};g.player.swordSpent=true;
   for(let i=0;i<10;i++)triggerRelics(g,'tick',.01);
-  assert.equal(g.damageLog.weapons.get('citrus').damage,75*.87);
+  assert.equal(g.damageLog.weapons.get('citrus').damage,75*(1-.32));
   g.player.swordSpent=false;triggerRelics(g,'tick',.01);
   g.player.trueUntil=20;g.player.swordSpent=true;triggerRelics(g,'tick',.01);
-  assert.equal(g.damageLog.weapons.get('citrus').damage,75*.87+75*1.5);
+  assert.equal(g.damageLog.weapons.get('citrus').damage,75*(1-.32)+75*1.5);
 }
 {
   const g=game();grantRelic(g,'frostKing');

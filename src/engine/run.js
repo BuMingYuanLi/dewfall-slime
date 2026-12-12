@@ -26,7 +26,7 @@ import { DamageLog } from './damage.js';
 const randomBetween=([from,to])=>from+Math.random()*(to-from);
 
 // bossIndex 在首领生成前递增。后段玩家有更多升级，额外提高后段耐久。
-const bossHealth=(index,round)=>(1.6+index*.23)*(1.45+.05*Math.max(0,index-1))*(1+round*.6)*(1+Math.max(0,index-1)*.055);
+const bossHealth=(index,round)=>(1.6+index*.23)*(1.45+.05*Math.max(0,index-1))*(1+round*.6)*(1+Math.max(0,index-1)*.085);
 const endlessDelay=round=>Math.max(48,76-round*3);
 const recoverySeconds=24;
 
@@ -76,6 +76,7 @@ export class Run {
 
   kill(target){
     this.kills++;
+    for(const gift of heroes[this.setup.hero].talents)gift?.onKill?.(this);
     this.hooks.sound(target.boss?'clear':'pop',target);
     burst(this,target.x,target.y,target.size*.68,target.boss?'#ffe5a1':'#7ccda1',.65,target.boss?'fxDust':'fxLeaves');
     const fade=target.boss?.62:target.float?.50:.42;
@@ -287,6 +288,14 @@ export class Run {
 
   stepEnemies(dt){
     const p=this.player;
+    // 只观察已走过的路。闪避、跨区和传送不贡献速度，不读取玩家按键。
+    const dxSample=p.x-(p.seenX??p.x),dySample=p.y-(p.seenY??p.y);
+    const moved=Math.hypot(dxSample,dySample);
+    const factor=!dt||p.dash||moved>dt*360?0:Math.min(1/dt,220/(moved||1));
+    const blend=factor?Math.min(1,dt*9):1;
+    p.vxSample=(p.vxSample||0)*(1-blend)+dxSample*factor*blend;
+    p.vySample=(p.vySample||0)*(1-blend)+dySample*factor*blend;
+    p.seenX=p.x;p.seenY=p.y;
     const barriers=this.world.barriers;
     this.minionShots=this.shots.reduce((sum,shot)=>sum+Number(!!shot.minion),0);
     for(const e of this.targets){
@@ -323,7 +332,8 @@ export class Run {
         const arena=!!this.world.duelWalls&&!e.guardian;
         if(arena&&gap<268&&e.attackWait>.25){
           // 近身时绕侧面寻找下次进攻位置，离得过近的远程首领会退一步。
-          const side=e.tactic%2?1:-1,back=gap<130&&['fan','nova'].includes(e.pattern)?-.58:.3;
+          const cross=(dx*p.vySample-dy*p.vxSample)/gap;
+          const side=Math.abs(cross)>55?Math.sign(cross):e.tactic%2?1:-1,back=gap<130&&['fan','nova'].includes(e.pattern)?-.58:.3;
           walkEnemy(e,{x:e.x+dx*back-side*dy,y:e.y+dy*back+side*dx},barriers,radius,speed,dt);
         }else if(gap>16)walkEnemy(e,p,barriers,radius,speed*(arena&&gap>326?1.72:1),dt);
         else e.moving=false;

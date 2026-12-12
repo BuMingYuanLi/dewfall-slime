@@ -38,19 +38,22 @@ function pool(boss){
   if(!pools.has(boss)){
     const low=(navigator.deviceMemory||8)<=4;
     const n=boss?(low?352:496):(low?80:104);
-    pools.set(boss,{mesh:surface(n),n,limit:boss?3:low?64:112,frames:new Map()});
+    pools.set(boss,{mesh:surface(n),n,limit:boss?3:low?64:112,frames:new Map(),built:0});
   }
   return pools.get(boss);
 }
 function poseOf(e,calm,distant){
   const boss=e.boss,action=e.maneuver||e.action||e.monsterAction;
   const profile=monsterTypes[e.type],mv=profile?.move;
-  const walk=+!!(e.moving&&!action),rage=+!!e.enraged;
+  const shared=!boss&&!action,hurt=+(e.hurt>.065),flinch=shared&&hurt;
+  // 被群攻命中时，每个物种只做一个收身姿势，方向与后坐仍按各自命中计算。
+  const walk=+!!(e.moving&&!action&&!flinch),rage=+!!e.enraged;
   const hz=calm?10:boss?24:distant?6:12;
   const stride=profile?.stride||85;
-  const angle=calm?0:walk?e.gait/stride*6.283+(e.poseSeed||0):e.age*3.1;
-  const count=distant?6:12;
-  const cycle=Math.floor(angle*count/6.283)%count;
+  const angle=calm||flinch?0:walk?e.gait/stride*6.283+(e.poseSeed||0):e.age*3.1;
+  // 远处六步对应近处十二步中的偶数帧，距离或密度变化时复用同一张图。
+  const count=12,step=distant?2:1;
+  const cycle=Math.floor(angle*count/(6.283*step))*step%count;
   const tick=Math.floor(e.age*hz);
   const time=boss?tick/hz:cycle*6.283/(3.1*count);
   const phase=boss?angle:cycle*6.283/count;
@@ -61,16 +64,38 @@ function poseOf(e,calm,distant){
   const wind=clamp(since/windup)*(1-pressing);
   const hit=pressing*(1-recover)*(action&&duration>.55?.85+.15*Math.cos((since-windup)*14):1);
   const turn=.22+wind*.24-hit*.38+.065*Math.sin(phase)*walk;
-  const hurt=+(e.hurt>.065),air=clamp((e.lift||0)/178);
+  const air=clamp((e.lift||0)/178);
   const mode=action?(action.mode||mv?.mode):(walk?'move':'idle'),skill=action?.skill||mode;
-  const key=[e.type,mode,skill,walk,calm,count,boss?tick:cycle,Math.round(since*hz),rage,hurt].join('/');
-  return {key,time,stride:walk*Math.sin(phase),swing:walk*Math.cos(phase),breath:calm?0:Math.sin(boss?time*3.5:phase),
+  // 同组第 0–11 格为待机，12–23 格为步行，24 为受击。
+  const group=shared?e.type+'/'+(+!!calm)+'/'+rage+'/':'';
+  const key=shared?group+(hurt?24:walk*12+cycle):
+    [e.type,mode,skill,walk,calm,boss?(action?0:tick):cycle,Math.round(since*hz),rage,hurt].join('/');
+  return {key,group,cycle,time,stride:walk*Math.sin(phase),swing:walk*Math.cos(phase),breath:calm?0:Math.sin(boss?time*3.5:phase),
     walk,wind,hit,recover,air,rage,hurt,mode,skill,turn};
 }
-function frame(e,a){
-  const {mesh,n,frames,limit}=pool(!!e.boss);
-  let canvas=frames.get(a.key);
-  if(canvas){frames.delete(a.key);frames.set(a.key,canvas);return canvas;}
+// 优先借同种最近的步态，其次借站姿或行走姿势。借帧不写入目标键，下一帧可补齐。
+const offsets=[0,1,11,2,10,3,9,4,8,5,7,6];
+function nearby(frames,a){
+  for(let pass=0;pass<2;pass++){
+    const base=(pass?1-a.walk:a.walk)*12;
+    for(const offset of offsets){
+      const key=a.group+(base+(a.cycle+offset)%12);
+      if(frames.has(key))return key;
+    }
+  }
+  return a.key;
+}
+function frame(e,a,clock){
+  const cache=pool(!!e.boss),{mesh,n,frames,limit}=cache;
+  let key=a.key;
+  if(a.group){
+    if(cache.clock!==clock){cache.clock=clock;cache.built=0;}
+    // 每个战斗帧最多补三张常规姿势。同种无可借帧时仍绘制，首领和主动招式不降级。
+    if(cache.built>=3&&!frames.has(key))key=nearby(frames,a);
+  }
+  let canvas=frames.get(key);
+  if(canvas){frames.delete(key);frames.set(key,canvas);return canvas;}
+  if(a.group)cache.built++;
   if(frames.size>=limit){
     const first=frames.keys().next().value;
     canvas=frames.get(first);frames.delete(first);
@@ -87,8 +112,8 @@ function frame(e,a){
 export function drawCreature(view,e,x,y,size,defeat=0){
   if(!species.has(e.type))return false;
   const c=view.ctx,z=view.zoom,p=view.hero,calm=view.motion.matches;
-  const distant=!e.boss&&!e.monsterAction&&p&&((p.x-e.x)**2+(p.y-e.y)**2>310**2||(view.fxDensity??1)<.6);
-  const a=poseOf(e,calm,distant),model=frame(e,a),boss=e.boss;
+  const distant=!e.boss&&!e.monsterAction&&!e.action&&!e.maneuver&&p&&((p.x-e.x)**2+(p.y-e.y)**2>310**2||(view.fxDensity??1)<.6);
+  const a=poseOf(e,calm,distant),model=frame(e,a,view.battleTime),boss=e.boss;
   const hover=e.float?10:monsterTypes[e.type]?.hover||0;
   const lift=Math.min(e.lift||0,Math.max(46,y/z-size*.88-30));
   const altitude=lift+(hover?hover+(calm?0:3*a.breath):0);

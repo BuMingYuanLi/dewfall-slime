@@ -67,3 +67,9 @@
   .touch-layout .stage-card small{letter-spacing:0}
   .touch-layout #overlay .hero-card[aria-pressed=true]:after{width:4px;height:4px;right:4px;top:4px}
 }
+
+@media (orientation:landscape) and (max-height:340px){
+  .touch-layout #overlay[data-type=setup] .starter-weapon:has(select:disabled) select{display:inline-block;margin-left:.45em;width:12em;min-height:22px;padding:1px 5px;font-size:12px;opacity:1}
+  .touch-layout #overlay[data-type=setup] .hero-gifts{font-size:11px;margin-top:.1em}
+  .touch-layout #overlay[data-type=setup] .hero-gifts span{line-height:1.29}
+}
