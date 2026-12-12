@@ -4,7 +4,16 @@
 
 使用 Node.js 24，在项目根目录执行 `node server.mjs` 后打开 [本地游戏](http://127.0.0.1:8765/)。Windows 也可双击 `启动游戏.cmd`。运行 `node tools/test.mjs` 检查代码。接手开发请先阅读 [AGENTS.md](./AGENTS.md)。
 
-[安装安卓试玩版](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.2.0-art-preview.5/Dewfall-Slime-Art-Preview.apk) · [羁绊与首领图鉴](docs/羁绊和首领图鉴.md) · [平衡实测](docs/试玩平衡.md) · [原版贴图、工程与安装包备份](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.1.0-frontiers.1/Dewfall-Slime-v0.1.0-Backup.zip)
+[安装安卓试玩版](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.2.0-art-preview.6/Dewfall-Slime-Art-Preview.apk) · [羁绊与首领图鉴](docs/羁绊和首领图鉴.md) · [平衡实测](docs/试玩平衡.md) · [原版贴图、工程与安装包备份](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.1.0-frontiers.1/Dewfall-Slime-v0.1.0-Backup.zip)
+
+## 试玩 6 · 金冠精英与首领追击
+
+- 八张地图的 24 种小怪都能成为金冠精英。头顶金色两格代表两层护甲，每段攻击最多破一层。破甲后可以立刻接下一段，击败精英能拿双倍经验。
+- 精英射手会扇形散射，追猎者向前追击，重型怪会原地震击。地面出现预警时可以走开，也可以抢先击败精英来打断余震。
+- 后半程首领更耐打，从第三位开始，首领从失衡中恢复后会优先用自己的招牌动作。前两位进入狂暴后也会这样做。破韧后依然有完整的 3 秒输出时间。
+- [查看八图测试结果](docs/试玩平衡.md) · [战斗动图和手机截图](docs/playtest/README.md)
+
+![林中金冠精英与魔王兔](docs/playtest/v6-elite6.jpg)
 
 ## 试玩 5 · 双月回旋与首领失衡
 
@@ -49,7 +58,7 @@
 
 ## 安卓横屏版
 
-已安装试玩 1 至 4 的玩家直接覆盖安装，保留试玩进度，无需先卸载。
+已安装试玩 1 至 5 的玩家直接覆盖安装，保留试玩进度，无需先卸载。
 
 新版名为「露鸣之森·试玩」，使用独立应用 ID 和存档。可保留[原版应用](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.1.0-frontiers.1/Dewfall-Slime-Android.apk)并排试玩，想换回原画面时打开原版即可。旧版工程基于 `a8724175cb8276c01da0709c61b9c5207c48300a`，备份压缩包的 SHA-256 为 `a5a1ab7390053ebd2223c997e62156e83f0a4a9ae82b3811d6c58c6a965d168b`。
 

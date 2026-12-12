@@ -1,3 +1,25 @@
+# 试玩 6 · 金冠精英与首领追击
+
+![两层护甲、扇形散射与魔王兔连击](elites6.webp)
+
+[浏览器战斗录制](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49025294972)固定角色等级、站位与敌人组合，并让角色免受伤害以观察动作。动图按每秒 20 帧采样，共 108 帧。图中两只精英同时登场用于展示不同招式，正常波次按间隔依次生成。帧率和出怪密度以实际游戏为准。
+
+![两种本地怪物与金冠精英对照](v6-elite6.jpg)
+![魔王兔同时命中两只精英](v6-e17.jpg)
+![每只精英剩余一层护甲](v6-e73.jpg)
+![护甲耗尽，本体还在战斗](v6-e87.jpg)
+![空心古卫失衡恢复后发动树根合掌](v6-boss6.jpg)
+![窄屏横握的游戏画面](v6-short6.jpg)
+
+## 安卓试玩版
+
+[Android 14 模拟器](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49025366851)安装签名包后截取的画面。[Android 15 模拟器](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49025428300)的系统截图里能看到部分界面重影，网页中各控件只有一个实例，真机显示仍待核验。
+
+![安卓选角](phoneSetup6.jpg)
+![安卓战斗](phoneBattle6.jpg)
+
+---
+
 # 试玩 5 · 双月回旋、王权升级与首领韧性
 
 ![双月回旋、灵龙入剑与经验球飞回](whirl5.webp)

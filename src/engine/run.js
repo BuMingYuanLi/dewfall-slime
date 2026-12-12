@@ -1,4 +1,5 @@
 import {beginRoyalDraft,applyRoyalDraft} from './royal-draft.js';
+import {reinforceWave} from './wave-elites.js';
 import {newWhirl} from './whirl-chance.js';
 import {dropRoyalDew,stepRoyalDew} from './royal-dew.js';
 import {enemyPower} from './sword-arts.js';
@@ -29,7 +30,8 @@ import { DamageLog } from './damage.js';
 
 const randomBetween=([from,to])=>from+Math.random()*(to-from);
 
-// bossIndex 在首领生成前递增。后段玩家有更多升级，额外提高后段耐久。
+// 以同级通用卡池的两倍输出作对照，补平三、四战过短的谷底。终章已有独立的高基础生命。
+const stamina=[1,1.22,1.52,1.92,2.36,1.78];
 const bossHealth=(index,round)=>(1.6+index*.23)*(1.45+.05*Math.max(0,index-1))*(1+round*.6)*(1+Math.max(0,index-1)*.085);
 const endlessDelay=round=>Math.max(48,76-round*3);
 const recoverySeconds=24;
@@ -69,11 +71,18 @@ export class Run {
 
   spawn(type,x,y,boss=false){
     const def=enemies[type];
-    const hp=(boss?4:1)*Math.round(def.hp*(boss?bossHealth(this.bossIndex,this.round):this.phase.hp*(1+this.round*.44)));
+    const hp=(boss?4:1)*Math.round(def.hp*(boss?bossHealth(this.bossIndex,this.round)*(this.world.duelWalls?stamina[this.bossIndex]||1:1):this.phase.hp*(1+this.round*.44)));
     const enemy={...def,type,x,y,hp,maxHp:hp,boss,hurt:0,age:0,gait:0,turn:0,poseSeed:Math.random()*7,
       attackWait:(boss?2.2:.36)+Math.random()*.8,action:null,monsterAction:null,tactic:0,flip:false,
       drawSize:boss?def.size*(type===this.stage.finalBoss?2.32:2.12):def.size};
-    if(boss)enemy.poise=newPoise();
+    if(boss){
+      enemy.poise=newPoise();
+      if(this.bossIndex>0&&this.world.duelWalls){
+        enemy.pressure=Math.min(5,this.bossIndex);
+        enemy.speed*=1.08+.022*enemy.pressure;
+        enemy.damage*=1.05+.022*enemy.pressure;
+      }
+    }
     if(this.round)enemy.damage*=1+this.round*.12;
     standOutside(enemy,this.world.barriers,def.size*.18);
     this.targets.push(enemy);
@@ -301,8 +310,9 @@ export class Run {
     for(let i=0;i<count;i++){
       const a=Math.random()*Math.PI*2, r=spawnRadius*(.84+Math.random()*.22);
       const draw=Math.random()*(weights[0]+weights[1]+weights[2]);
-      this.spawn(this.stage.mobs[draw<weights[0]?0:draw<weights[0]+weights[1]?1:2],
+      const mob=this.spawn(this.stage.mobs[draw<weights[0]?0:draw<weights[0]+weights[1]?1:2],
         p.x+Math.cos(a)*r,p.y+Math.sin(a)*r);
+      reinforceWave(this,mob);
     }
   }
 
@@ -331,7 +341,14 @@ export class Run {
         else if(monsterTypes[e.type])stepMonster(this,e,dt,barriers,radius,speed,gap);
         continue;
       }
-      if(stepPoise(e,dt))continue;
+      if(stepPoise(e,dt)){
+        // 完整保留三秒反击窗口。复起后先放有预警的本体招式，再按原有招式表轮转。
+        if(!e.poise.left&&e.pressure){
+          e.attackWait=.32;
+          if(e.enraged||e.pressure>=3)e.nextSignature=0;
+        }
+        continue;
+      }
       if(e.arrival>0){
         e.arrival=Math.max(0,e.arrival-dt);
         continue;

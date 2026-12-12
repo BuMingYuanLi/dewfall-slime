@@ -1,3 +1,4 @@
+import {crackPlate} from './wave-elites.js';
 import {bossScale,strikePoise} from './poise.js';
 import { defenseOf, damageClass } from './defenses.js';
 import { blockedBy } from './barriers.js';
@@ -56,6 +57,7 @@ export function hit(game,target,amount,source=game.player,origin=true){
   else amount*=1-(kind==='physical'?def.armor:def.resist);
   // 先结算本次命中的有效伤害，再用剩余生命计算霜裂，避免过量伤害或重复归属。
   amount*=scale;
+  if(target.plates>0)amount=crackPlate(game,target,amount);
   const effective=Math.min(target.hp,amount);
   game.damageLog?.record(origin,effective);
   if(game.setup?.hero==='ice'&&target.boss&&!target.frostBreach){

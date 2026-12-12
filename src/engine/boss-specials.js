@@ -91,6 +91,7 @@ export function stepSignature(g,e,dt){
   if(sound)g.hooks?.sound?.('boom',e,1.14);
   if(m.time>m.last+m.recovery&&!m.timers.some(t=>!t.done)){
     e.maneuver=null;e.lift=0;e.attackWait=e.phasePending?.39:e.enraged?.42:.63;
+    if(e.pressure&&!e.phasePending)e.attackWait*=.9-.03*e.pressure;
     e.nextSignature=e.phasePending?0:e.tactic+(e.enraged?1:2);
   }
 }

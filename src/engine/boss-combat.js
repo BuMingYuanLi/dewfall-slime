@@ -181,5 +181,7 @@ export function stepAttack(g,e,dt){
     e.attackWait=e.phasePending?.39:
       g.world.duelWalls?(e.pattern==='cycle'?.94:1.27)*(e.enraged?.57:1)-(a.opening||0):
       (e.pattern==='cycle'?1.46:1.88)*(e.enraged?.63:1);
+    // 缩短不同招式间的空等，不缩短预警和收招破绽。
+    if(e.pressure&&!e.phasePending)e.attackWait=Math.max(.22,e.attackWait*(.90-.035*e.pressure));
   }
 }

@@ -1,3 +1,4 @@
+import {blockedBy} from './barriers.js';
 import {frontierBosses} from '../data/frontier-enemies.js';
 // 标记以施法时的世界位置为准。警告和命中读取同一组坐标。
 import {hit} from './combat-core.js';
@@ -52,7 +53,8 @@ export function hazards(g,dt){
     if(z.vent)for(const mob of g.targets){
       if(!mob.boss&&!mob.dead&&Math.hypot(mob.x-z.x,mob.y-z.y)<z.r)hit(g,mob,mob.maxHp*.65,z,null);
     }
-    if(Math.hypot(z.x-g.player.x,z.y-g.player.y)<z.r)g.hurt(z.damage,'magic');
+    if(Math.hypot(z.x-g.player.x,z.y-g.player.y)<z.r&&
+       (!z.aftershock||!blockedBy(z,g.player,g.world.barriers)))g.hurt(z.damage,z.physical?'physical':'magic');
     return false;
   });
 }

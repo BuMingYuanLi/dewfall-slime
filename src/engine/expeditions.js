@@ -104,12 +104,12 @@ export function palaceStep(g,dt){
     const p=g.player;
     const boss=g.spawn('selene',p.x<0?205:-205,85,true);
     boss.name=throneName;boss.guardian=true;boss.drawSize=365;
-    boss.hp=boss.maxHp=4*Math.round(boss.maxHp/4*(3.2+Math.min(3,g.level*.105)));
+    boss.hp=boss.maxHp=4*Math.round(boss.maxHp/4*(3.2+Math.min(3,g.level*.105))*1.20);
     boss.damage*=1.4;boss.speed*=1.25;boss.arrival=.9;boss.attackWait=.65;
     g.hooks.sound('boss');
   }
   const boss=g.targets.find(e=>e.guardian&&!e.dead);
-  if(!boss||boss.arrival>0)return;
+  if(!boss||boss.arrival>0||boss.poise?.left>0)return;
   if(!boss.action)boss.attackWait-=dt*.55;
   if((hall.beat-=dt)>0)return;
   hall.beat=boss.enraged?3.6:5;

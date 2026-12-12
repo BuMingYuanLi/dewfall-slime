@@ -1,3 +1,4 @@
+import {FAN_ANGLE} from './wave-elites.js';
 import {drawContact} from './sword-contact.js';
 import {paintSwordArt} from './sword-artwork.js';
 import {drawLink} from './ink-links.js';
@@ -93,6 +94,10 @@ export function monsterWarning(view,enemy){
     ctx.save();ctx.globalAlpha=.75+progress*.25;
     ctx.strokeStyle=move.color;ctx.lineWidth=1.6*z;
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);
+    if(enemy.isElite)for(const side of [-1,1]){
+      const a=angle+side*FAN_ANGLE;
+      ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*beam*z,y+Math.sin(a)*beam*z*depth);
+    }
     ctx.strokeStyle='#501934';ctx.lineWidth=5*z;ctx.stroke();
     ctx.strokeStyle='#ffce8a';ctx.lineWidth=2.4*z;ctx.stroke();ctx.restore();
     return;

@@ -1,3 +1,4 @@
+import {FAN_ANGLE} from './wave-elites.js';
 import {enemyPower} from './sword-arts.js';
 import { monsterTypes } from '../data/monsters.js';
 import { burst,dist } from './combat-core.js';
@@ -21,9 +22,14 @@ function strike(game,enemy,action,move,barriers){
     // Keep small-monster volleys readable during late waves. Boss projectiles
     // are separate and never use this quota.
     if(game.minionShots>=15)return;
-    game.minionShots++;game.hooks?.sound?.('enemyShot',enemy);
-    game.shots.push({x:enemy.x,y:enemy.y,vx:Math.cos(angle)*move.speed,vy:Math.sin(angle)*move.speed,
-      r:move.radius,damage:enemyPower(game,enemy)*.80,life:1.9,color:move.color,art:move.art||'fxEmber',hostile:true,minion:true});
+    game.hooks?.sound?.('enemyShot',enemy);
+    const fan=enemy.isElite&&game.minionShots<=12;
+    for(let i=fan?-1:0;i<=(fan?1:0);i++){
+      const aim=angle+FAN_ANGLE*i;
+      game.minionShots++;
+      game.shots.push({x:enemy.x,y:enemy.y,vx:Math.cos(aim)*move.speed,vy:Math.sin(aim)*move.speed,
+        r:move.radius,damage:enemyPower(game,enemy)*(i?.64:.80),life:1.9,color:move.color,art:move.art||'fxEmber',hostile:true,minion:true});
+    }
     burst(game,enemy.x,enemy.y-11,19,move.color,.28,move.art||'fxEmber',angle);
     return;
   }
@@ -31,6 +37,14 @@ function strike(game,enemy,action,move,barriers){
   const color=move.mode==='pulse'?'#d5a7ff':'#f0b678';
   const art=move.mode==='pulse'?'fxWater':move.mode==='bite'||move.mode==='sting'||move.mode==='sweep'?'fxSlash':'fxImpact';
   burst(game,aim.x,aim.y,move.radius,color,.39,art,angle);
+  if(enemy.isElite&&game.zones){
+    // 固定落点。轻型沿原方向追击，重型在原落点触发余震，击杀施法者可消掉预警。
+    const heavy=enemy.eliteKind==='heavy',ahead=heavy?0:56;
+    const pt={x:aim.x+Math.cos(angle)*ahead,y:aim.y+Math.sin(angle)*ahead};
+    if(!blockedBy(enemy,pt,barriers))game.zones.push({...pt,r:heavy?move.radius+23:42,
+      wait:.85,max:.85,color,style:heavy?'mine':'leaf',owner:enemy,aftershock:true,
+      physical:move.mode!=='pulse',damage:enemyPower(game,enemy)*.85});
+  }
   if(dist(p,aim)<move.radius+9&&dist(enemy,p)<move.range+move.lunge+move.radius&&
      !blockedBy(enemy,p,barriers)&&!blockedBy(aim,p,barriers))game.hurt(enemyPower(game,enemy),move.mode==='pulse'?'magic':'physical');
 }
@@ -123,7 +137,7 @@ export function stepMonster(game,enemy,dt,barriers,radius,speed,gap){
     }
     if(action.time>=impact+move.recover){
       enemy.monsterAction=null;
-      enemy.attackWait=move.cooldown;
+      enemy.attackWait=move.cooldown*(enemy.isElite?.72:1);
     }
     return;
   }

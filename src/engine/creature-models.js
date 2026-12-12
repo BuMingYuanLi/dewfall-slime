@@ -1,3 +1,4 @@
+import {eliteAura,eliteMark} from './elite-art.js';
 import {stages} from '../data/stages.js';
 import {monsterTypes} from '../data/monsters.js';
 import {intel} from './encounters.js';
@@ -126,6 +127,7 @@ export function drawCreature(view,e,x,y,size,defeat=0){
   if(e.action?.sweep)e.action.emitter={x:0,y:(foot-y)/z-size*.47};
   view.oval(x,y,size*z*.34*(1-a.air*.5),size*z*.089,defeat?'#10132944':'#08162599');
   if(e.slow>0&&!defeat)view.oval(x,y,size*.35*z,size*.13*z,'#9fdbec77',1.25);
+  if(e.isElite&&!defeat)eliteAura(view,e,x,y,size,species.get(e.type).palette.accent);
   if(a.rage&&!defeat)view.oval(x,y,size*.38*z,size*.11*z,species.get(e.type).palette.accent,2);
   c.save();c.globalAlpha=(1-defeat)*(.2+.8*arrival)*(overlap?.61:1);
   // 只偏移当前绘制的躯体，碰撞、脚下位置和出招预警仍对齐实战坐标。
@@ -139,6 +141,7 @@ export function drawCreature(view,e,x,y,size,defeat=0){
   if(defeat&&!calm)c.rotate(.62*defeat*defeat);
   c.drawImage(model,-width*.5,-width*.813,width,width);
   c.restore();
+  if(e.isElite&&!defeat)eliteMark(view,e,x,foot,width);
   if(slack){
     // 悬浮碎星直接画在战斗画布，复用首领姿势缓存，低动态模式保留静止标记。
     const r=size*z;
