@@ -1,4 +1,5 @@
 import {showGuide,swordGuide} from './ui/guide.js';
+import {drawCutIn} from './engine/royal-cutin.js';
 import {portrait,crownSkill,typeLabel,resistance} from './ui/crown.js';
 import {rateDraft,cancelDraft} from './ui/draft-preview.js';
 import {stickLayout} from './ui/stick-layout.js';
@@ -289,14 +290,23 @@ function hud(){
     return '<span class="passive-slot" data-tier="'+level+'" title="'+label+'" aria-label="'+label+'"><img src="'+passiveIcon(id)+'" alt=""></span>';
   }).join('');
 }
+// 特写只冻结模拟，绝不从 15 秒真伤窗口或首领预警倒计时中扣除。
+function skipReveal(){if(game)game.crownReveal=null;}
+addEventListener('pointerdown',skipReveal,true);
+addEventListener('keydown',skipReveal,true);
 function loop(now){
   raf=0;
   if(!game||!renderer)return;
   if(rotate.open){pause();return;}
   const dt=previous?Math.min(.039,(now-previous)/1000):0;
   previous=now;
-  if(game.status==='running'&&!overlay.open)game.step(dt,input.read(),renderer.size);
+  const reveal=game.crownReveal==null||renderer.motion.matches?1:Math.max(0,(now-game.crownReveal)/820);
+  if(reveal>=1){
+    game.crownReveal=null;
+    if(game.status==='running'&&!overlay.open)game.step(dt,input.read(),renderer.size);
+  }
   renderer.draw(game);
+  if(reveal<1)drawCutIn(renderer.ctx,renderer.w,renderer.h,reveal);
   if(now-(game.lastHud||0)>80||game.status!=='running'){hud();game.lastHud=now;}
   if(game.status==='running'&&!overlay.open)requestFrame();
 }
@@ -336,6 +346,7 @@ function leave(){
   document.querySelector('.hero .primary').focus({preventScroll:true});
 }
 function pause(){
+  skipReveal();
   if(!game||game.status!=='running')return;
   game.status='paused';sound.sync(game);sound.play('pause');input.clear();
   pausedPanel();

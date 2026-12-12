@@ -37,6 +37,13 @@ for(const [a,b,title] of [['bladeWave','bladeEcho','月影双行'],['bladeRing',
   g.step();
   for(let i=0;i<40;i++)g.step(.02);
   assert.deepEqual(g.bonds.map(v=>v.name),[title]);
+  // 同样的联动开王权，所有段数保留，每段在原有联动增幅之上只乘一次。
+  const boosted=run(a,b);boosted.add(80);
+  for(const id of [a,b])boosted.active.get(id).wait=50;
+  assert(awakenSword(boosted));
+  boosted.step();
+  for(let i=0;i<40;i++)boosted.step(.02);
+  assert.deepEqual(boosted.strikes,g.strikes.map(([id,n])=>[id,n*1.5]));
   assert(g.strikes.some(v=>v[0]===a));
   assert.equal(g.strikes.filter(v=>v[0]===b).length,b==='bladeRain'?3:2);
   assert(g.active.get(a).wait>49);

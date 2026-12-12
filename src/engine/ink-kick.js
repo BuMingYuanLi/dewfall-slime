@@ -101,7 +101,7 @@ export function damageText(view,fx,x,y,phase){
   const strong=hard||fx.finish;
   c.save();c.lineJoin='round';c.textAlign='center';
   c.globalAlpha*=clamp(2.5*(1-phase))*Math.sqrt(q);
-  if(strong&&t<.49&&q>.61&&!calm){
+  if(fx.cutKind==null&&strong&&t<.49&&q>.61&&!calm){
     c.save();c.translate(x,y);c.rotate(fx.angle||0);
     const fly=1-(1-t*2)**2;
     for(let i=0;i<5;i++){
@@ -120,6 +120,7 @@ export function damageText(view,fx,x,y,phase){
   if(hard&&!calm)c.rotate(-sign*.12*(1-t));
   c.font=hard?'1000 17px system-ui':'900 13px system-ui';
   c.strokeStyle=fx.damageClass==='true'?'#5e061f':ink;c.lineWidth=hard?4.4:3.2;
-  c.strokeText(fx.text,0,0);c.fillStyle=fx.damageClass==='true'?'#ffab98':hard?'#ffe86a':fx.color;
-  c.fillText(fx.damageClass==='true'?'真'+fx.text:fx.text,0,0);c.restore();
+  const floating=fx.damageClass==='true'?'真'+fx.text:fx.text;
+  c.strokeText(floating,0,0);c.fillStyle=fx.damageClass==='true'?'#ffab98':hard?'#ffe86a':fx.color;
+  c.fillText(floating,0,0);c.restore();
 }

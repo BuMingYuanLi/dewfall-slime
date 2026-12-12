@@ -32,6 +32,7 @@ export function crownSkill(button,active,sound){
   function use(){
     const g=active();
     if(!g||!awakenSword(g))return;
+    g.crownReveal=performance.now();
     sound.play('hero');update(g);
   }
   button.addEventListener('pointerdown',e=>{

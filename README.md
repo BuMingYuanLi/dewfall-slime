@@ -4,29 +4,29 @@
 
 使用 Node.js 24，在项目根目录执行 `node server.mjs` 后打开 [本地游戏](http://127.0.0.1:8765/)。Windows 也可双击 `启动游戏.cmd`。运行 `node tools/test.mjs` 检查代码。接手开发请先阅读 [AGENTS.md](./AGENTS.md)。
 
-[安装安卓试玩版](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.2.0-art-preview.2/Dewfall-Slime-Art-Preview.apk) · [羁绊与首领图鉴](docs/羁绊和首领图鉴.md) · [平衡实测](docs/试玩平衡.md) · [原版贴图、工程与安装包备份](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.1.0-frontiers.1/Dewfall-Slime-v0.1.0-Backup.zip)
+[安装安卓试玩版](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.2.0-art-preview.3/Dewfall-Slime-Art-Preview.apk) · [羁绊与首领图鉴](docs/羁绊和首领图鉴.md) · [平衡实测](docs/试玩平衡.md) · [原版贴图、工程与安装包备份](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.1.0-frontiers.1/Dewfall-Slime-v0.1.0-Backup.zip)
 
 ## 魔王兔与专属剑术
 
-在任意章节的出发前整备中选择魔王兔。近身自动斜斩，交替穿插横扫和竖劈。点闪避键左上方的「王权」或按 E，剑士全身燃起红焰，身后出现长耳灵影。15 秒内的全部攻击都无视物防和法抗，基础冷却 45 秒，从开启时计算。
+在任意章节的出发前整备中选择魔王兔。近身自动斜斩，交替穿插横扫和竖劈。点闪避键左上方的「王权」或按 E，琥珀色眼睛和裂纹黑剑短暂切入，身后升起灵龙。点屏幕跳过特写。特写期间战斗停表。15 秒内的全部攻击造成 1.5 倍真伤，无视物防和法抗，基础冷却 45 秒，从开启时计算。
 
 剑术和心法各有五格，升级、秘藏、重抽和首领宝箱都走独立池。查看[八门剑术、八项心法、三组剑术羁绊与 41 件专属遗物](docs/攻击属性.md)。其余角色仍有原来的 20 组羁绊。物理攻击受物防减免，法术攻击受法抗减免。王权是唯一的真伤来源。
 
-![魔王兔开启王权](docs/playtest/crownAttack15.jpg)
+![魔王兔的蓝黑剑气、王权和绯红刀光](docs/playtest/royal.webp)
 
-[战斗录屏与截图](docs/playtest/README.md) · [选牌与剑术羁绊](docs/playtest/crownDraft.jpg) · [64 种敌人的物防和法抗](docs/攻击属性.md#敌人双防)
+[战斗录屏与截图](docs/playtest/README.md) · [剑术与羁绊](docs/攻击属性.md) · [64 种敌人的物防和法抗](docs/攻击属性.md#敌人双防)
 
-## 试玩 2 的选牌推荐
+## 试玩 3 的选牌推荐
 
 选牌时，金色「★ 伤害提升最高」只给预计能让整套技能每秒伤害提升最多的一项。绿色文字提示和本局输出最高的在用武器有什么联系。重抽会重新比较三张。若都没有增伤，就不显示金色标签。
 
 ![三选一的增伤提示](docs/playtest/damagePick.jpg)
 
-游戏会按当前装备、敌人距离和数量，分别预演不选牌和选各张牌的战斗。攻速、剩余冷却、暴击期望、穿透、范围、持续伤害、遗物、羁绊、融合消耗都参与计算。预演只估算输出，想保命、集齐配方时也可以自行取舍。[预演方法和局限](docs/试玩平衡.md)
+游戏会按当前装备、敌人距离和数量，分别预演不选牌和选各张牌的战斗。攻速、剩余冷却、暴击期望、穿透、范围、持续伤害、遗物、羁绊、融合消耗都参与计算。预演只估算输出，想保命、集齐配方时也可以自行取舍。[羁绊改变推荐的测试、预演方法和局限](docs/试玩平衡.md)
 
 ## 安卓横屏版
 
-已安装试玩 1 的玩家直接覆盖安装，保留试玩进度，无需先卸载。
+已安装试玩 1 或试玩 2 的玩家直接覆盖安装，保留试玩进度，无需先卸载。
 
 新版名为「露鸣之森·试玩」，使用独立应用 ID 和存档。可保留[原版应用](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.1.0-frontiers.1/Dewfall-Slime-Android.apk)并排试玩，想换回原画面时打开原版即可。旧版工程基于 `a8724175cb8276c01da0709c61b9c5207c48300a`，备份压缩包的 SHA-256 为 `a5a1ab7390053ebd2223c997e62156e83f0a4a9ae82b3811d6c58c6a965d168b`。
 

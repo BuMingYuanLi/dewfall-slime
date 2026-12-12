@@ -67,3 +67,27 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
   assert(low>values[1]);
 }
 console.log('逐卡秒伤增量、命中与攻速、暴击期望、羁绊、融合和快照隔离检查通过。');
+
+{
+  // 飞月剑气与追影剑组合。把联动冷却推到预演结束后，比较同一批候选牌。
+  const s={...base,hero:'yuzu',bossType:'scarlet',active:[['citrus',{level:1}],['bladeWave',{level:1}]]};
+  const options=['bladeEcho','bladeBreak','bladeWeak'].map(id=>active(id));
+  for(const trueLeft of [0,15]){
+    const build={...s,trueLeft};
+    const off=estimateDraft({...build,bondReady:[['bladeWave',30]]},options);
+    const on=estimateDraft(build,options);
+    console.log('Sword recommendation',JSON.stringify({trueLeft,off,on}));
+    assert(off[1]>off[0]&&off[1]>off[2]);
+    assert(on[0]>on[1]&&on[0]>on[2]);
+    close(off[1],on[1]);close(off[2],on[2]);
+  }
+}
+{
+  // 同一装备下按羁绊剩余冷却判断冰露穿心的实际贡献。
+  const options=[active('frost'),passive('crit'),active('starbow')];
+  const on=estimateDraft(base,options);
+  const off=estimateDraft({...base,bondReady:[['bolt',30]]},options);
+  console.log('Slime recommendation',JSON.stringify({off,on}));
+  assert(on[0]>off[0]);
+  close(off[1],on[1]);close(off[2],on[2]);
+}

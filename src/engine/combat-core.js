@@ -17,6 +17,9 @@ export function burst(game,x,y,r,color,seconds=.48,art='fxWater',angle=0){
   game.fx.push({kind:'ring',x,y,r,color,life:seconds,max:seconds,art,angle});
 }
 
+// 王权只在命中时放大一次，剑术、羁绊、遗物和伤害预演共享本次结算。
+const CROWN_MULTIPLIER=1.5;
+
 export function hit(game,target,amount,source=game.player,origin=true){
   if(target.dead)return;
   let critical=false,resonance=false,farInk=false;
@@ -46,7 +49,8 @@ export function hit(game,target,amount,source=game.player,origin=true){
   }
   // 先完成增伤、暴击和连击，再按本次攻击的属性统一减免一次。
   const kind=damageClass(origin,game),def=defenseOf(target.type);
-  if(kind!=='true')amount*=1-(kind==='physical'?def.armor:def.resist);
+  if(kind==='true')amount*=CROWN_MULTIPLIER;
+  else amount*=1-(kind==='physical'?def.armor:def.resist);
   // 先结算本次命中的有效伤害，再用剩余生命计算霜裂，避免过量伤害或重复归属。
   const effective=Math.min(target.hp,amount);
   game.damageLog?.record(origin,effective);
@@ -62,7 +66,9 @@ export function hit(game,target,amount,source=game.player,origin=true){
   if(critical||resonance)target.heavyUntil=game.time+.12;
   if(origin!=='bomb')game.hooks?.sound?.(critical||resonance?'crit':'hit',target);
   target.hitAngle=Math.atan2(target.y-source.y,target.x-source.x);
-  if(game.fx.length<100)game.fx.push({kind:'number',damage:true,damageClass:kind,heavy:critical||resonance,finish:target.hp<=0,angle:target.hitAngle,
+  const cutKind=game.setup?.hero==='yuzu'&&origin&&origin!=='bomb'&&origin!=='trait'
+    ?(origin==='citrus'?(game.player?.swordPose?.kind??2):origin):null;
+  if(game.fx.length<100)game.fx.push({cutKind,kind:'number',damage:true,damageClass:kind,heavy:critical||resonance,finish:target.hp<=0,angle:target.hitAngle,
     x:target.x,y:target.y-15,text:Math.ceil(amount)+(critical?'!':''),
     color:farInk?'#c6b4ff':critical?'#ffab62':resonance?'#ecacff':target.boss?'#f1cc84':'#daf8e9',life:.55,max:.55});
   if(target.hp>0)return;

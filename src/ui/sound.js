@@ -1,5 +1,11 @@
 import {voices} from './voices.js';
 
+// 剑术音色与通用武器分开，沿用已预载的短音和同时发声上限。
+const swordVoices={
+  citrus:['rush',1.18,'leaf'],bladeWave:['rush',1.29,'ice'],bladeRing:['leaf',.86,'rush'],
+  bladeRain:['ice',1.4,'ward'],bladeBreak:['rush',.7,'pulse'],bladeWeak:['ward',.89,'ice'],
+  bladeDrain:['pulse',.88,'leaf'],bladeEcho:['rush',1.49,'wing']
+};
 const root=new URL('../../assets/audio/',import.meta.url);
 const STORE='dew.audio.v2';
 const defaults={music:55,effects:72,ambient:40};
@@ -144,7 +150,7 @@ export class Sound {
   // 复合音色按武器组织；密集弹幕按采样限频，预警和受伤始终优先。
   cast(id,angle){
     if(!this.enabled)return;
-    const v=voices[id==='citrus'||id?.startsWith('blade')?'scythe':id];if(!v)return;
+    const v=swordVoices[id]||voices[id];if(!v)return;
     const [name,rate,extra]=v,pan=Math.cos(angle||0)*.29;
     this.play(name,pan,rate,.58);
     if(extra)this.play(extra,pan,rate*1.12,.36);

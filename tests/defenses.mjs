@@ -52,9 +52,13 @@ function trial(hero='blue'){
   for(const id of [...Object.keys(actives),'bomb','trait','citrus']){
     const before=e.hp;
     hit(g,e,10,g.player,id);
-    close(before-e.hp,10);
+    close(before-e.hp,15);
     assert.equal(g.fx.at(-1).damageClass,'true');
   }
+  // 地图伤害不能偷用角色的真伤倍率。
+  const hp=e.hp;
+  hit(g,e,100,g.player,null);
+  close(hp-e.hp,88);
   g.time=10.5;
   const before=e.hp;
   hit(g,e,100,g.player,'citrus');
@@ -70,7 +74,24 @@ function trial(hero='blue'){
   g.player.trueUntil=11;
   e.beats=4;
   hit(g,e,100,g.player,'bolt');
-  close(5000-e.hp,(100*1.14+16)*1.88);
+  close(5000-e.hp,(100*1.14+16)*(.88+1.5));
+}
+{
+  const {g,e}=trial('yuzu');
+  g.player.trueUntil=25;
+  g.passive.set('swordEdge',3);
+  const random=Math.random;
+  try{
+    Math.random=()=>0;
+    hit(g,e,14,g.player,'citrus');
+    close(5000-e.hp,42);
+    assert.equal(g.fx.at(-1).text,'42!');
+  }finally{Math.random=random;}
+  // 超出剩余生命的伤害不能重复计入推荐和战报。
+  e.hp=9;
+  hit(g,e,50,g.player,'bomb');
+  const stats=g.damageLog.snapshot(g.time);
+  close(stats.total,42);close(stats.bomb,9);
 }
 {
   const {g,e}=trial('ice');

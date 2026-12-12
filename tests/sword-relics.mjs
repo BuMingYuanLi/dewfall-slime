@@ -38,16 +38,16 @@ for(const id of ids){
   assert.equal(g.damageLog.weapons.get('citrus').damage,75*.87);
   g.player.swordSpent=false;triggerRelics(g,'tick',.01);
   g.player.trueUntil=20;g.player.swordSpent=true;triggerRelics(g,'tick',.01);
-  assert.equal(g.damageLog.weapons.get('citrus').damage,75*.87+75);
+  assert.equal(g.damageLog.weapons.get('citrus').damage,75*.87+75*1.5);
 }
 {
   const g=game();grantRelic(g,'frostKing');
   g.player.trueUntil=20;
   for(let i=0;i<5;i++)triggerRelics(g,'tick',.1);
-  assert.equal(g.damageLog.weapons.get('citrus').damage,185);
+  assert.equal(g.damageLog.weapons.get('citrus').damage,185*1.5);
   g.world.barriers=[{left:42,right:49,top:-10,bottom:10}];
   grantRelic(g,'duneScorpion');triggerRelics(g,'dash');
-  assert.equal(g.damageLog.weapons.get('citrus').damage,185);
+  assert.equal(g.damageLog.weapons.get('citrus').damage,185*1.5);
 }
 {
   const g=game();grantRelic(g,'ancient');

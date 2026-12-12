@@ -10,7 +10,7 @@ function damageGuide(){
   const tables=Object.values(stages).map(s=>'<details><summary>'+s.name+' · 双防</summary><table class="guard-table">'+
     [...s.mobs,...s.bosses,s.finalBoss].map(type=>'<tr><td>'+enemies[type].name+'</td><td>'+resistance(type)+'</td></tr>').join('')+'</table></details>').join('');
   return '<h3>攻击属性</h3><p>物理攻击受物防减免，法术攻击受法抗减免。融合沿用第一件材料的属性。全图炸弹为物理，遗物与其他角色特性为法术。敌人的近战、冲撞通常为物理，弹幕和脉冲为法术。</p>'+
-    '<p>彩蛋角色魔王兔自带物理剑术「斜月剑舞」，交替斜斩并穿插横扫、竖劈。靠近敌人自动起手。点击王权或按 E，15 秒内所有伤害转为真伤，无视双防。冷却从开启时算起，共 45 秒。绯红色的「真」表示穿防命中。</p>'+tables;
+    '<p>彩蛋角色魔王兔自带物理剑术「斜月剑舞」，交替斜斩并穿插横扫、竖劈。靠近敌人自动起手。点击王权或按 E，15 秒内所有攻击造成 1.5 倍真伤。暴击和羁绊加成先结算，再乘 1.5，无视物防和法抗。冷却从开启时算起，共 45 秒。绯红色的「真」表示穿防命中。</p>'+tables;
 }
 export function showGuide(modal){
   modal('guide','冒险图鉴','<h3>移动与战斗</h3><p>使用 WASD、方向键或触屏摇杆移动，按空格或闪避键加速避开攻击。法术自动施放。收集经验结晶，在三项随机强化中选择一项。</p>'+

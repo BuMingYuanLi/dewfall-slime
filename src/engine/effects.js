@@ -1,3 +1,4 @@
+import {drawContact} from './sword-contact.js';
 import {paintSwordArt} from './sword-artwork.js';
 import {drawLink} from './ink-links.js';
 import {damageText} from './ink-kick.js';
@@ -235,6 +236,10 @@ export function paintEffects(view,game,asset){
   const {ctx:c,zoom:z}=view,p=game.player;
   // 同一小片区域只显示最新的一次友方溅射与数字，保留每条连锁和所有敌方信号。
   const seen=view.fxDensity<.78?new Set():null;
+  if(p.doll){
+    for(const f of game.fx)if(f.kind==='sword'&&view.visible(f.x,f.y,f.r+60))
+      paintSwordArt(view,f,view.x(f.x),view.y(f.y),1-f.life/f.max);
+  }
   for(let i=game.fx.length-1;i>=0;i--){
     const fx=game.fx[i];
     if(fx.kind==='corpse'||floorEffect(fx))continue;
@@ -246,12 +251,13 @@ export function paintEffects(view,game,asset){
       if(seen.has(cell))continue;
       seen.add(cell);
     }
-    if(fx.kind==='sword'){paintSwordArt(view,fx,x,y,phase);continue;}
+    if(fx.kind==='sword'){if(!p.doll)paintSwordArt(view,fx,x,y,phase);continue;}
     if(fx.kind==='ring')pulse(view,fx,asset,x,y,phase);
     if(fx.kind==='line')link(view,fx,asset,x,y,phase);
     if(fx.kind==='signature')impact(view,fx,asset,x,y,phase);
     if(fx.kind==='number'){
       if(view.fxDensity<.6&&phase>.46)continue;
+      if(fx.cutKind!=null)drawContact(view,fx,x,y,phase);
       if(fx.damage){damageText(view,fx,x,y,phase);continue;}
       c.save();c.globalAlpha=(1-phase)*view.fxDensity;
       c.fillStyle=fx.color;c.font='bold 13px system-ui';c.textAlign='center';

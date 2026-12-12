@@ -1,21 +1,23 @@
+import {swordPairs} from '../data/swords.js';
 import {blockedBy,runupLength} from './barriers.js';
 import {stepSword,bladeHit,reachScale,swordTick,intervalScale} from './citrus.js';
 
 // 冷却、索敌距离、攻击半径、单段伤害、动作时长。飞月剑气按实际行进距离决定时长。
 const arts={
-  bladeWave:[1.18,495,495,22,0],
-  bladeRing:[1.75,155,155,31,.4],
-  bladeRain:[2.36,390,93,15,.62],
-  bladeBreak:[1.85,183,183,46,.36],
-  bladeWeak:[2.9,290,82,28,.36],
-  bladeDrain:[3.45,252,42,38,.35],
-  bladeEcho:[.93,422,46,16,.32]
+  bladeWave:[1.09,495,495,22,0],
+  bladeRing:[1.62,155,155,31,.4],
+  bladeRain:[2.18,390,93,15,.62],
+  bladeBreak:[1.71,183,183,46,.36],
+  bladeWeak:[2.68,290,82,28,.36],
+  bladeDrain:[3.20,252,42,38,.35],
+  bladeEcho:[.86,422,46,16,.32]
 };
-const pairs=[
-  ['bladeWave','bladeEcho','月影双行',6,1.3,'#8ddfff','#bfadff'],
-  ['bladeRing','bladeRain','千锋归环',7,1.25,'#ffbe70','#8cf9ed'],
-  ['bladeDrain','bladeWeak','封王夺势',8,1.3,'#f5b2ff','#ffe278']
-];
+const links={
+  bladeWave:[1.3,'#50adff','#c9f0ff'],
+  bladeRing:[1.25,'#aadfff','#75a6ff'],
+  bladeDrain:[1.3,'#92adff','#80e1ff']
+};
+const pairs=swordPairs.map(({a,b,name,cooldown})=>[a,b,name,cooldown,...links[a]]);
 const body=e=>(e.size||0)*.18;
 const clear=(g,p,e)=>!blockedBy(p,e,g.world.barriers);
 
@@ -159,7 +161,8 @@ export function stepArts(g,dt){
     casting(g,b,target,mult);
     ready.set(a,g.time+cooldown);
     g.bondWaitUntil=g.time+.4;
-    g.hooks?.bond?.({a,b,name,cooldown,color,accent},target);
+    const warm=g.player.trueUntil>g.time;
+    g.hooks?.bond?.({a,b,name,cooldown,color:warm?'#ff4668':color,accent:warm?'#71caff':accent},target);
     break;
   }
 }

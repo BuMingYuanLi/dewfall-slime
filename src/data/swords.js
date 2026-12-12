@@ -22,9 +22,9 @@ export const swordTraits={
   swordFlow:{name:'踏燕',text:'闪避后 1.5 秒内，每级加快 12% 剑术冷却。'}
 };
 export const swordPairs=[
-  {a:'bladeWave',b:'bladeEcho',name:'月影双行',cooldown:6,text:'双招增伤 30%，剑气加宽，追影多斩一次。'},
-  {a:'bladeRing',b:'bladeRain',name:'千锋归环',cooldown:7,text:'双招增伤 25%，轮斩与剑雨范围扩大 25%。'},
-  {a:'bladeDrain',b:'bladeWeak',name:'封王夺势',cooldown:8,text:'双招增伤 30%，窃力与削弱延长 2 秒。'}
+  {a:'bladeWave',b:'bladeEcho',name:'月影双行',cooldown:5,text:'双招增伤 30%，剑气加宽，追影多斩一次。'},
+  {a:'bladeRing',b:'bladeRain',name:'千锋归环',cooldown:6,text:'双招增伤 25%，轮斩与剑雨范围扩大 25%。'},
+  {a:'bladeDrain',b:'bladeWeak',name:'封王夺势',cooldown:7,text:'双招增伤 30%，窃力与削弱延长 2 秒。'}
 ];
 // 查名、提示和战报可共用索引，普通武器与专属剑术始终使用不同抽取池。
 export const bySkill={...actives,...swordArts},byTrait={...passives,...swordTraits};

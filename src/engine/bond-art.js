@@ -25,7 +25,7 @@ export function bondArt(v,g){
     }
     c.restore();
   }
-  c.save();c.globalAlpha=alpha;c.translate(x,y-58*z-(small?4:t*11));c.textAlign='center';
+  c.save();c.globalAlpha=alpha;c.translate(x,y-(g.player.doll?148:58)*z-(small?4:t*11));c.textAlign='center';
   const px=Math.max(11,Math.min(16,v.h*.033));c.font='bold '+px+'px sans-serif';
   c.lineWidth=3;c.lineJoin='round';c.strokeStyle='#071723';c.strokeText(name,0,0);
   const grad=c.createLinearGradient(-2*px,0,2*px,0);

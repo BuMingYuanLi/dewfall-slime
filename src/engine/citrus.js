@@ -92,10 +92,10 @@ export function stepSword(game,dt){
   if(!nearest)return;
   const index=p.swordStep||0,kind=sequence[index];
   const angle=Math.atan2(nearest.y-p.y,nearest.x-p.x);
-  p.swordPose={angle,kind,start:t};
+  p.swordPose={angle,kind,start:t,reach:range*reachScale(game)};
   p.swordStep=(index+1)%sequence.length;
   p.swordSpent=false;
-  p.swordWait=.84*intervalScale(game);
+  p.swordWait=.78*intervalScale(game);
   p.attack=Math.max(p.attack||0,.17);
   game.hooks?.cast?.('citrus',angle);
 }
