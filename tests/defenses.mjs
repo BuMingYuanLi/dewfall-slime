@@ -82,13 +82,13 @@ function trial(hero='blue'){
   for(const id of ['needle','bolt','bomb','trait','citrus',null]){
     const before=e.hp;
     hit(g,e,100,g.player,id);
-    close(before-e.hp,['needle','bomb','citrus'].includes(id)?94:70);
+    close(before-e.hp,(['needle','bomb','citrus'].includes(id)?94:70)*.8);
     assert(g.fx.at(-1).damageClass!=='true');
   }
   delete e.type;
   const hp=e.hp;
   hit(g,e,100,g.player,'needle');
-  close(hp-e.hp,100);
+  close(hp-e.hp,80);
 }
 {
   const {g,e}=trial('yuzu');
@@ -97,23 +97,23 @@ function trial(hero='blue'){
   for(const id of [...Object.keys(actives),'bomb','trait','citrus']){
     const before=e.hp;
     hit(g,e,10,g.player,id);
-    close(before-e.hp,15);
+    close(before-e.hp,12);
     assert.equal(g.fx.at(-1).damageClass,'true');
   }
   // 地图伤害不能偷用角色的真伤倍率。
   const hp=e.hp;
   hit(g,e,100,g.player,null);
-  close(hp-e.hp,61);
+  close(hp-e.hp,61*.8);
   e.action.time=1.3;
   const openHp=e.hp;
   hit(g,e,100,g.player,'bolt');
-  close(openHp-e.hp,150);
+  close(openHp-e.hp,120);
   g.time=10.5;
   const before=e.hp;
   hit(g,e,100,g.player,'citrus');
-  close(before-e.hp,98);
+  close(before-e.hp,98*.8);
   hit(g,e,100,g.player,'bolt');
-  close(before-e.hp,98+91);
+  close(before-e.hp,(98+91)*.8);
 }
 {
   const {g,e}=trial('yuzu');
@@ -121,11 +121,11 @@ function trial(hero='blue'){
   g.passive.set('crit',2);g.passive.set('cadence',1);
   e.beats=4;
   hit(g,e,100,g.player,'bolt');
-  close(g.damageLog.snapshot(g.time).total,(100*1.14+16)*.70);
+  close(g.damageLog.snapshot(g.time).total,(100*1.14+16)*.70*.8);
   g.player.trueUntil=11;
   e.beats=4;
   hit(g,e,100,g.player,'bolt');
-  close(5000-e.hp,(100*1.14+16)*(.70+1.5));
+  close(5000-e.hp,(100*1.14+16)*(.70+1.5)*.8);
 }
 {
   const {g,e}=trial('yuzu');
@@ -135,21 +135,21 @@ function trial(hero='blue'){
   try{
     Math.random=()=>0;
     hit(g,e,14,g.player,'citrus');
-    close(5000-e.hp,42);
-    assert.equal(g.fx.at(-1).text,'42!');
+    close(5000-e.hp,33.6);
+    assert.equal(g.fx.at(-1).text,'34!');
   }finally{Math.random=random;}
   // 超出剩余生命的伤害不能重复计入推荐和战报。
   e.hp=9;
   hit(g,e,50,g.player,'bomb');
   const stats=g.damageLog.snapshot(g.time);
-  close(stats.total,42);close(stats.bomb,9);
+  close(stats.total,33.6);close(stats.bomb,9);
 }
 {
   const {g,e}=trial('ice');
   e.hp=24;
   hit(g,e,10,g.player,'needle');
   const stats=g.damageLog.snapshot(10);
-  close(stats.total,9.4);close(stats.trait,14.6);
+  close(stats.total,7.52);close(stats.trait,16.48);
   assert(e.dead);
 }
 console.log('敌人双防、攻击分类、真伤窗口与有效伤害检查通过。');

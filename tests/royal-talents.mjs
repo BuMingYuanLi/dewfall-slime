@@ -56,7 +56,7 @@ for(const id of ['blue','yuzu']){
 function swings(royal){
   const g=start('yuzu'),p=g.player,e=g.spawn('golem',80,0);
   e.hp=e.maxHp=100000;
-  let count=0;g.hooks.cast=()=>count++;
+  let count=0;g.hooks.cast=id=>{if(id==='citrus')count++;};
   if(royal)assert(awakenSword(g));
   for(let i=0;i<600;i++){
     g.time+=1/120;stepArts(g,1/120);

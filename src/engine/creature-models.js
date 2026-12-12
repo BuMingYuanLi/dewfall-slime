@@ -114,11 +114,13 @@ export function drawCreature(view,e,x,y,size,defeat=0){
   const c=view.ctx,z=view.zoom,p=view.hero,calm=view.motion.matches;
   const distant=!e.boss&&!e.monsterAction&&!e.action&&!e.maneuver&&p&&((p.x-e.x)**2+(p.y-e.y)**2>310**2||(view.fxDensity??1)<.6);
   const a=poseOf(e,calm,distant),model=frame(e,a,view.battleTime),boss=e.boss;
+  const slack=boss&&!defeat&&e.poise?.left>0?
+    (calm?1:Math.min(1,(3-e.poise.left)*6,e.poise.left*4)):0;
   const hover=e.float?10:monsterTypes[e.type]?.hover||0;
   const lift=Math.min(e.lift||0,Math.max(46,y/z-size*.88-30));
   const altitude=lift+(hover?hover+(calm?0:3*a.breath):0);
   const arrival=clamp(1-(e.arrival||0)/1.05);
-  const foot=y-z*(altitude+(1-arrival)*19);
+  const foot=y-z*(altitude*(1-slack)+(1-arrival)*19-size*.055*slack);
   const width=size*z*(boss?1.50:1.69);
   const overlap=boss&&p&&e.y>p.y&&foot>view.y(p.y)-46*z&&Math.abs(e.x-p.x)<size*.55&&(e.y-p.y)*.71<size+20;
   if(e.action?.sweep)e.action.emitter={x:0,y:(foot-y)/z-size*.47};
@@ -133,9 +135,28 @@ export function drawCreature(view,e,x,y,size,defeat=0){
     c.translate(kick*Math.cos(e.hitAngle),kick*Math.sin(e.hitAngle)*.71);
   }
   c.translate(x,foot);if(e.flip)c.scale(-1,1);
+  if(slack)c.rotate(-.21*slack);
   if(defeat&&!calm)c.rotate(.62*defeat*defeat);
   c.drawImage(model,-width*.5,-width*.813,width,width);
-  c.restore();return true;
+  c.restore();
+  if(slack){
+    // 悬浮碎星直接画在战斗画布，复用首领姿势缓存，低动态模式保留静止标记。
+    const r=size*z;
+    c.save();c.globalAlpha=slack;c.translate(x,foot-r*.83);
+    c.lineWidth=1.7;c.strokeStyle='#63391f';c.fillStyle='#ffe88b';
+    for(let i=0;i<3;i++){
+      const theta=(calm?.23:view.battleTime*3.6)+i*Math.PI*2/3;
+      c.save();c.translate(Math.cos(theta)*r*.19,Math.sin(theta)*r*.046);
+      c.rotate(theta*.5);const d=Math.max(5,r*.041);
+      c.beginPath();for(let k=0;k<8;k++){
+        const a=k*Math.PI/4,len=k%2?d*.29:d;
+        c.lineTo(Math.cos(a)*len,Math.sin(a)*len);
+      }
+      c.closePath();c.stroke();c.fill();c.restore();
+    }
+    c.restore();
+  }
+  return true;
 }
 export function creaturePortrait(id){
   if(!species.has(id))return '';

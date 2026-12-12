@@ -7,8 +7,8 @@ const recharge=Object.freeze({
   }
 });
 const frenzy=Object.freeze({
-  id:'frenzy',name:'狂刃',summary:'王权时普攻与剑术冷却减半，挥剑加速。',
-  tempo:2
+  id:'frenzy',name:'狂刃',summary:'王权时普攻与剑术冷却减半，破韧量 +20%。',
+  tempo:2,impact:1.2
 });
 const royal=Object.freeze([recharge,frenzy]);
 const vacant=Object.freeze([null,null]);

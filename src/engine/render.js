@@ -1,3 +1,4 @@
+import {paintRoyalDew} from './royal-dew.js';
 import {drawDoll} from './bunny-doll.js';
 import {bondArt} from './bond-art.js';
 import {drawSignatures} from './signature-art.js';
@@ -418,6 +419,7 @@ export class Renderer {
       }
     }});
     depth.sort((a,b)=>a.y-b.y).forEach(layer=>layer.paint());
+    if(game.royalDew?.length)paintRoyalDew(this,game);
     // 保护脸部，脚底仍显示判定。场景、范围技能已在实体下方绘制。
     c.save();c.beginPath();c.rect(0,0,this.w,this.h);
     c.moveTo(this.x(p.x)+21*z,this.y(p.y)-22*z);

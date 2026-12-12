@@ -2,6 +2,7 @@ import {voices} from './voices.js';
 
 // 剑术音色与通用武器分开，沿用已预载的短音和同时发声上限。
 const swordVoices={
+  royalWhirl:['wing',1.28,'ice'],whirlReturn:['rush',.91,'wing'],
   citrus:['rush',1.18,'leaf'],bladeWave:['rush',1.29,'ice'],bladeRing:['leaf',.86,'rush'],
   bladeRain:['ice',1.4,'ward'],bladeBreak:['rush',.7,'pulse'],bladeWeak:['ward',.89,'ice'],
   bladeDrain:['pulse',.88,'leaf'],bladeEcho:['rush',1.49,'wing']

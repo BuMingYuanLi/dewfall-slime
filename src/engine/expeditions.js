@@ -1,4 +1,5 @@
 import {enemyPower} from './sword-arts.js';
+import {collectRoyalDew} from './royal-dew.js';
 import {resetFields} from './fields.js';
 import {stages} from '../data/stages.js';
 import {World} from './world.js';
@@ -56,6 +57,8 @@ export function visit(g,chunk){
 }
 
 function arrive(g,x,y){
+  if(g.royalDew?.length)collectRoyalDew(g);
+  g.player.whirlReturn=null;g.player.whirlArcs=null;
   resetFields(g);
   for(const key of ['targets','shots','traps','sentries','dives','fx','zones','specials'])g[key]=[];
   for(const s of g.active.values())delete s.prey;

@@ -1,3 +1,4 @@
+import {bossScale,strikePoise} from './poise.js';
 import { defenseOf, damageClass } from './defenses.js';
 import { blockedBy } from './barriers.js';
 
@@ -22,6 +23,8 @@ const CROWN_MULTIPLIER=1.5;
 
 export function hit(game,target,amount,source=game.player,origin=true){
   if(target.dead)return;
+  // 本次命中先按原有状态结算，打满后的下一段才吃易伤。
+  const pressure=amount,scale=bossScale(target);
   let critical=false,resonance=false,farInk=false;
   // 同一目标共享武器连击数。炸弹和角色特性不会触发暴击或叠层。
   if(origin&&origin!=='bomb'&&origin!=='trait'&&game.passive){
@@ -52,11 +55,12 @@ export function hit(game,target,amount,source=game.player,origin=true){
   if(kind==='true')amount*=CROWN_MULTIPLIER;
   else amount*=1-(kind==='physical'?def.armor:def.resist);
   // 先结算本次命中的有效伤害，再用剩余生命计算霜裂，避免过量伤害或重复归属。
+  amount*=scale;
   const effective=Math.min(target.hp,amount);
   game.damageLog?.record(origin,effective);
   if(game.setup?.hero==='ice'&&target.boss&&!target.frostBreach){
     target.frostBreach=true;
-    const breach=45*(1-def.resist);
+    const breach=45*(1-def.resist)*scale;
     game.damageLog?.record('trait',Math.min(breach,target.hp-effective));
     amount+=breach;
     burst(game,target.x,target.y,62,'#b9faff',.54,'fxIceCrown');
@@ -77,7 +81,10 @@ export function hit(game,target,amount,source=game.player,origin=true){
   if(game.fx.length<100)game.fx.push({cutKind,lane,kind:'number',damage:true,damageClass:kind,heavy:critical||resonance,finish:target.hp<=0,angle:target.hitAngle,
     x:target.x,y:target.y-15,text:Math.ceil(amount)+(critical?'!':''),
     color:farInk?'#c6b4ff':critical?'#ffab62':resonance?'#ecacff':target.boss?'#f1cc84':'#daf8e9',life:.55,max:.55});
-  if(target.hp>0)return;
+  if(target.hp>0){
+    if(target.boss)strikePoise(game,target,origin,pressure);
+    return;
+  }
   target.dead=true;
   game.kill(target);
 }

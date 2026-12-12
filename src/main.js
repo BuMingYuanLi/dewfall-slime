@@ -2,7 +2,7 @@ import {showGuide,swordGuide} from './ui/guide.js';
 import {showReveal,hideReveal} from './ui/reveal.js';
 import {prepareSwordFX} from './engine/sword-prewarm.js';
 import {portrait,crownSkill,typeLabel,resistance,showGuard,giftList} from './ui/crown.js';
-import {rateDraft,cancelDraft} from './ui/draft-preview.js';
+import {requestRoyalDraft,stopRoyalDraft,rateDraft,cancelDraft} from './ui/draft-preview.js';
 import {stickLayout} from './ui/stick-layout.js';
 import {routeHint,bondPanel,bondPartner,recommendation,topNote,bondFlare} from './ui/bonds.js';
 import {relicCard,relicPanel} from './ui/relics.js';
@@ -267,7 +267,7 @@ function hud(){
   get('boss-bar').hidden=!boss;
   if(boss){
     if(document.documentElement.classList.contains('touch-layout'))get('kill-count').textContent=timeText(game.clock);
-    get('boss-name').textContent=boss.name+(boss.enraged?' · Ⅱ ':' · Ⅰ ')+(boss.maneuver?.label||boss.action?.label||(boss.enraged?intel(boss.type).second:intel(boss.type).first));
+    get('boss-name').textContent=boss.name+(boss.enraged?' · Ⅱ ':' · Ⅰ ')+(boss.poise?.left>0?'失衡 '+(Math.ceil(boss.poise.left*10)/10).toFixed(1)+'s':boss.maneuver?.label||boss.action?.label||(boss.enraged?intel(boss.type).second:intel(boss.type).first));
     const ratio=Math.max(0,boss.hp/boss.maxHp)*100;
     get('boss-fill').style.width=ratio+'%';
     get('boss-percent').textContent=Math.ceil(ratio)+'%';
@@ -316,7 +316,7 @@ function requestFrame(){
   if(!raf)raf=requestAnimationFrame(loop);
 }
 function resetField(){
-  hideReveal(true);
+  stopRoyalDraft();hideReveal(true);
   game?.palace?.world.dispose();
   game?.world.dispose();
   game=null;renderer=null;
@@ -336,7 +336,7 @@ async function start(stageId,setup=setupDraft){
   await Promise.all([prepareGround(stage),setup.hero==='yuzu'&&prepareSwordFX(),Promise.race([preload(near),new Promise(resolve=>setTimeout(resolve,1600))])]);
   void preload(unique(['floor_'+stageId,'rail_'+stageId,'temple','pyramid','relicBox','forestBox','desertBox','moonBox','cityBox','reefBox','frostBox','forgeBox','groveBox','bomb','magnet','needleShot',...effectsArt,...(setup.hero==='yuzu'?[]:Object.values(weaponModels)),...stage.regions.flatMap(id=>[...landscape(biomes[id]),...wreckPools[id],...landscapeSkins(id)])]));
   field.hidden=false;home.hidden=true;
-  game=new Run(stage,save.skills,{notice,bond:link=>bondFlare(game,link),portal:portalDialog,choice:choices,finish:result,sound:(...args)=>sound.at(game,...args),cast:(id,angle)=>sound.cast(id,angle)},setup);
+  game=new Run(stage,save.skills,{notice,royalDraft:requestRoyalDraft,bond:link=>bondFlare(game,link),portal:portalDialog,choice:choices,finish:result,sound:(...args)=>sound.at(game,...args),cast:(id,angle)=>sound.cast(id,angle)},setup);
   game.startStageId=game.stageId=stageId;
   get('hud-portrait').src=portrait(heroes[setup.hero],setup.hero);
   renderer=new Renderer(get('arena'));renderer.resize();
@@ -364,7 +364,7 @@ function pausedPanel(){
       (made?' · 已融合':ready?' · 可抽取':'')+'<br>'+parts.join(' ＋ ')+'</span></div>';
   }).join('');
   const target=game.targets.find(e=>e.boss&&!e.dead);
-  modal('pause','冒险暂停',(target?'<p>'+target.name+'　'+resistance(target.type,target)+'</p>':'')+giftList(heroes[game.setup.hero],true)+bondPanel(game)+relicPanel(game)+damageReport(game)+(game.setup.hero==='yuzu'?'<details class="pause-recipes"><summary>剑术与心法</summary>'+swordGuide()+'</details>':'<details class="pause-recipes"><summary>融合进度</summary>'+routes+'<p>双武器达到五级后，升级时有机会融合。</p></details>')+'<details class="pause-recipes"><summary>声音设置</summary>'+mixer()+'</details><div class="modal-actions">'+action('confirm-leave','结束冒险','secondary')+stickUI.button+action('resume','继续冒险')+'</div>');
+  modal('pause','冒险暂停',(target?'<p>'+target.name+'　'+resistance(target.type,target)+'</p>':'')+giftList(heroes[game.setup.hero],true,game.level)+bondPanel(game)+relicPanel(game)+damageReport(game)+(game.setup.hero==='yuzu'?'<details class="pause-recipes"><summary>剑术与心法</summary>'+swordGuide()+'</details>':'<details class="pause-recipes"><summary>融合进度</summary>'+routes+'<p>双武器达到五级后，升级时有机会融合。</p></details>')+'<details class="pause-recipes"><summary>声音设置</summary>'+mixer()+'</details><div class="modal-actions">'+action('confirm-leave','结束冒险','secondary')+stickUI.button+action('resume','继续冒险')+'</div>');
 }
 function resume(){
   if(!game||game.status!=='paused')return;

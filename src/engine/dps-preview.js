@@ -1,3 +1,5 @@
+import {copyPoise,stepPoise} from './poise.js';
+import {newWhirl} from './whirl-chance.js';
 import { Run } from './run.js';
 import { stepSkills } from './combat.js';
 import { DamageLog } from './damage.js';
@@ -20,6 +22,7 @@ function trial(s,card){
   const maxHp=(s.hero==='ruby'?100:125)+buffs.vitality+22*(passive.get('heart')||0);
   const p={x:0,y:0,dx:1,dy:0,maxHp,hp:maxHp,dashWait:s.dashWait||0,dash:s.dash||0,invuln:0,rush:s.rush||0,fizz:s.fizz||0,tailwind:s.tailwind||0};
   if(s.hero==='yuzu')Object.assign(p,{swordWait:s.swordWait,swordStep:s.swordStep,swordSpent:s.swordSpent,
+    whirl:s.whirl?{...s.whirl}:newWhirl(),whirlReturn:s.whirlReturn&&{...s.whirlReturn},
     drainUntil:s.drainLeft||0,drainPower:s.drainPower||0,swordPose:s.swordPose&&{...s.swordPose},trueUntil:s.trueLeft||0,swordReady:s.readyIn||0});
   const game=Object.assign(Object.create(Run.prototype),{
     previewDps:true,stage,setup:{hero:s.hero},active,passive,buffs,time:0,clock,level:s.heroLevel||1,
@@ -56,7 +59,7 @@ function formation(g,s){
     // 群战保留一只按本关生命生成的小怪，供击杀、羽爆与遗物结算。
     const expendable=count>1&&i===1;
     const maxHp=expendable?Math.round(def.hp*phase.hp):1e8;
-    g.targets.push({type,boss,damage:def.damage,size:def.size,float:def.float,x:range+x,y,maxHp,hp:maxHp,
+    g.targets.push({type,boss,poise:boss?copyPoise(s.poise):null,damage:def.damage,size:def.size,float:def.float,x:range+x,y,maxHp,hp:maxHp,
       expendable,start:clamp(s.enemyHpRatio??1,.05,1)});
   }
   return Math.min(110,range*.6);
@@ -75,7 +78,8 @@ function score(s,card){
         e=g.targets[i]={type:e.type,damage:e.damage,size:e.size,float:e.float,x:e.x,y:e.y,
           maxHp:e.maxHp,hp:e.maxHp,expendable:true};
       }
-      if(e.boss&&s.bossAction){
+      if(e.boss&&stepPoise(e,dt))e.interrupted=true;
+      if(e.boss&&!e.interrupted&&s.bossAction){
         const a=s.bossAction,key=a.special?'maneuver':'action';
         const end=(a.special?a.last:a.wind+a.duration)+a.recovery;
         if(a.time+g.time<end){

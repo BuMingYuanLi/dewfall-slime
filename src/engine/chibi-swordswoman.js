@@ -2,6 +2,7 @@
 // 足底到发顶约 49，耳尖约 62，与暮绒等高。判定与刀光仍按世界坐标计算。
 import {shape as s, oval as o, bone as line, plate, ink, sky, gold, ivory, unit} from './figure-ink.js';
 import {swordMotion,drawRoyalSlash} from './royal-slash.js';
+import {drawWhirl,turnBlade} from './royal-whirl-art.js';
 import {drawSpirit} from './dragon-spirit.js';
 
 const dark='#25162c',hair='#673746',nut='#995342',shine='#e39763',skin='#ffebce';
@@ -138,6 +139,13 @@ export function drawDoll(view,p,x,y,t,defeat=0){
   const c=view.ctx,z=view.zoom,calm=!!view.motion?.matches,time=calm?0:t;
   const m=swordMotion(defeat?{...p,swordPose:null}:p,t,calm);
   const active=p.trueUntil>t,detail=(view.fxDensity??1)>.62;
+  const age=active?Math.max(0,15-(p.trueUntil-t)):0,spirit=p.spiritFacing??m.face;
+  const rings=!defeat&&p.whirlArcs;
+  if(rings?.length){
+    for(const fx of rings)drawWhirl(view,fx,x,y,(t-fx.start)/fx.life);
+    const last=rings[rings.length-1];
+    turnBlade(m,last,(t-last.start)/last.life);
+  }
   const walk=p.moving&&!calm&&!defeat?Math.sin(time*15):0;
   const dash=p.dash&&!calm?Math.sin(Math.PI*unit(p.dash/.21)):0;
   const breath=.54*Math.sin(time*3.8);
@@ -148,7 +156,7 @@ export function drawDoll(view,p,x,y,t,defeat=0){
   o(c,0,0,25.5,9,null,active?'#ff526a':'#99eeffb9',active?2:1.34);
   if(active){
     c.save();c.scale(.56,.56);
-    drawSpirit(c,time,Math.max(0,15-(p.trueUntil-t)),calm,detail,m.face);
+    drawSpirit(c,time,age,calm,detail,spirit);
     burning(c,time,calm,detail);c.restore();
   }
   if(m.active)drawRoyalSlash(view,m,active);
@@ -176,11 +184,17 @@ export function drawDoll(view,p,x,y,t,defeat=0){
   // 剑柄与剑身在抬手时从头后掠过，下压后转到身前，避免劈到自己的眼睛。
   sleeve(c,7+shift,-19+bob,m.elbowX,m.elbowY,m.gripX,m.gripY);
   const tx=m.tipX*m.face,ty=m.tipY;
-  if(ty<hy+13&&m.active){
+  if(ty<hy+13&&(m.active||rings?.length)){
     c.save();c.beginPath();c.rect(-100,-100,200,200);
     c.moveTo(hx+13,hy+2);c.ellipse(hx,hy+2,13,10,0,0,Math.PI*2);c.clip('evenodd');
     sword(c,m.gripX,m.gripY,tx,ty,active);c.restore();
   }else sword(c,m.gripX,m.gripY,tx,ty,active);
   if(active){c.scale(.57,.53);emberFeet(c,time,calm);}
-  c.restore();return true;
+  c.restore();
+  if(active&&age<1.04){
+    c.save();c.translate(x,y);c.scale(z*.56,z*.56);
+    drawSpirit(c,time,age,calm,detail,spirit,true);c.restore();
+  }
+  if(rings?.length)for(const fx of rings)drawWhirl(view,fx,x,y,(t-fx.start)/fx.life,true);
+  return true;
 }

@@ -4,7 +4,7 @@ const art=(name,text)=>({name,text,school:'area'});
 export const swordArts={
   citrus:art('斜月剑舞','近身左右斜斩，第三剑横扫，第六剑竖劈。'),
   bladeWave:art('飞月剑气','向前推出一道穿透剑气，沿途斩中多个敌人。'),
-  bladeRing:art('回身轮斩','旋身挥剑，横扫身边一圈敌人。'),
+  bladeRing:art('回身轮斩','近身触发，向外横扫半径 200 的一圈敌人。'),
   bladeRain:art('落星剑雨','在目标所在区域连续落下三轮剑刃。'),
   bladeBreak:art('破阵重斩','蓄力斩向正面，对扇形区域内的敌人造成重击。'),
   bladeWeak:art('封锋','群体剑封，削弱敌方攻击力 3.5 秒。'),

@@ -1,3 +1,6 @@
+import {beginRoyalDraft,applyRoyalDraft} from './royal-draft.js';
+import {newWhirl} from './whirl-chance.js';
+import {dropRoyalDew,stepRoyalDew} from './royal-dew.js';
 import {enemyPower} from './sword-arts.js';
 import {leaders} from './build-advice.js';
 import {startSignature,stepSignature} from './boss-specials.js';
@@ -16,6 +19,7 @@ import { dist, hit, burst, stepSkills } from './combat.js';
 import {resetFields,stepFields} from './fields.js';
 import {travel,leaveFrost,stepFrontier} from './frontiers.js';
 import { blockedBy, standOutside } from './barriers.js';
+import {newPoise,stepPoise} from './poise.js';
 import { startAttack,stepAttack,closeDistance } from './boss-combat.js';
 import { monsterTypes } from '../data/monsters.js';
 import { stepMonster, walkEnemy } from './monsters.js';
@@ -53,6 +57,7 @@ export class Run {
     this.traitCount=0;
     this.player={x:0,y:0,doll:heroId==='yuzu',art:hero.art,maxHp:(heroId==='ruby'?100:125)+this.buffs.vitality,invuln:0,dash:0,dashWait:0,dx:0,dy:1,flip:false,attack:0,hurt:0};
     this.player.hp=this.player.maxHp;
+    if(hero.signature)this.player.whirl=newWhirl(this.world.seed);
     this.targets=[];this.shots=[];this.traps=[];this.sentries=[];this.dives=[];this.fx=[];this.specials=[];this.modal=[];
     this.time=0;this.clock=0;this.spawnWait=.55;this.level=1;this.xp=0;this.kills=0;this.seeds=0;
     this.status='running';this.phase=stage.phases[0];this.bio=stage.regions[0];
@@ -68,6 +73,7 @@ export class Run {
     const enemy={...def,type,x,y,hp,maxHp:hp,boss,hurt:0,age:0,gait:0,turn:0,poseSeed:Math.random()*7,
       attackWait:(boss?2.2:.36)+Math.random()*.8,action:null,monsterAction:null,tactic:0,flip:false,
       drawSize:boss?def.size*(type===this.stage.finalBoss?2.32:2.12):def.size};
+    if(boss)enemy.poise=newPoise();
     if(this.round)enemy.damage*=1+this.round*.12;
     standOutside(enemy,this.world.barriers,def.size*.18);
     this.targets.push(enemy);
@@ -92,8 +98,10 @@ export class Run {
       this.hooks.notice('击败 '+target.name+' · '+((this.setup.hero==='yuzu'?swordRelics:bossRelics)[target.type]?.name||'首领宝箱'),this.endless?'遗物与随机强化，12 秒后自动领取。':'靠近金箱，领取专属遗物和随机强化。');
       return;
     }
-    if(this.magnetTime>0) this.xp+=target.xp;
-    else this.world.addPickup({x:target.x,y:target.y,kind:'xp',value:target.xp});
+    if(!dropRoyalDew(this,target)){
+      if(this.magnetTime>0)this.xp+=target.xp;
+      else this.world.addPickup({x:target.x,y:target.y,kind:'xp',value:target.xp});
+    }
     if(this.kills%9===0) this.seeds++;
     triggerRelics(this,'kill',target);
     // 角色特性只改变本局状态。林种奖励由通用击杀规则、首领与通关结算决定。
@@ -145,8 +153,8 @@ export class Run {
   }
 
   offer(){
-    if(this.status!=='running'||!this.modal.length) return;
-    const kind=this.modal.shift();
+    if(this.status!=='running'||!applyRoyalDraft(this)||!this.modal.length)return;
+    const entry=this.modal.shift(),kind=entry.kind||entry;
     if(kind==='win'){this.finish(true);return;}
     if(kind==='portal'){
       this.status='portal';this.hooks.portal?.(this.portal);return;
@@ -159,9 +167,17 @@ export class Run {
       this.offer();
       return;
     }
+    const cards=chest?shuffled(pool):rollLevelOptions(pool,Math.random,this.active,leaders(this));
+    // 以升级瞬间为准，队列在王权结束后仍逐张完成。其他奖励不走自动选择。
+    const royal=entry.royal??(this.player.trueUntil>this.time);
+    if(kind==='level'&&this.setup.hero==='yuzu'&&royal&&beginRoyalDraft(this,cards,entry.level||this.level)){
+      this.canReroll=false;
+      if(this.royalPick.card)this.offer();
+      return;
+    }
     this.status='choice';
     this.rewardMode=chest;
-    this.cards=chest?shuffled(pool):rollLevelOptions(pool,Math.random,this.active,leaders(this));
+    this.cards=cards;
     this.canReroll=!chest&&pool.length>this.cards.length&&this.rerolls>0;
     this.hooks.choice(chest,this.cards);
   }
@@ -183,6 +199,13 @@ export class Run {
     if(this.status!=='choice') return;
     if(option&&!upgradesFor(this.active,this.passive,this.rewardMode).some(eligible=>
       eligible.kind===option.kind&&eligible.id===option.id&&eligible.level===option.level))return;
+    this.applyUpgrade(option);
+    this.cards=null;this.canReroll=false;
+    this.status='running';
+    this.offer();
+  }
+
+  applyUpgrade(option){
     if(option?.kind==='fusion'){
       for(const id of option.from){
         this.damageLog.retire(id,this.time);
@@ -198,9 +221,6 @@ export class Run {
       this.passive.set(option.id,option.level);
       if(option.id==='heart'){this.player.maxHp+=22;this.player.hp+=22;}
     }
-    this.cards=null;this.canReroll=false;
-    this.status='running';
-    this.offer();
   }
 
   pressDash(input){
@@ -311,6 +331,7 @@ export class Run {
         else if(monsterTypes[e.type])stepMonster(this,e,dt,barriers,radius,speed,gap);
         continue;
       }
+      if(stepPoise(e,dt))continue;
       if(e.arrival>0){
         e.arrival=Math.max(0,e.arrival-dt);
         continue;
@@ -381,6 +402,7 @@ export class Run {
   }
 
   stepWorld(chunks,dt){
+    if(this.royalDew?.length)stepRoyalDew(this,dt);
     const p=this.player;
     const cx=cell(p.x),cy=cell(p.y);
     const tile=this.world.chunks.get(key(cx,cy));
@@ -504,7 +526,8 @@ export class Run {
       this.xp-=this.threshold;this.level++;
       p.hp=Math.min(p.maxHp,p.hp+7+this.buffs.heal);
       triggerRelics(this,'level');
-      this.modal.push('level');
+      this.modal.push(this.setup.hero==='yuzu'?
+        {kind:'level',level:this.level,royal:this.player.trueUntil>this.time}:'level');
     }
     this.offer();
   }

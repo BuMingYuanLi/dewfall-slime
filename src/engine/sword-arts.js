@@ -5,7 +5,7 @@ import {stepSword,bladeHit,reachScale,swordTick,intervalScale} from './citrus.js
 // 冷却、索敌距离、攻击半径、单段伤害、动作时长。飞月剑气按实际行进距离决定时长。
 const arts={
   bladeWave:[1.09,495,495,22,0],
-  bladeRing:[1.62,155,155,31,.4],
+  bladeRing:[1.62,155,200,31,.4],
   bladeRain:[2.18,390,93,15,.62],
   bladeBreak:[1.71,183,183,46,.36],
   bladeWeak:[2.68,290,82,28,.36],

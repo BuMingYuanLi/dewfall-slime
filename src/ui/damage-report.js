@@ -1,3 +1,4 @@
+import {whirlTalent} from '../data/whirl.js';
 import {damageClass} from '../engine/defenses.js';
 import {bySkill as actives,swordArts} from '../data/swords.js';
 import {schools} from '../data/skills.js';
@@ -12,13 +13,13 @@ export function damageReport(run){
   const stats=run.damageLog.snapshot(run.time);
   const rows=stats.rows.map(row=>{
     const sword=!!swordArts[row.id];
-    const def=actives[row.id],school=schools[def.school],skill=run.active.get(row.id);
+    const def=row.id===whirlTalent.id?whirlTalent:actives[row.id],school=schools[def.school],skill=run.active.get(row.id);
     const name=skill?.ultimate&&def.ultimate?def.ultimate:def.name;
     const tag=row.end!==null?'已用于融合':skill?.ultimate&&def.ultimate?def.name:school[0];
     const percent=row.share*100;
     const share=percent>0&&percent<.1?'＜0.1':rate.format(percent);
     return '<tr data-weapon="'+row.id+'" style="--accent:'+school[2]+'"><th scope="row"><div class="dmg-weapon">'+
-      '<img src="'+weaponIcon(row.id)+'" alt=""><span><b>'+name+'</b><small>'+(sword?'剑术':tag)+' · '+(damageClass(row.id)==='physical'?'物理':'法术')+'</small></span></div></th>'+
+      '<img src="'+weaponIcon(row.id)+'" alt=""><span><b>'+name+'</b><small>'+(def===whirlTalent?'天赋':sword?'剑术':tag)+' · '+(damageClass(row.id)==='physical'?'物理':'法术')+'</small></span></div></th>'+
       '<td>'+amount(row.damage)+'</td><td>'+rate.format(row.dps)+'</td><td>'+share+'%'+
       '<i class="dmg-track" aria-hidden="true"><i style="width:'+percent+'%"></i></i></td></tr>';
   }).join('');

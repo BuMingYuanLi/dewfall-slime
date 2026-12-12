@@ -52,7 +52,7 @@ export function defenseOf(type,enemy){
   const profile=profiles.get(type);
   if(!profile)return undefended;
   const {base}=profile;
-  if(!profile.guard||!enemy||enemy.dead||enemy.boss===false)return base;
+  if(!profile.guard||!enemy||enemy.dead||enemy.poise?.left>0||enemy.boss===false)return base;
   const special=enemy.maneuver;
   const action=special||enemy.action;
   if(!action||!(action.time>=0)||!Number.isFinite(action.wind))return base;
@@ -74,7 +74,7 @@ export function defenseOf(type,enemy){
 // 弹体、连锁、溅射、灼烧与召唤伤害沿用武器来源。融合武器按配方第一件的主属性统一结算。
 const physical=new Set([
   'needle','repeater','crescent','starbow','shard','thorn','scythe','petal',
-  'mine','bloom','snare','moth','drake','finch','bomb','citrus','bladeRing','bladeBreak','bladeEcho'
+  'mine','bloom','snare','moth','drake','finch','bomb','citrus','royalWhirl','bladeRing','bladeBreak','bladeEcho'
 ]);
 for(const {from,to} of recipes)if(physical.has(from[0]))physical.add(to);
 

@@ -154,7 +154,7 @@ for(const id of vectorWeapons){
   weaponModels[id]='weapon'+id[0].toUpperCase()+id.slice(1);
   art[weaponModels[id]]='weapons/models/'+id+'.svg';
 }
-export const weaponIcon = id => swordArts[id]?swordIcon(id):vectorWeapons.has(id)?artUrl(weaponModels[id]):url('weapons/icons/'+id+'.png');
+export const weaponIcon = id => (id==='royalWhirl'||swordArts[id])?swordIcon(id):vectorWeapons.has(id)?artUrl(weaponModels[id]):url('weapons/icons/'+id+'.png');
 export const passiveIcon = id => swordTraits[id]?swordIcon(id):url('weapons/icons/passive/'+id+'.png');
 for(const name of textures)art['fxInk_'+name]='effects/glint/'+name+'.png';
 for(const id of ['forest','desert','city','moon']){

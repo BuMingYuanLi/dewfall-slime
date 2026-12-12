@@ -24,6 +24,7 @@ export function clearSite(chunk,site,debris){
 }
 
 export function beginDuel(g){
+  g.player.whirlReturn=null;g.player.whirlArcs=null;
   resetFields(g);
   const w=g.world,{x,y}=g.player;
   const left=x-560,right=x+560,top=y-480,bottom=y+480;

@@ -67,3 +67,19 @@ for(const [a,b,title] of [['bladeWave','bladeEcho','月影双行'],['bladeRing',
 }
 console.log('魔王兔剑气、剑雨、扇斩、窃取虚弱和三组剑术联动通过。');
 
+
+{
+  // 卡池轮斩保持原来的近身起手条件，出刀后才扫到外圈。
+  const g=run('bladeRing'),outer=g.add(198),out=g.add(214);
+  g.step();assert.equal(outer.hp,5000);
+  const inner=g.add(-110);
+  g.step(.13);assert.equal(inner.hp,4969);assert.equal(outer.hp,4969);assert.equal(out.hp,5000);
+  assert.equal(g.active.get('bladeRing').wait,1.62);
+  assert.equal(g.fx.find(f=>f.weaponId==='bladeRing').r,200);
+}
+{
+  const g=run('bladeRing','bladeRain'),outer=g.add(240);
+  g.add(-112);g.step();
+  assert.equal(outer.hp,5000-31*1.25);
+  assert.equal(g.fx.find(f=>f.weaponId==='bladeRing'&&f.bond).r,250);
+}

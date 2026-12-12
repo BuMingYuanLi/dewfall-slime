@@ -1,3 +1,5 @@
+import {rollWhirl} from './whirl-chance.js';
+import {whirlTalent} from '../data/whirl.js';
 import {giftsFor} from '../data/hero-gifts.js';
 import {blockedBy} from './barriers.js';
 import {hit} from './combat-core.js';
@@ -13,6 +15,7 @@ const damage=[14,14,12,20];
 export function awakenSword(game){
   const p=game.player,t=game.time;
   if(game.setup?.hero!=='yuzu'||game.status!=='running'||p.hp<=0||p.swordReady>t||p.trueUntil>t)return false;
+  p.spiritFacing=p.flip?-1:1;
   p.trueUntil=t+SWORD_DURATION;
   p.swordReady=t+SWORD_COOLDOWN;
   return true;
@@ -51,6 +54,33 @@ function power(game,kind){
   return damage[kind]*(1+.045*levels)*(1+.2*(rank-1))*bonus;
 }
 
+// 圆形双击跟随角色。回刀重新取得当前位置、目标、墙体和王权状态。
+const returnDelay=.145;
+function sweep(g,index,angle){
+  const p=g.player,royal=p.trueUntil>g.time;
+  const r=(royal?whirlTalent.royalRadius:whirlTalent.radius)*reachScale(g);
+  const amount=power(g,0)*(index?.95:.75);
+  if(!g.previewDps){
+    (p.whirlArcs??=[]).push({start:g.time,life:index?.33:.29,index,r,angle,royal});
+    g.hooks?.cast?.(index?'whirlReturn':'royalWhirl',angle+index*Math.PI);
+  }
+  for(const e of g.targets){
+    if(e.dead||Math.hypot(e.x-p.x,e.y-p.y)>r+e.size*.18)continue;
+    if(!blockedBy(p,e,g.world.barriers))bladeHit(g,e,amount,p,whirlTalent.id);
+  }
+}
+function advanceWhirl(g){
+  const p=g.player,arcs=p.whirlArcs;
+  if(arcs?.length){
+    while(arcs.length&&g.time>=arcs[0].start+arcs[0].life)arcs.shift();
+  }
+  const ret=p.whirlReturn;
+  if(ret&&g.time+1e-9>=ret.at){
+    p.whirlReturn=null;
+    sweep(g,1,ret.angle);
+  }
+}
+
 // 起手锁定剑向，触刃时按玩家和敌人的实时位置重新判断。大体型取身体边缘。
 function strike(game,pose){
   const p=game.player,barriers=game.world.barriers;
@@ -72,6 +102,7 @@ function strike(game,pose){
 export function stepSword(game,dt){
   if(game.setup?.hero!=='yuzu')return;
   const p=game.player,t=game.time,pose=p.swordPose;
+  advanceWhirl(game);
   if(p.swordWait>0){
     p.swordWait=Math.max(0,p.swordWait-swordTick(game,dt));
   }
@@ -80,6 +111,11 @@ export function stepSword(game,dt){
     if(!p.swordSpent&&elapsed+1e-9>=contact){
       p.swordSpent=true;
       strike(game,pose);
+      // 每次已挥出的普通斩击只抽一次。判定在目标循环之外，命中几个敌人都不重抽。
+      if(p.whirl&&rollWhirl(p.whirl,game.level,p.trueUntil>t)){
+        p.whirlReturn={at:t+returnDelay,angle:pose.angle};
+        sweep(game,0,pose.angle);
+      }
     }
     // 高攻速下仍完整播完一斩，避免尚未触刃便被下一式覆盖。
     if(elapsed+1e-9<animation)return;

@@ -5,7 +5,8 @@ import {bonds} from './bonds.js';
 export function leaders(g){
   let max=0,best=[];
   for(const id of g.active.keys()){
-    const damage=g.damageLog?.weapons.get(id)?.damage||0;
+    const damage=(g.damageLog?.weapons.get(id)?.damage||0)+
+      (id==='citrus'?(g.damageLog?.weapons.get('royalWhirl')?.damage||0):0);
     if(damage>max){max=damage;best=[id];}
     else if(max>0&&damage===max)best.push(id);
   }

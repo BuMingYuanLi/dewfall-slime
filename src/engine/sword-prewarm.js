@@ -5,7 +5,7 @@ import {drawContact} from './sword-contact.js';
 
 // 执行真实绘制路径，不使用游戏的角色、事件列表或主画布。
 const arts=[
-  ['bladeWave',495,495/840,0,0],['bladeRing',155,.4,0,0],
+  ['bladeWave',495,495/840,0,0],['bladeRing',200,.4,0,0],
   ['bladeRain',93,.62,155,22],['bladeBreak',183,.36,0,0],
   ['bladeWeak',82,.36,-131,10],['bladeDrain',42,.35,-92,-82],
   ['bladeEcho',46,.32,134,-97]
@@ -21,9 +21,11 @@ function* samples(view){
     for(let i=0;i<4;i++){
       yield ()=>{
         view.battleTime=2.15+i*.1;
+        p.whirlArcs=[{start:view.battleTime-.12,life:i%2?.33:.29,angle:-.13,royal,index:i%2,r:royal?182:140}];
         p.swordStep=i+1;
         p.swordPose={kind:i,angle:-.23,start:view.battleTime-.15,reach:120};
         drawDoll(view,p,x,y,view.battleTime);
+        if(i===1)drawContact(view,{cutKind:'royalWhirl',angle:0,damageClass},x-40,y,.21);
         drawContact(view,{cutKind:i,angle:-.23,heavy:i===3,damageClass},x+60,y,.16);
       };
     }

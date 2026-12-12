@@ -1,3 +1,4 @@
+import {whirlTalent} from '../data/whirl.js';
 import {swordArts,swordTraits,swordPairs} from '../data/swords.js';
 import {fieldTypes} from '../data/fields.js';
 import {stages,enemies} from '../data/stages.js';
@@ -9,8 +10,10 @@ import {resistance,typeLabel} from './crown.js';
 function damageGuide(){
   const tables=Object.values(stages).map(s=>'<details><summary>'+s.name+' · 双防</summary><table class="guard-table">'+
     [...s.mobs,...s.bosses,s.finalBoss].map(type=>'<tr><td>'+enemies[type].name+'</td><td>'+resistance(type)+'</td></tr>').join('')+'</table></details>').join('');
-  return '<h3>攻击属性</h3><p>物理攻击受物抗减免，法术攻击受法抗减免。石甲怕法术，施法者怕物理。首领蓄力时强项抗性提高，收招露出破绽时双抗降低。血条下显示实时值，表内列出常态值。融合沿用第一件材料的属性。全图炸弹为物理，遗物与其他角色特性为法术。敌人的近战、冲撞通常为物理，弹幕和脉冲为法术。</p>'+
-    '<p>彩蛋角色魔王兔自带物理剑术「斜月剑舞」，交替斜斩并穿插横扫、竖劈。靠近敌人自动起手。点击王权或按 E，15 秒内所有攻击造成 1.5 倍真伤。暴击和羁绊加成先结算，再乘 1.5，无视物防和法抗。王权基础冷却 45 秒，从开启时起算。天赋「击杀回能」每击杀一敌减 1 秒，冷却完成后不储存。天赋「狂刃」在王权期间加快挥剑，普攻与七门剑术冷却减半，不影响王权、闪避和羁绊的独立冷却。绯红色的「真」表示穿防命中。</p>'+tables;
+  return '<h3>攻击属性</h3><p>物理攻击受物抗减免，法术攻击受法抗减免。石甲怕法术，施法者怕物理。首领蓄力时强项抗性提高，收招时短暂露出破绽。血条下显示实时值，表内列出常态值。融合沿用第一件材料的属性。全图炸弹为物理，遗物与其他角色特性为法术。敌人的近战、冲撞通常为物理，弹幕和脉冲为法术。</p>'+
+    '<h3>战斗爽</h3><p>王权期间升级会自动拿走预演增伤最高的战斗牌。左上角只显示等级和获得的技能，战斗继续。没有正增伤时也会选一张战斗牌。全是非战斗牌时手动选择。宝箱与秘藏规则不变。</p>'+
+    '<h3>韧性与失衡</h3><p>首领常驻 20% 全伤减免，包含真伤。命中积累破韧，重击比速射单段积累更多。条满打断当前招式，失衡 3 秒，无法移动或出招。期间保留常态双抗，减伤解除，额外受到 10% 伤害。已射出的飞弹仍需躲避。失衡结束后重新积累。</p>'+
+    '<p>彩蛋角色魔王兔自带物理剑术「斜月剑舞」，交替斜斩并穿插横扫、竖劈。靠近敌人自动起手。点击王权或按 E，15 秒内所有攻击造成 1.5 倍真伤。暴击和羁绊加成先结算，再乘 1.5，无视物防和法抗。王权基础冷却 45 秒，从开启时起算。天赋「击杀回能」每击杀一敌减 1 秒，冷却完成后不储存。天赋「狂刃」在王权期间加快挥剑，普攻与七门剑术冷却减半，王权时破韧量增加 20%，不额外放大真伤。不影响王权、闪避和羁绊的独立冷却。绯红色的「真」表示穿防命中。</p>'+tables;
 }
 export function showGuide(modal){
   modal('guide','冒险图鉴','<h3>移动与战斗</h3><p>使用 WASD、方向键或触屏摇杆移动，按空格或闪避键加速避开攻击。法术自动施放。收集经验结晶，在三项随机强化中选择一项。</p>'+
@@ -38,6 +41,8 @@ export function showGuide(modal){
 
 export function swordGuide(){
   const list=(items,passive)=>Object.entries(items).map(([id,s])=>'<div class="armory-entry"><img alt="" src="'+(passive?passiveIcon(id):weaponIcon(id))+'"><span><strong>'+s.name+(passive?'':' · '+typeLabel(id))+'</strong><small>'+s.text+'</small></span></div>').join('');
-  return '<p>剑术和心法各有五格，每项最高五级。封锋和夺势取较强的减攻效果。</p><div class="armory">'+list(swordArts,false)+list(swordTraits,true)+'</div>'+
+  return '<h3>专属天赋 · '+whirlTalent.name+'</h3><p>'+whirlTalent.text+'</p>'+
+    '<p>随角色等级成长。1 至 11 级每级提升 2.5 个百分点，常态从 10% 升至 35%，王权从 45% 升至 70%。概率按可判定的普攻计算。两段各结算一次命中，依次造成标准斜斩伤害的 75%、95%。王权期间击杀的小怪会掉落自动飞回的经验球。</p>'+
+    '<p>剑术和心法各有五格，每项最高五级。封锋和夺势取较强的减攻效果。</p><div class="armory">'+list(swordArts,false)+list(swordTraits,true)+'</div>'+
     swordPairs.map(b=>'<p>'+b.name+' · '+swordArts[b.a].name+' ＋ '+swordArts[b.b].name+'<br>'+b.text+'</p>').join('');
 }

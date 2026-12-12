@@ -26,6 +26,9 @@ const crown=()=>path('M14 38 33 47 47 21 63 47 82 38 74 70 Q48 78 22 70Z',sun)+
   path('M21 65 Q47 71 75 65 L74 74 Q48 80 22 74Z',sun,ink,3)+stone(47,52,1.16)+
   facet('M25 47 31 57 34 50 28 51Z');
 const marks={
+  royalWhirl:()=>path('M7 47 Q9 7 48 6 Q80 5 90 37 L76 26 76 38 Q42 5 13 57Z')+
+    path('M89 49 Q86 90 45 90 Q12 90 7 58 L21 68 21 55 Q50 88 86 38Z','#fa3750')+
+    line('M16 30 Q43 2 71 19 M81 65 Q58 91 28 77',milk,3)+blade(48,47,56,.83)+spark(24,47,.73),
   citrus:()=>crescent(47,45,10,1.04)+blade(46,51,43,1.14)+
     path('M8 44 Q27 78 80 46 Q47 86 8 58Z',sun)+facet('M13 53 Q28 69 57 60 Q30 75 13 53Z')+spark(73,72,.77),
   bladeWave:()=>path('M11 9 Q67 18 86 63 L65 51 Q55 74 15 85 Q60 46 11 9Z')+
@@ -64,7 +67,7 @@ const marks={
     path('M8 75 Q40 78 78 49 Q57 83 17 86Z',sun,ink,3)+spark(69,77,.73)
 };
 const colors={
-  citrus:['#74ffcb','#047483'],bladeWave:['#70fcff','#3567de'],bladeRing:['#89ffca','#037654'],
+  royalWhirl:['#82eeff','#1951f4'],citrus:['#74ffcb','#047483'],bladeWave:['#70fcff','#3567de'],bladeRing:['#89ffca','#037654'],
   bladeRain:['#d8c5ff','#5d50ca'],bladeBreak:['#ff9d57','#d82a36'],bladeWeak:['#df90fb','#712197'],
   bladeDrain:['#ff94aa','#ae164b'],bladeEcho:['#9cbbff','#4343c6'],
   swordForce:['#ffac9c','#d72e48'],swordTempo:['#fff78a','#ff6e2b'],swordRange:['#7cfbe9','#18799a'],

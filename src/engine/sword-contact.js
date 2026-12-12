@@ -9,7 +9,7 @@ const blood=['#051039','#074ec8','#86edff','#ffefff'];
 // 刀路朝向按屏幕确定，避免左右斜斩随角色镜像后方向相同。
 const blades={
   0:[pi*.268,moon],1:[pi*.732,moon],2:[-.07,moon],3:[pi*.5,flame],
-  bladeWave:[-.67,moon],bladeRing:[.24,moon],bladeRain:[pi*.46,frost],
+  bladeWave:[-.67,moon],bladeRing:[.24,moon],royalWhirl:[-.33,frost],bladeRain:[pi*.46,frost],
   bladeBreak:[pi*.55,flame],bladeWeak:[-.93,seal],bladeDrain:[.84,blood],bladeEcho:[-1.02,frost]
 };
 function fill(c,tone,edge,width){

@@ -1,52 +1,5 @@
-import {stages} from '../data/stages.js';
-import {leaders} from '../engine/build-advice.js';
-
-// 数值只留在估算器。选牌时战斗冻结，采集同一批目标和当前已装备的技能。
-function guardSnapshot(e){
-  const a=e.maneuver||e.action;
-  if(!a)return null;
-  const {time,wind,duration,recovery,last}=a;
-  return {time,wind,duration,recovery,last,special:!!e.maneuver,
-    motions:a.motions?.map(m=>({start:m.start})),timers:a.timers?.map(x=>({time:x.time,done:x.done}))};
-}
-export function snapshotOf(g){
-  const p=g.player;
-  const pack=[];
-  let nearest=null,range=Infinity,near=0,boss=false;
-  for(const e of g.targets){
-    if(e.dead)continue;
-    const d=Math.hypot(e.x-p.x,e.y-p.y);
-    if(e.boss&&!boss){boss=true;range=Infinity;}
-    if(d<=440){near++;if(!e.boss)pack.push({type:e.type,d});}
-    if((e.boss||!boss)&&d<range){range=d;nearest=e;}
-  }
-  return {stageId:Object.keys(stages).find(key=>stages[key]===g.stage)||g.stageId,
-    enemyTypes:pack.sort((a,b)=>a.d-b.d).slice(0,8).map(e=>e.type),
-    drainLeft:Math.max(0,(p.drainUntil||0)-g.time),drainPower:p.drainPower,swordWait:p.swordWait,swordStep:p.swordStep,swordSpent:p.swordSpent,
-    swordPose:p.swordPose&&{...p.swordPose,start:p.swordPose.start-g.time},
-    trueLeft:Math.max(0,(p.trueUntil||0)-g.time),readyIn:Math.max(0,(p.swordReady||0)-g.time),
-    // 只记录已预告的一招，不猜测尚未确定的下一招。
-    bossAction:boss?guardSnapshot(nearest):null,
-    bossType:boss?nearest?.type:undefined,hero:g.setup.hero,meta:{...g.meta},boss,near,range:nearest?range:200,
-    buffs:{...g.buffs},heatLeft:Math.max(0,(g.heatUntil||0)-g.clock),dashWait:p.dashWait,moving:!!p.moving,
-    hpRatio:p.hp/p.maxHp,enemyHpRatio:nearest?nearest.hp/nearest.maxHp:1,heroLevel:g.level,
-    relics:[...g.relics],traitCount:g.traitCount,terrainUses:g.terrainUses,
-    rush:p.rush,fizz:p.fizz,tailwind:p.tailwind,dash:p.dash,
-    relicState:Array.from(g.relicState||[],([id,state])=>[id,{...state,next:Math.max(0,(state.next||0)-g.time)}]),
-    bondReady:Array.from(g.bondReady||[],([id,at])=>[id,Math.max(0,at-g.time)]),
-    bondWait:Math.max(0,(g.bondWaitUntil||0)-g.time),clock:g.clock,rerolls:g.rerolls,passive:[...g.passive],
-    active:[...g.active].map(([id,s])=>[id,{level:s.level,ultimate:!!s.ultimate,wait:s.wait||0,deployWait:s.deployWait||0}])};
-}
-// 不将防御、经验和拾取效果虚报成增伤。并列时优先主力，其余按牌面顺序。
-export function bestCard(g,options,deltas){
-  if(deltas.length!==options.length||!deltas.every(Number.isFinite))return -1;
-  const peak=Math.max(...deltas);
-  if(!(peak>.0001))return -1;
-  const lead=leaders(g);
-  const i=options.findIndex((o,k)=>Math.abs(deltas[k]-peak)<1e-7&&lead.includes(o.id));
-  return i===-1?deltas.indexOf(peak):i;
-}
-
+import {snapshotOf,bestCard} from '../engine/draft-state.js';
+export {snapshotOf,bestCard};
 let worker,serial=0,pending=null;
 function display(id,deltas){
   if(pending?.id!==id)return;
@@ -80,4 +33,28 @@ export function rateDraft(g,options,body){
     }
     worker.postMessage({id,snapshot,options});
   }catch{fallback();}
+}
+
+// 自动选牌单独使用一个工作线程。手动面板的打开、关闭和重抽不会丢掉正在计算的升级。
+let royalWorker,watchdog;
+export function stopRoyalDraft(){
+  clearTimeout(watchdog);
+  royalWorker?.terminate();royalWorker=null;
+}
+export function requestRoyalDraft(snapshot,options,complete){
+  const id=++serial;
+  let done=false;
+  const finish=deltas=>{
+    if(done)return;
+    done=true;clearTimeout(watchdog);
+    if(!deltas)stopRoyalDraft();
+    complete(deltas);
+  };
+  try{
+    royalWorker??=new Worker(new URL('../engine/draft-worker.js',import.meta.url),{type:'module'});
+    royalWorker.onmessage=({data})=>{if(data.id===id)finish(data.deltas);};
+    royalWorker.onerror=royalWorker.onmessageerror=()=>finish(null);
+    watchdog=setTimeout(()=>finish(null),2200);
+    royalWorker.postMessage({id,snapshot,options});
+  }catch{finish(null);}
 }
