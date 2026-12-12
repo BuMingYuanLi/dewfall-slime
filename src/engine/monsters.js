@@ -23,8 +23,8 @@ function strike(game,enemy,action,move,barriers){
     // are separate and never use this quota.
     if(game.minionShots>=15)return;
     game.hooks?.sound?.('enemyShot',enemy);
-    const fan=enemy.isElite&&game.minionShots<=12;
-    for(let i=fan?-1:0;i<=(fan?1:0);i++){
+    const fan=enemy.chief&&game.minionShots<=10?2:enemy.isElite&&game.minionShots<=12?1:0;
+    for(let i=-fan;i<=fan;i++){
       const aim=angle+FAN_ANGLE*i;
       game.minionShots++;
       game.shots.push({x:enemy.x,y:enemy.y,vx:Math.cos(aim)*move.speed,vy:Math.sin(aim)*move.speed,
@@ -41,6 +41,14 @@ function strike(game,enemy,action,move,barriers){
     // 固定落点。轻型沿原方向追击，重型在原落点触发余震，击杀施法者可消掉预警。
     const heavy=enemy.eliteKind==='heavy',ahead=heavy?0:56;
     const pt={x:aim.x+Math.cos(angle)*ahead,y:aim.y+Math.sin(angle)*ahead};
+    if(enemy.chief&&!action.lured){
+      // 猎手在出手时封截去路，重型再震远端。第二圈共用地面预警，阵亡立即取消。
+      const to=heavy?{x:aim.x+Math.cos(angle)*128,y:aim.y+Math.sin(angle)*128}:
+        anticipate(enemy,p,dist(enemy,p),.55,103,barriers);
+      if(!blockedBy(enemy,to,barriers))game.zones.push({x:to.x,y:to.y,r:heavy?78:69,
+        wait:1.41,max:1.41,color:'#ff7765',style:heavy?'mine':'leaf',owner:enemy,
+        aftershock:true,physical:move.mode!=='pulse',damage:enemyPower(game,enemy)*.85});
+    }
     if(!blockedBy(enemy,pt,barriers))game.zones.push({...pt,r:heavy?move.radius+23:42,
       wait:.85,max:.85,color,style:heavy?'mine':'leaf',owner:enemy,aftershock:true,
       physical:move.mode!=='pulse',damage:enemyPower(game,enemy)*.85});
@@ -110,7 +118,7 @@ function prepare(enemy,p,move,gap,barriers,lured){
   const angle=Math.atan2(target.y-enemy.y,target.x-enemy.x);
   const reach=pulse?0:Math.min(target===p?gap:dist(enemy,target),move.range-move.radius*.23);
   const aim=shot?{x:target.x,y:target.y}:{x:enemy.x+Math.cos(angle)*reach,y:enemy.y+Math.sin(angle)*reach};
-  enemy.monsterAction={time:0,angle,aim,struck:false};
+  enemy.monsterAction={time:0,angle,aim,struck:false,lured};
   enemy.planUntil=enemy.routeUntil=0;
   enemy.moving=false;
 }
@@ -137,7 +145,7 @@ export function stepMonster(game,enemy,dt,barriers,radius,speed,gap){
     }
     if(action.time>=impact+move.recover){
       enemy.monsterAction=null;
-      enemy.attackWait=move.cooldown*(enemy.isElite?.72:1);
+      enemy.attackWait=move.cooldown*(enemy.chief?.49:enemy.isElite?.72:1);
     }
     return;
   }

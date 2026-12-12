@@ -80,7 +80,7 @@ console.log('小怪包抄、射点选择、锁定预警、诱饵、禁锢和遮�
   const e=g.spawn('hollow',-190,22,true);
   g.world.duelWalls=[];
   const a=startAttack(g,e,'leap'),locked={...a.aim};
-  assert(locked.y>p.y&&locked.y-p.y<=62);
+  assert(Math.abs(locked.y-p.y-112)<1e-6);
   p.y=-98;stepAttack(g,e,.03);
   assert.deepEqual(a.aim,locked);
   p.dash=.18;g.stepEnemies(.02);assert.equal(p.vySample,0);

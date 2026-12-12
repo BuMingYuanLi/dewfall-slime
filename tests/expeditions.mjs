@@ -39,6 +39,8 @@ palaceStep(g,4.61);
 const boss=g.targets[0];assert(boss.guardian&&boss.hp>4800);
 boss.arrival=0;boss.hp=boss.maxHp*.45;g.stepEnemies(.02);
 assert(boss.enraged);palaceStep(g,10);assert.equal(g.zones.length,5);
+g.zones=[];g.player.x=g.player.y=0;palaceStep(g,4);
+assert.equal(g.zones.length,3);assert(g.zones.every(z=>z.owner===boss&&z.wait>=1));
 boss.dead=true;g.kill(boss);
 g.step(.02,{x:0,y:0},{width:1080,height:800});
 assert.equal(g.world,world);assert(!g.palace&&!g.prize&&g.bossIndex===0);

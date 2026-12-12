@@ -33,7 +33,7 @@ for(const stage of Object.values(stages)){
   g.spawn(stage.mobs[0],130,20);
   g.clock=g.nextBoss;g.stepDirector(4.61,400);assert.equal(w.barriers.length,4);
   assert.equal(g.targets.length,1);
-  const b=g.targets[0];assert(b.boss);assert.equal(b.hp,4*Math.round(enemies[b.type].hp*1.83*1.45*1.22));
+  const b=g.targets[0];assert(b.boss);assert.equal(b.hp,6*Math.round(enemies[b.type].hp*1.83*1.45*1.22));
   for(const [x,y] of [[600,0],[-600,0],[0,500],[0,-500]])assert(blockedBy(g.player,{x,y},w.barriers));
   w.put(makeChunk(w.seed,0,0,stage));w.stream(0,0,1400,1200);
   for(const c of w.active)for(const wall of c.barriers)assert(wall.left>=560||wall.right<=-560||wall.top>=480||wall.bottom<=-480);

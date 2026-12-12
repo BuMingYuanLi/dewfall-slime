@@ -1,19 +1,26 @@
-# 试玩 6 · 金冠精英与首领追击
+# 试玩 6 · 赤冠统领和首领闪避
 
-![两层护甲、扇形散射与魔王兔连击](elites6.webp)
+![两档精英、王权与倒木断枝](elites6.webp)
 
-[浏览器战斗录制](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49025294972)固定角色等级、站位与敌人组合，并让角色免受伤害以观察动作。动图按每秒 20 帧采样，共 108 帧。图中两只精英同时登场用于展示不同招式，正常波次按间隔依次生成。帧率和出怪密度以实际游戏为准。
+[横屏浏览器录制与交互检查](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49027030742)使用 960 × 460 视口，按每秒 20 帧录制 172 帧。脚本指定角色、敌人和起始位置。前半段为了观察精英动作，角色暂时免受伤害。后半段关闭该保护，实际操作闪避与走位。正常波次中两档精英按间隔出现。
 
-![两种本地怪物与金冠精英对照](v6-elite6.jpg)
-![魔王兔同时命中两只精英](v6-e17.jpg)
-![每只精英剩余一层护甲](v6-e73.jpg)
-![护甲耗尽，本体还在战斗](v6-e87.jpg)
-![空心古卫失衡恢复后发动树根合掌](v6-boss6.jpg)
-![窄屏横握的游戏画面](v6-short6.jpg)
+## 金冠与赤冠
+
+![左侧是四格甲的赤冠统领，右侧是两格甲的金冠精英](v6-elite6.jpg)
+![射手散射与近战围攻](v6-e31.jpg)
+![王权连击后，统领剩三格护甲，金冠剩一格](v6-e87.jpg)
+
+## 空心古卫 · 倒木断枝
+
+![第一击落下前，危险区域边缘亮起](v6-d15.jpg)
+![闪避穿过倒木](v6-d20.jpg)
+![第二次预警重新定位](v6-d28.jpg)
+![向右下方穿出横枝，仍有 125 点生命](v6-d42.jpg)
+![640 × 295 横屏首领战](v6-short6.jpg)
 
 ## 安卓试玩版
 
-[Android 14 模拟器](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49025366851)安装签名包后截取的画面。[Android 15 模拟器](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49025428300)的系统截图里能看到部分界面重影，网页中各控件只有一个实例，真机显示仍待核验。
+[Android 14 模拟器](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49026998662)覆盖安装后的画面。[Android 15 模拟器测试](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49027077589)另行检查界面和触控。
 
 ![安卓选角](phoneSetup6.jpg)
 ![安卓战斗](phoneBattle6.jpg)

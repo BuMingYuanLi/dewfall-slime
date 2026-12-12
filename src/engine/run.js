@@ -71,7 +71,8 @@ export class Run {
 
   spawn(type,x,y,boss=false){
     const def=enemies[type];
-    const hp=(boss?4:1)*Math.round(def.hp*(boss?bossHealth(this.bossIndex,this.round)*(this.world.duelWalls?stamina[this.bossIndex]||1:1):this.phase.hp*(1+this.round*.44)));
+    // 上轮的生命按 4 × 取整基数计算。沿用取整位置，保证所有首领恰好再加 50%。
+    const hp=(boss?6:1)*Math.round(def.hp*(boss?bossHealth(this.bossIndex,this.round)*(this.world.duelWalls?stamina[this.bossIndex]||1:1):this.phase.hp*(1+this.round*.44)));
     const enemy={...def,type,x,y,hp,maxHp:hp,boss,hurt:0,age:0,gait:0,turn:0,poseSeed:Math.random()*7,
       attackWait:(boss?2.2:.36)+Math.random()*.8,action:null,monsterAction:null,tactic:0,flip:false,
       drawSize:boss?def.size*(type===this.stage.finalBoss?2.32:2.12):def.size};
@@ -80,7 +81,6 @@ export class Run {
       if(this.bossIndex>0&&this.world.duelWalls){
         enemy.pressure=Math.min(5,this.bossIndex);
         enemy.speed*=1.08+.022*enemy.pressure;
-        enemy.damage*=1.05+.022*enemy.pressure;
       }
     }
     if(this.round)enemy.damage*=1+this.round*.12;
@@ -345,7 +345,7 @@ export class Run {
         // 完整保留三秒反击窗口。复起后先放有预警的本体招式，再按原有招式表轮转。
         if(!e.poise.left&&e.pressure){
           e.attackWait=.32;
-          if(e.enraged||e.pressure>=3)e.nextSignature=0;
+          if(e.enraged||e.pressure>=3||e.specialCount===1)e.nextSignature=0;
         }
         continue;
       }

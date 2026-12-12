@@ -71,3 +71,33 @@ for(const id of ['wisp','mushroom','golem']){
   g.world.dispose();
 }
 console.log('精英护甲、死亡奖励、生成上限、射击预算、余震与复起招式检查通过');
+
+for(const stage of Object.values(stages))for(const id of stage.mobs){
+  const g=make(stage);g.clock=68;
+  const e=wave(g,id),hp=e.hp;
+  assert(e.chief&&e.isElite&&e.plates===4&&e.plateCount===4);
+  assert.equal(e.xp,enemies[id].xp*4);
+  g.nextElite=0;g.clock=145;
+  const next=wave(g,id);assert(next.isElite&&!next.chief&&next.plates===2);
+  assert(hp>next.hp);
+  for(let i=1;i<=4;i++){
+    hit(g,e,1e6,g.player,'citrus');
+    assert(!e.dead);assert.equal(e.plates,4-i);near(e.hp,hp*(1-i/8));
+  }
+  hit(g,e,1e6,g.player,'citrus');
+  assert(e.dead&&g.kills===1&&g.royalDew.length===1);near(g.damageLog.snapshot(30).total,hp);
+  g.world.dispose();
+}
+for(const id of ['wisp','mushroom','golem']){
+  const g=make();g.clock=68;const e=wave(g,id,32);
+  e.attackWait=0;g.stepEnemies(.02);
+  const {move}=monsterTypes[id];
+  g.stepEnemies(move.tell+move.hit+.01);
+  if(id==='wisp')assert.equal(g.shots.length,5);
+  else{
+    assert.equal(g.zones.length,2);assert(g.zones[0].wait!==g.zones[1].wait);
+    e.dead=true;hazards(g,.05);assert.equal(g.zones.length,0);
+  }
+  g.world.dispose();
+}
+console.log('24 种赤冠统领，四格护甲、双段追击、五向散射和四倍经验检查通过');

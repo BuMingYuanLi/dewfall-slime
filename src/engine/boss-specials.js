@@ -1,7 +1,10 @@
+import {wildCounters} from './wild-counters.js';
+import {frontierCounters} from './frontier-counters.js';
 import {enemyPower} from './sword-arts.js';
 import {wildSpecials} from './wild-specials.js';
 import {frontierSpecials} from './frontier-specials.js';
 import {intel} from './encounters.js';
+export const counters={...wildCounters,...frontierCounters};
 export const signatures={...wildSpecials,...frontierSpecials};
 const copy=({x,y})=>({x,y}),clamp=t=>Math.min(1,Math.max(0,t));
 function inArena(d,p,pad=38){
@@ -16,13 +19,14 @@ export function reaches(p,z){
   return d<=r&&d>=hole;
 }
 export function startSignature(g,e){
-  const profile=signatures[e.type],d=g.duel;
+  // 每轮依次施展两招，切换阶段不重置。招式被破韧打断后仍推进轮次。
+  const step=e.specialCount||0,second=step%2===1;
+  const profile=(second?counters:signatures)[e.type],d=g.duel;
   if(!profile||!d||d.exit!==undefined||!g.world.duelWalls||e.action||e.maneuver||e.guardian)return false;
   const [label,hint,mode,create]=profile;
   const boss=copy(e),player=copy(g.player),center=copy(d);
   const angle=Math.atan2(player.y-boss.y,player.x-boss.x),x=Math.cos(angle),y=Math.sin(angle);
-  const step=e.specialCount||0;
-  const m=e.maneuver={skill:e.type,mode,label,hint,time:0,wind:Infinity,duration:0,recovery:e.enraged?.90:1.05,
+  const m=e.maneuver={skill:e.type,second,mode,label,hint,time:0,wind:Infinity,duration:0,recovery:e.enraged?.90:1.05,
     zones:[],motions:[],timers:[],last:0,color:intel(e.type).color,spent:false};
   e.phasePending=false;e.specialCount=step+1;
   e.moving=false;e.flip=player.x<boss.x;
@@ -42,7 +46,23 @@ export function startSignature(g,e){
     m.motions.push({kind,start,end,src,dst,z});m.last=Math.max(m.last,end);
     m.duration=m.last-m.wind+.18;
   }
-  const s={boss,player,center,side:step%2?1:-1,rage:!!e.enraged,
+  const s={boss,player,center,side:Math.floor(step/2)%2?1:-1,rage:!!e.enraged,
+    // 调用时只读取已经采样的移动速度。返回独立坐标，预警开始后不追踪。
+    lead:seconds=>{
+      const p=g.player,vx=p.vxSample||0,vy=p.vySample||0;
+      const t=Math.min(seconds,116/(Math.hypot(vx,vy)||1));
+      return inArena(d,{x:p.x+t*vx,y:p.y+t*vy});
+    },
+    // 只在横向移动占主导时沿切向外推。瞄准当前这一步，变向和停步均可骗过预判。
+    orbit:seconds=>{
+      const p=g.player,dx=p.x-e.x,dy=p.y-e.y,len=Math.hypot(dx,dy);
+      if(len<66)return s.lead(.29);
+      const vx=p.vxSample||0,vy=p.vySample||0;
+      const tangent=(dx*vy-dy*vx)/len,radial=(dx*vx+dy*vy)/len;
+      if(Math.abs(tangent)<Math.max(82,Math.abs(radial)))return s.lead(.41);
+      const angle=Math.atan2(dy,dx)+Math.max(-1.42,Math.min(1.42,tangent*seconds/len));
+      return inArena(d,s.radial(e,len,angle));
+    },
     at:(f,r,p=player)=>({x:p.x+x*f-y*r,y:p.y+y*f+x*r}),
     radial:(p,r,t)=>({x:p.x+r*Math.cos(t),y:p.y+r*Math.sin(t)}),
     disc:(p,r,t)=>zone(p,p,r,0,t,'disc'),
@@ -92,6 +112,6 @@ export function stepSignature(g,e,dt){
   if(m.time>m.last+m.recovery&&!m.timers.some(t=>!t.done)){
     e.maneuver=null;e.lift=0;e.attackWait=e.phasePending?.39:e.enraged?.42:.63;
     if(e.pressure&&!e.phasePending)e.attackWait*=.9-.03*e.pressure;
-    e.nextSignature=e.phasePending?0:e.tactic+(e.enraged?1:2);
+    e.nextSignature=e.phasePending?0:e.tactic+(e.enraged||!m.second?1:2);
   }
 }

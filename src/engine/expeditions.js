@@ -104,7 +104,7 @@ export function palaceStep(g,dt){
     const p=g.player;
     const boss=g.spawn('selene',p.x<0?205:-205,85,true);
     boss.name=throneName;boss.guardian=true;boss.drawSize=365;
-    boss.hp=boss.maxHp=4*Math.round(boss.maxHp/4*(3.2+Math.min(3,g.level*.105))*1.20);
+    boss.hp=boss.maxHp=6*Math.round(boss.maxHp/6*(3.2+Math.min(3,g.level*.105))*1.20);
     boss.damage*=1.4;boss.speed*=1.25;boss.arrival=.9;boss.attackWait=.65;
     g.hooks.sound('boss');
   }
@@ -114,6 +114,20 @@ export function palaceStep(g,dt){
   if((hall.beat-=dt)>0)return;
   hall.beat=boss.enraged?3.6:5;
   const p=g.player,a=Math.atan2(p.y-boss.y,p.x-boss.x)+Math.PI/2;
+  // 蚀星宫主没有常规围栏，改用王宫自身的落星系统。先压脚下，再用两侧金星夹出空隙。
+  hall.orbit=!hall.orbit;
+  if(!hall.orbit){
+    const clamp=n=>Math.max(68-palaceRadius,Math.min(palaceRadius-68,n));
+    const x=clamp(p.x+(p.vxSample||0)*.46),y=clamp(p.y+(p.vySample||0)*.46);
+    const power=enemyPower(g,boss)*.88;
+    g.hooks.notice('蚀星宫主 · 星冕回落','让开紫星，沿两颗金星间的空隙穿过');
+    zone(g,x,y,126,1.08,'#d895ff','meteor',power,boss);
+    for(const d of [-1,1]){
+      const dx=x+d*141*Math.cos(a),dy=y+d*141*Math.sin(a);
+      if(Math.max(Math.abs(dx),Math.abs(dy))<palaceRadius)zone(g,dx,dy,94,2.17,'#ffca7f','meteor',power,boss);
+    }
+    return;
+  }
   // 星落依次引爆，锁定预警时的坐标，让玩家有机会离开。
   const n=boss.enraged?2:1;
   for(let i=-n;i<=n;i++){

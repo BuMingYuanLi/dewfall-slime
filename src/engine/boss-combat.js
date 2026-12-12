@@ -21,9 +21,12 @@ export function startAttack(g,e,skill=nextMode(e),leg=0){
   const [label,mode,wind,duration,recovery]=attacks[skill];
   // 蓄力前短距截击，预警一旦出现，方向和落点就不再跟着玩家变化。
   let p=g.player;
-  if(g.world.duelWalls&&dist(e,p)>94&&['rush','trample','leap','doubleLeap','fan'].includes(skill)){
+  if(g.world.duelWalls&&dist(e,p)>60&&['rush','trample','leap','doubleLeap','fan'].includes(skill)){
     const vx=p.vxSample||0,vy=p.vySample||0;
-    const lead=Math.min(e.enraged?.3:.21,62/(Math.hypot(vx,vy)||1));
+    // 只在起手取样一次。连续冲撞每段重新锁定，预警后绝不转弯。
+    const windup=leg?.49:wind;
+    const predict=(skill==='leap'||skill==='doubleLeap') ? .59 : windup*.65;
+    const lead=Math.min(predict+(e.enraged?.05:0),112/(Math.hypot(vx,vy)||1));
     const next={x:p.x+vx*lead,y:p.y+vy*lead};
     if(!blockedBy(e,next,g.world.barriers)&&!blockedBy(p,next,g.world.barriers))p=next;
   }

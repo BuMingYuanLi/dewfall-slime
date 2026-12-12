@@ -49,7 +49,9 @@ export function drawSignatures(v,g){
       border(c,len,r,h);
       c.fillStyle=active?m.color+'96':t>.75?'#e4513959':'#9129344a';c.fill('evenodd');
       c.strokeStyle='#271325bc';c.lineWidth=5/z;c.stroke();
-      c.strokeStyle=active?'#fff6c9':'#ff9873';c.lineWidth=2/z;c.stroke();
+      // 最后 0.18 秒仅提亮即将命中的轮廓，多个落点分别计时。
+      const soon=!active&&dt>=-.18;
+      c.strokeStyle=active?'#fff6c9':soon?'#fff8ba':'#ff9873';c.lineWidth=(soon?3.3:2)/z;c.stroke();
       if(!active){
         c.setLineDash([7,5]);c.strokeStyle='#ffedb1';c.lineWidth=1.65/z;
         border(c,len,h+(r-h)*Math.max(.04,1-t),0);c.stroke();c.setLineDash([]);
