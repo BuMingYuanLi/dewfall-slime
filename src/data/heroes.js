@@ -1,0 +1,12 @@
+export const heroes={
+  blue:{name:'露滴',art:'slime',color:'#8bdcff',nameTrait:'浪返',trait:'每第三次闪避掀起一道水浪，对周围敌人造成 24 点伤害。',weapon:'bolt'},
+  ruby:{name:'绯焰',art:'slimeRuby',color:'#ff967e',nameTrait:'背水战意',trait:'生命上限减少 25，损失生命的比例越高，武器增伤越高，最高 75%。',weapon:'comet'},
+  gale:{name:'疾羽',art:'slimeGale',color:'#74ffe7',nameTrait:'逆风滑行',trait:'免疫泥沼和风暴推力，移动施法快 24%，静止时慢 20%。',weapon:'starbow'},
+  moon:{name:'弦月',art:'slimeMoon',color:'#b6a5ff',nameTrait:'孤星契约',trait:'仅持一件武器时伤害翻倍，每多一件减少 30 个百分点，最低 80%。',weapon:'obelisk'},
+  blossom:{name:'花酪',art:'slimeBloom',color:'#ffb4d7',nameTrait:'共生花园',trait:'召唤和放置伤害提高 40%，其他武器伤害降低 15%。每击败一个首领恢复 20 点生命。',weapon:'drake'},
+  moss:{name:'苔芽',art:'slimeMoss',color:'#b4e492',nameTrait:'苔芽再生',trait:'每击败 12 个普通敌人，恢复 4 点生命，不超过生命上限。',weapon:'ring'},
+  amber:{name:'琥灯',art:'slimeAmber',color:'#ffc975',nameTrait:'宝匣共鸣',trait:'全图磁铁多持续 2 秒。全图炸弹多削去首领 10% 最大生命。',weapon:'moth'},
+  lilac:{name:'暮绒',art:'slimeLilac',color:'#ddbeff',nameTrait:'暮雾回身',trait:'受伤时释出雾团，让附近敌人减速 35%，持续 2 秒。',weapon:'prism'},
+  ice:{name:'霜泡',art:'slimeIce',color:'#bff4ee',nameTrait:'霜裂',trait:'每位首领首次受到你的伤害时，额外承受 45 点霜裂伤害。',weapon:'frost'}
+};
+export const DEFAULT_HERO='blue';

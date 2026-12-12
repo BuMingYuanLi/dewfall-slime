@@ -1,0 +1,101 @@
+/* 萤灯夜巡。以战斗视口为基准，独立于弹窗和世界镜头。 */
+#hud{
+  --rim:#dead62;--ink:#071831f5;--glass:linear-gradient(155deg,#164760f5,#091e36f5 58%,#061328f2);
+  --edge-light:inset 0 0 0 2px #071327,inset 0 0 0 3px #d3ad6338,0 3px 10px #02091276;
+  font-size:clamp(12px,min(1.14vw,1.95dvh),25px);font-variant-numeric:tabular-nums;
+  color:#fff3cc;text-shadow:0 1px 3px #030d21
+}
+#hud .hud-head{padding:1em 1.3em 0;gap:.4em;align-items:start}
+#hud .hud-vital,#hud .wave-panel,#hud .hud-tools span,#hud .hud-tools button,#hud .loadout{
+  background:var(--glass);border:1px solid var(--rim);box-shadow:var(--edge-light)
+}
+#hud .hud-vital{position:relative;max-width:17em;height:4.1em;padding:.46em 1em .46em 4.6em;gap:0;border-radius:3em .48em 1.65em 3em}
+.hud-vital figure{position:absolute;margin:0;left:-.75em;top:50%;transform:translateY(-50%);width:5.6em;height:5.6em;display:grid;place-items:center;background:radial-gradient(circle,#206486,#091b30 52%,transparent 53%)}
+.hud-vital figure:after{position:absolute;content:'';inset:0;background:url(../../assets/ui/battle/wreath.png) center/contain no-repeat}
+#hud #hud-portrait{width:54%;height:54%;filter:drop-shadow(0 .12em .22em #61eaff69)}
+#hud #level{color:#ffe39e;font-size:1em}
+#hud #health-text{color:#f0ffef;font-weight:700;font-size:.92em;line-height:1.55}
+#hud .health,#hud .xp-strip{background:#030d20;border-radius:1em;overflow:hidden;box-shadow:0 0 0 1px #020b17,0 1px 1px #5689aa}
+#hud .health{height:.66em;margin:.23em 0 .34em}
+#hud .xp-strip{height:.31em;margin-right:.32em}
+#health-fill{background:linear-gradient(#daffc9,#5fe6ae 32%,#20b087 82%,#93f3a7)}
+#hud.low-life #health-fill{background:linear-gradient(#ffde89,#ff734d,#cb234c)}
+#hud.low-life .hud-vital{border-color:#ff8367;box-shadow:0 0 .9em #fa504c99}
+#xp-fill{background:linear-gradient(90deg,#5071f4,#6deaff)}
+/* 铜边计时牌，左右留白给阶段与进度。 */
+#hud .wave-panel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:relative;width:21em;min-width:0;gap:0 .55em;padding:.38em .78em .42em;border-radius:.46em .46em 2em 2em}
+#hud .wave-panel:before,#hud .wave-panel:after{content:'';position:absolute;top:.55em;width:3.2em;height:1.85em;background:url(../../assets/ui/battle/wing.svg) center/contain no-repeat;right:99%}
+#hud .wave-panel:after{left:99%;transform:scaleX(-1)}
+#hud #phase,#hud #boss-count{color:#cee9dd;font-size:.87em;line-height:1.25;white-space:normal;text-wrap:balance}
+#hud #time{grid-row:1;grid-column:2;font:bold 2em/1 Georgia,serif;color:#ffeaad;letter-spacing:.02em;text-shadow:0 0 .45em #ffbf4740}
+#hud #next-alert{grid-column:1/-1;color:#a9e8f3;font-size:.8em;letter-spacing:.07em;margin-top:.3em}
+#hud #next-alert:before,#hud #next-alert:after{content:'✦';color:#dfb269;padding:0 .65em}
+#hud #next-alert.soon{color:#ffad7d}
+#hud #condition{position:absolute;top:5.55em;left:1.45em;font-size:.98em;padding:.25em .9em;border-left:2px solid #fdce7a;background:linear-gradient(90deg,#051731ee,#0b233ddd 80%,transparent);color:#fff0bd}
+#hud .hud-tools{gap:.55em;padding-top:.23em}
+#hud .hud-tools span{font-size:.95em;padding:.55em .96em;border-radius:2em;color:#ffe7ad}
+#hud .hud-tools span:before{content:'✦';margin-right:.36em;color:#ffcd75}
+#hud .hud-tools button{width:2.92em;height:2.92em;font-size:inherit;border-radius:50%;color:#ffe7a8}
+#hud .hud-tools svg{width:1.38em;height:1.38em}
+#hud .hud-tools button:hover{background:#21536a;border-color:#ffecaf}
+#hud #boss-bar{position:relative;width:min(31em,47vw);font-size:inherit;margin:.48em auto 0;padding:.37em 1.6em .62em;border:0;border-radius:0;box-shadow:none;background:linear-gradient(90deg,transparent,#180f24ed 12% 88%,transparent)}
+#boss-name{font:700 1.05em/1.2 var(--serif);color:#ffe7b0}
+#boss-percent{margin-left:.7em;color:#ffb985;font-size:.91em}
+#hud #boss-bar div{margin-top:.32em;height:.72em;overflow:visible;background:#270f21;border:1px solid #d19558;box-shadow:0 0 0 2px #200e20}
+#hud #boss-bar div:after{height:.63em;width:.63em;transform:translate(-50%,-10%) rotate(45deg);background:#60203a;border:1px solid #ffdc8d}
+#hud #boss-fill{border-radius:1em;background:linear-gradient(#ffc17e,#ef5940 46%,#ad2543)}
+#hud .awakened #boss-fill{background:linear-gradient(#ffd4ae,#ff3867 49%,#b70b56);box-shadow:0 0 .7em #f6215d91}
+#boss-bar:before,#boss-bar:after{content:'';position:absolute;width:.92em;height:.92em;bottom:.5em;left:1em;background:linear-gradient(135deg,#ffcb77,#d73430 49%,#651025);transform:rotate(45deg);border:1px solid #ffe69c;box-shadow:0 0 0 2px #310f20;z-index:1}
+#boss-bar:after{left:auto;right:1em}
+#hud #notice{top:7em;font-size:inherit}
+#hud:has(#boss-bar:not([hidden])) #notice{top:auto;bottom:7em}
+#hud .hud-foot{left:1.3em;right:1.3em;bottom:1.25em;align-items:center}
+#hud .loadout{padding:.47em .77em;gap:.85em;flex-wrap:nowrap;align-items:center;border-radius:.55em 1.65em .55em 1.65em}
+#hud #skill-slots,#hud #passive-slots{gap:.36em}
+#hud .slot,#hud .passive-slot{font-size:inherit;width:3.05em;height:3.05em;border-radius:.75em .3em;background:radial-gradient(#163653,#07162a);border:1px solid #486073;color:#7698a4}
+#hud .slot[data-tier]{background:radial-gradient(color-mix(in srgb,var(--accent) 30%,#08203b),#061328);border-color:var(--accent);box-shadow:inset 0 0 0 2px #071726}
+#hud .slot img,#hud .passive-slot img{width:83%;height:83%;min-width:0;min-height:0;filter:drop-shadow(0 2px 2px #020b19)}
+#hud .slot[data-tier]:after,#hud .passive-slot[data-tier]:after{font-size:.78em;font-weight:bold;right:-.23em;bottom:-.21em;line-height:1.35em;min-width:1.35em;border-radius:50%;background:#06162c;border:1px solid #d8b26b;color:#ffebb8;text-align:center}
+#hud .passive-loadout{padding:0 0 0 .8em;background:none;border:0;border-left:1px solid #cfac6a80;border-radius:0}
+#hud #passive-count{color:#e7cc93;font-size:.71em;margin-bottom:.28em}
+#hud .passive-slot{border-radius:50%;width:2em;height:2em}
+#hud .passive-slot[data-tier]:after{font-size:.64em}
+#hud .desktop-controls{background:linear-gradient(90deg,transparent,#07172cd9 19%);color:#e6e8da;font-size:.87em;padding:.55em .8em;border-radius:2em}
+.desktop-controls kbd{font:600 .93em system-ui;color:#ffdf9f;margin-left:.7em}
+.dash-status{display:inline-flex;align-items:center;gap:.44em;margin-left:.8em;vertical-align:middle}
+.dash-status svg{width:2.5em;height:2.5em;padding:.42em;border-radius:50%;border:1px solid #fed482;background:linear-gradient(90deg,#19605f var(--ready),#0c1a32 0);color:#a2fff0}
+.dash-status b{min-width:2.6em}
+#playfield #touch-dash{border:2px solid #eccc80;background:radial-gradient(circle,#12354b 60%,transparent 62%),conic-gradient(#8effdc var(--ready),#071529ab 0);opacity:.93}
+#playfield #joystick{border:1px solid #eed89999;background:radial-gradient(#0b2a4688 56%,#0b1a3199 57% 61%,#dfb46488 62% 63%,#04132977 64%)}
+#playfield #joystick i{background:radial-gradient(circle at 35% 25%,#cdf8f5,#309aab 48%,#103b63);border:2px solid #ffe8ac}
+.touch-layout #hud .hud-foot{bottom:calc(var(--bottom) + 6px);left:0;right:0}
+.touch-layout #hud .hud-tools button{width:max(44px,2.92em);height:max(44px,2.92em)}
+@media(max-height:580px),(max-width:940px){
+  #hud{font-size:clamp(10px,min(1.6vw,2.65dvh),13px)}
+  #hud .hud-head{padding:.48em .24em 0;gap:.1em}
+  #hud .hud-vital{max-width:14.7em;height:3.9em;padding:.3em .85em .3em 4em}
+  .hud-vital figure{width:4.7em;height:4.7em;left:-.42em}
+  #hud .wave-panel{width:17em;padding:.3em .55em;gap:0 .24em}
+  #hud #phase,#hud #boss-count,#hud #next-alert{font-size:.92em}
+  #hud #time{font-size:1.85em}
+  #hud .wave-panel:before,#hud .wave-panel:after{width:1.75em;top:.25em}
+  #hud .hud-tools{gap:.35em;padding:0}
+  #hud .hud-tools span{padding:.55em .66em}
+  #hud #condition{top:4.55em;left:.4em}
+  #hud #boss-bar{margin:0 auto;width:44vw;padding:.18em 1.3em .58em}
+  #hud .loadout{padding:.33em .62em;gap:.58em}
+  #hud .passive-loadout{padding-left:.56em}
+  #hud #skill-slots,#hud #passive-slots{gap:.25em}
+  #hud .slot{width:2.85em;height:2.85em}
+  #hud .passive-slot{width:1.94em;height:1.94em}
+  #hud #passive-count{display:none}
+  #hud #notice{top:22%;max-width:48%;padding:.3em 1em}
+  #hud:has(#boss-bar:not([hidden])) #notice{left:0;top:7em;bottom:auto;transform:none;max-width:24%;padding:.2em .4em}
+}
+@media(max-width:540px){
+  #hud .wave-panel:before,#hud .wave-panel:after,#hud .hud-tools span:before{display:none}
+  #hud .loadout{font-size:8px}
+  #hud .wave-panel{width:14em}
+  #hud .hud-vital{max-width:13em}
+}
+

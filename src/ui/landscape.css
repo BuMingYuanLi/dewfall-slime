@@ -1,0 +1,103 @@
+/* 竖屏只有方向提示。独立的原生对话框可保留其下的选项和滚动位置。 */
+#rotate-screen{width:min(87vw,420px);padding:42px 14px 30px;text-align:center;animation:none}
+#rotate-screen::backdrop{background:radial-gradient(ellipse at center,#164051,#03131f 75%)}
+#rotate-screen h2{font:700 27px var(--serif);letter-spacing:.1em;color:#ffe2a6;margin:26px 0 10px}
+#rotate-screen p{margin:0 0 8px}
+#rotate-screen small{color:#a3c7ca}
+.device{margin:auto;width:86px;height:50px;border:3px solid #f1d395;border-radius:11px;display:grid;place-items:center;animation:turn-device 3s ease-in-out infinite}
+.device img{width:38px}
+@keyframes turn-device{0%,15%{transform:rotate(-90deg)}45%,100%{transform:none}}
+
+.touch-layout{
+  --edge:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --bottom:env(safe-area-inset-bottom,0px);
+  --top:env(safe-area-inset-top,0px);
+  --stick:clamp(88px,26dvh,144px);
+  overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%
+}
+.touch-layout body{overflow:hidden;user-select:none;-webkit-user-select:none}
+.touch-layout button{touch-action:manipulation}
+.touch-layout .hero{margin-inline:var(--edge);overflow:visible}
+.touch-layout .hero-art,.touch-layout .hero-grain{inset-inline:calc(-1 * var(--edge))}
+.touch-layout .top-tools{top:max(5dvh,var(--top))}
+.touch-layout .forest-foot span:first-child,.touch-layout .desktop-controls{display:none}
+.touch-layout .forest-foot{justify-content:flex-end}
+.touch-layout #overlay{max-width:calc(100vw - 2 * var(--edge));max-height:calc(100dvh - 2 * max(7px,var(--top),var(--bottom)));overflow:auto}
+.touch-layout .touch-ui{display:block}
+.touch-layout #hud{inset:var(--top) var(--edge) 0}
+.touch-layout .hud-head{padding-inline:4px}
+.touch-layout #joystick{left:calc(var(--edge) + 3vw);width:var(--stick);height:var(--stick);bottom:calc(var(--bottom) + 5dvh)}
+.touch-layout #joystick i{width:40%;height:40%}
+.touch-layout #touch-dash{right:calc(var(--edge) + 4vw);width:calc(var(--stick)*.72);height:calc(var(--stick)*.72);bottom:calc(var(--bottom) + 6dvh)}
+.touch-layout .hud-foot{bottom:calc(var(--bottom) + 9px);left:0;right:0;justify-content:center}
+.touch-layout .loadout{justify-content:center;max-width:calc(94vw - 2 * (var(--stick) + var(--edge)) - 10px)}
+.touch-layout .hud-tools button,.touch-layout .modal-head .icon-button{width:44px;height:44px}
+.touch-layout #overlay .stage-select{grid-template-columns:repeat(2,minmax(0,1fr))}
+.touch-layout .modal-actions{position:sticky;bottom:0;background:linear-gradient(transparent,#081d25 16%);padding:10px 0 7px;z-index:2}
+@media(max-height:700px){
+ .touch-layout .hero-card{padding:4px 1px;gap:1px;font-size:14px}
+ .touch-layout .hero-card img{height:40px}
+ .touch-layout .modal{padding:12px 16px}
+ .touch-layout .modal-head{margin-bottom:7px;padding-bottom:4px}
+ .touch-layout .modal h2{font-size:22px}
+ .touch-layout .modal-actions{margin-top:6px}
+ .touch-layout .stage-card{min-height:30dvh;padding:10px 32px 10px 12px}
+ .touch-layout .stage-card strong{font-size:22px;margin:2px 0}
+ .touch-layout .stage-card>svg{right:8px;bottom:12px}
+}
+@media(max-height:570px){
+ .touch-layout .hero{min-height:0}
+ .touch-layout .hero-copy{width:min(44%,85dvh);left:25%;top:49%}
+ .touch-layout .hero-actions{gap:10px;margin-top:4dvh}
+ .touch-layout .hero .modes button{min-height:39px;font-size:14px}
+ .touch-layout .camp-links{width:100%;gap:6px}
+ .touch-layout .camp-links button{min-height:36px;letter-spacing:0}
+ .touch-layout .top-tools{gap:6px;right:4dvh}
+ .touch-layout .forest-foot{display:none}
+ .touch-layout .modal-head .icon-button{width:36px;height:36px}
+ .touch-layout .modal-head>img{height:25px;width:25px}
+ .touch-layout .modal{padding:9px 12px;font-size:14px}
+ .touch-layout .modal p{font-size:12px;line-height:1.35;margin:5px 0}
+ .touch-layout .modal-actions button{min-height:38px;font-size:13px;padding:0 11px}
+ .touch-layout .stage-select{gap:7px}
+ .touch-layout .stage-card span,.touch-layout .stage-card small{font-size:11px}
+ /* 左侧九宫格与右侧详情并排，选中角色时不移动确认按钮。 */
+ .touch-layout #overlay[data-type=setup] .modal{display:grid;grid-template-columns:46% minmax(0,1fr);gap:5px 10px}
+ .touch-layout [data-type=setup] .modal-head{grid-column:1/-1;grid-row:1;margin:0}
+ .touch-layout [data-type=setup] .modal-head+p{grid-column:2;grid-row:1;align-self:center;margin:0 42px 0 0;pointer-events:none}
+ .touch-layout .hero-roster{grid-column:1;grid-row:2/5;grid-template-columns:repeat(3,1fr);gap:4px}
+ .touch-layout .hero-card{align-content:center;font-size:12px;line-height:1.2}
+ .touch-layout .hero-card img{height:clamp(23px,9dvh,50px);width:100%}
+ .touch-layout #overlay .starter-passive,.touch-layout #overlay .starter-weapon{font-size:12px;gap:6px;padding:5px;margin:0}
+ .touch-layout .starter-passive img,.touch-layout .starter-weapon img{width:30px;height:30px}
+ .touch-layout .starter-weapon select{font-size:16px;padding:3px;margin:2px 0}
+ .touch-layout .starter-weapon small{display:block;font-size:11px;line-height:1.3}
+ .touch-layout [data-type=setup] .modal-actions{margin:0;padding:0;position:static}
+ .touch-layout .draft-head{margin-bottom:6px;font-size:12px}
+ .touch-layout .choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .touch-layout .option{display:grid;grid-template-columns:auto 1fr;align-content:start;align-items:center;padding:7px;gap:4px 6px;min-height:0}
+ .touch-layout .option .glyph{grid-row:span 2}
+ .touch-layout .option .glyph img{width:31px;height:31px}
+ .touch-layout .option .option-desc,.touch-layout .route{grid-column:1/-1;line-height:1.35}
+ .touch-layout .option strong{font-size:14px}
+ .touch-layout .route{font-size:11px;padding-top:4px;gap:3px}
+ .touch-layout .redraw{min-height:36px;padding:3px}
+ .touch-layout .hud-head{padding-top:4px;gap:3px}
+ .touch-layout .hud-vital{max-width:151px;gap:4px;padding:4px}
+ .touch-layout .hud-vital img{width:22px;height:22px}
+ .touch-layout .hud-vital b,.touch-layout .hud-vital span{font-size:11px}
+ .touch-layout .wave-panel{display:grid;grid-template-columns:auto auto;gap:0 6px;padding:3px 10px;border-radius:6px 6px 14px 14px}
+ .touch-layout #time{grid-row:1/3;align-self:center;font-size:18px}
+ .touch-layout #condition{grid-column:1/-1;margin:0}
+ .touch-layout #boss-bar{margin:3px auto;padding:2px 6px;width:38vw}
+ .touch-layout #notice{top:25%;padding:4px 10px;animation:none}
+ .touch-layout #incoming:not([hidden]){top:20%;font-size:12px;padding:3px}
+ .touch-layout #incoming img{height:3.5em;width:3.5em}
+ .touch-layout .loadout{gap:4px}
+ .touch-layout #skill-slots,.touch-layout #passive-slots{gap:2px}
+ .touch-layout .slot{width:clamp(25px,4vw,34px);height:clamp(25px,4vw,34px)}
+ .touch-layout .slot img,.touch-layout .passive-slot img{width:83%;height:83%}
+ .touch-layout .passive-slot{width:21px;height:21px}
+ .touch-layout .passive-loadout{padding:2px}
+ .touch-layout #passive-count{display:none}
+}

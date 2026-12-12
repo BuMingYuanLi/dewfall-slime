@@ -1,0 +1,8 @@
+* text=auto
+*.cmd text eol=crlf
+*.js text eol=lf
+*.mjs text eol=lf
+*.webp binary
+*.png binary
+*.mp3 binary
+*.wav binary
