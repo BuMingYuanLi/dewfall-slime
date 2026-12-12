@@ -21,7 +21,8 @@ function blast(game,weaponId,at,radius,damage,[color,art],freeze=0,slowPower=.31
   signature(game,style||weaponId,at,radius,0,weaponId);
   for(const target of game.targets){
     if(target.dead||dist(target,at)>=radius+target.size*.18||blockedBy(at,target,game.world.barriers))continue;
-    hit(game,target,style==='sun'&&target.burn?damage*2:damage,at,weaponId);
+    const amount=typeof damage==='function'?damage(target):damage;
+    hit(game,target,style==='sun'&&target.burn?amount*2:amount,at,weaponId);
     if(freeze&&!target.dead){
       target.slow=Math.max(target.slow||0,freeze+TIER(game,'still')*.25);
       target.slowPower=Math.max(target.slowPower||0,slowPower);
@@ -87,6 +88,10 @@ function arc(game,p,skill,damage,count,range,freeze=false,style='spark',reach=31
       link(game,from,to,vines?'#fc85b0':freeze?'#b4e7ff':style==='chime'?'#7ff9d0':'#e0a6ff',vines?'vine':freeze?'winter':style,i,skill.weaponId);
       signature(game,freeze?'winter':style,to,29,aimAt(from,to),skill.weaponId);
       hit(game,to,damage*(1-i*.045)*(branch===0?1:.68),from,skill.weaponId);
+      if(style==='silk'&&!to.dead){
+        to.slow=Math.max(to.slow||0,(skill.ultimate?3:1.6)+TIER(game,'still')*.25);
+        to.slowPower=Math.max(to.slowPower||0,skill.ultimate?.4:.25);
+      }
       if(vines){
         to.markUntil=game.time+(skill.ultimate?5:3);
         to.markPower=skill.ultimate?.35:.20;
@@ -131,6 +136,7 @@ export function familiarCount(skill){
 }
 
 export const orbits={
+  finch:[79,2.1,.8],reaper:[86,-2.3,.8],
   drake:[105,1.71,1],faerie:[120,-1.65,1],
   sprite:[71,2.4,0],moth:[89,-1.82,1.2],flock:[107,-1.82,1.2],
   fox:[54,-2.25,.53],owl:[112,1.47,2],sun:[62,-2.6,.4],stars:[121,1.6,2]
@@ -201,6 +207,21 @@ function crescent(g,p,s,d,echo=false){
 }
 
 export function onMissileHit(g,shot,target){
+  // 同一轮弹幕共享碎裂次数，穿透与散射都不能重复引发回声。
+  if(shot.crystal&&!shot.crystal.spent){
+    const {weaponId:id,damage,crystal}=shot;
+    crystal.spent=true;
+    const seen=new Set([target]);
+    for(let i=0;i<(crystal.full?4:2);i++){
+      const e=targetNear(g,target,crystal.full?195:138,seen);
+      if(!e)break;
+      seen.add(e);
+      link(g,target,e,'#86ffff','fxSlash',0,id);
+      signature(g,id,e,26,aimAt(target,e),id);
+      hit(g,e,damage*(crystal.full?.78:.55),target,id);
+    }
+    if(id==='hail')echoAt(g,id,target,148,damage*1.35);
+  }
   if(shot.weaponId==='supernova')blast(g,shot.weaponId,target,74,shot.damage*.28,fire,0,0,'meteor');
   if(shot.style==='echo'&&shot.returning&&!shot.rang){
     shot.rang=true;
@@ -285,7 +306,71 @@ function moonTower(g,p,s,d){
   return place(g,{id:s.weaponId,x:target.x,y:target.y,damage:d,angle:0,wait:0,pulse:0,
     range:scaled('trap','radius',s,s.ultimate?135:95),life:lifeOfTrap(g,scaled('trap','duration',s,s.ultimate?7:4.1))});
 }
+
+function crystalVolley(g,p,s,d){
+  return volley(g,p,s,d,{count:1,spread:.142,pierce:1,speed:638,size:6.3,range:508,
+    style:'shard',art:'fxPrism',special:{crystal:{full:s.ultimate,spent:false}}});
+}
+
+// 回声固定在第一次震击或碎裂的位置，玩家可以主动引敌追入。
+function echoAt(g,id,at,range,damage){
+  return place(g,{id,x:at.x,y:at.y,angle:0,range,damage,life:.45,wait:.45,pulse:0});
+}
+
+function gong(g,p,s,d){
+  const r=scaled('area','radius',s,122);
+  if(!targetNear(g,p,sizeOfArea(g,r)))return false;
+  blast(g,s.weaponId,p,r,d,frost);
+  return echoAt(g,s.weaponId,p,s.ultimate?r*1.25:r,d*(s.ultimate?1.3:.65));
+}
+
+function snowLotus(g,p,s,d){
+  const first=targetNear(g,p,scaled('trap','radius',s,304));
+  if(!first)return false;
+  const woven=s.weaponId==='cocoon';
+  if(woven)arc(g,p,s,d*1.2,5,178,false,'silk',scaled('trap','radius',s,304));
+  return place(g,{id:s.weaponId,x:first.x,y:first.y,damage:d*(woven?.52:1),
+    angle:0,wait:0,pulse:0,enhanced:s.ultimate,range:scaled('trap','radius',s,85),
+    life:lifeOfTrap(g,scaled('trap','duration',s,3.25))});
+}
+
+function finches(g,p,s,d){
+  const count=familiarCount(s),range=rangeOfFamiliar(g,253);
+  let used=false;
+  for(let i=0;i<count;i++){
+    const from=familiarPosition(p,g.time,i,s.weaponId,count);
+    let prey;
+    for(const e of g.targets){
+      if(e.dead||dist(e,from)>range||blockedBy(from,e,g.world.barriers))continue;
+      if(!prey||e.hp*prey.maxHp<prey.hp*e.maxHp)prey=e;
+    }
+    if(!prey)continue;
+    const scale=prey.hp<prey.maxHp*.5?(s.ultimate?2:1.5):1;
+    link(g,from,prey,'#ffd776','fxSlash',0,s.weaponId);
+    signature(g,s.weaponId,prey,28,aimAt(from,prey),s.weaponId);
+    const strike=d/(1+.31*(count-1));
+    hit(g,prey,strike*scale,from,s.weaponId);
+    if(prey.dead)blast(g,s.weaponId,prey,s.ultimate?106:83,strike*1.2,leaf);
+    used=true;
+  }
+  return used;
+}
+
+function sweep(g,p,s,d){
+  const r=scaled('area','radius',s,s.ultimate?156:117);
+  if(!targetNear(g,p,sizeOfArea(g,r)))return false;
+  blast(g,s.weaponId,p,r,e=>e.hp>e.maxHp*(s.ultimate?.5:.75)?d*2:d,leaf);
+  return true;
+}
+
 export const casts={
+  shard:crystalVolley,hail:crystalVolley,gong,
+  silk:(g,p,s,d)=>!!arc(g,p,s,d,s.ultimate?5:3,178,false,'silk'),
+  snare:snowLotus,cocoon:snowLotus,finch:finches,scythe:sweep,
+  reaper:(g,p,s,d)=>{
+    const cut=sweep(g,p,s,d*.91);
+    return finches(g,p,s,d*.66)||cut;
+  },
   starbow:starVolley,supernova:(g,p,s,d)=>starVolley(g,p,s,d,true),
   comet:(g,p,s,d)=>{
     const a=targetNear(g,p,410);if(!a)return false;
@@ -421,6 +506,21 @@ export function stepDeployments(game,dt){
   });
   game.sentries=game.sentries.filter(sentry=>{
     sentry.life-=dt;sentry.wait-=dt;sentry.pulse=Math.max(0,sentry.pulse-dt);
+    if(sentry.id==='gong'||sentry.id==='hail'){
+      if(sentry.life>0)return true;
+      blast(game,sentry.id,sentry,sentry.range,sentry.damage,frost);
+      return false;
+    }
+    if(sentry.id==='snare'||sentry.id==='cocoon'){
+      if(sentry.life<=0)return false;
+      if(sentry.wait<=0){
+        // 按命中前的减速状态结算增伤，再施加本次寒霜。
+        blast(game,sentry.id,sentry,sentry.range,
+          e=>sentry.damage*(e.slow>0?(sentry.enhanced?2:1.5):1),frost,sentry.enhanced?1.4:0,.25);
+        sentry.wait=1;sentry.pulse=.25;
+      }
+      return true;
+    }
     if(sentry.id==='obelisk'||sentry.id==='relay'){
       if(sentry.life<=0)return false;
       if(sentry.wait<=0){

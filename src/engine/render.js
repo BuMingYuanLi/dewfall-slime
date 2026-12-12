@@ -1,3 +1,5 @@
+import {obstacle} from './low-poly.js';
+import {drawFrontier} from './frontiers.js';
 import {bakedPose} from './boss-frames.js';
 import {duelFloor,rails} from './duel.js';
 import {projectile,density,stamp} from './spell-paint.js';
@@ -73,8 +75,10 @@ export class Renderer {
   }
   sprite(id,x,y,size,{flip=false,stretchX=1,stretchY=1,tint='',alpha=1,img=null,mesh=null,tilt=0}={}){
     const c=this.ctx,image=img||asset(id);
-    if(!image.complete||!image.naturalWidth) return;
-    const w=size*this.zoom*stretchX,h=size*this.zoom*image.naturalHeight/image.naturalWidth*stretchY;
+    // 闭眼帧是缓存的画布，没有图片的 complete 和 naturalWidth 属性。
+    const iw=image.naturalWidth??image.width,ih=image.naturalHeight??image.height;
+    if(image.complete===false||!iw||!ih)return;
+    const w=size*this.zoom*stretchX,h=size*this.zoom*ih/iw*stretchY;
     c.save();c.translate(x,y);
     if(tilt)c.rotate(tilt);
     if(flip)c.scale(-1,1);
@@ -150,13 +154,13 @@ export class Renderer {
     if(entry.action?.sweep){
       // 光束投影落在地面，胸口的聚能点跟随模型大小、朝向和悬浮动作。
       const center={overseer:.56,runner:.62,coil:.79,orbit:.68,sentinel:.68};
-      entry.action.emitter={x:0,y:(foot-y)/z-size*ratio*(center[entry.type]??.55)};
+      entry.action.emitter={x:0,y:(foot-y)/z-size*ratio*(center[entry.art]??.55)};
     }
     if(entry.enraged)mantle(this,entry,asset,x,foot,size,size*z*ratio,alpha*(overlap?.54:1),flip,tilt);
     this.sprite(id,x,foot,size,{
       tilt,flip,stretchX:1+squash,
       stretchY:(1-squash)*(1-defeat*.27)*(.67+.33*Math.sqrt(arrival)),
-      tint:entry.hurt?'brightness(1.38) saturate(.78)':entry.enraged?'saturate(1.45) contrast(1.1)':entry.tint,alpha:alpha*(overlap?.81:1),img:frame,mesh
+      tint:entry.hurt?'brightness(1.38) saturate(.78)':entry.enraged?((entry.tint||'')+' saturate(1.45) contrast(1.1)').trim():entry.tint,alpha:alpha*(overlap?.81:1),img:frame,mesh
     });
   }
   heldWeapon(player,id,skill,index,time){
@@ -256,19 +260,22 @@ export class Renderer {
       }
     }
     // 环境光在地面与碰撞物之间，地面预警始终画在上方。
-    const tint={forest:'#76edba',desert:'#ffc465',city:'#65cee8',moon:'#d4adff'}[game.stageId]||'#85eadb';
+    const tint={forest:'#76edba',desert:'#ffc465',city:'#65cee8',moon:'#d4adff',reef:'#2efcfa',frost:'#bef9ff',forge:'#ff8050',grove:'#ffbfdb'}[game.stageId]||'#85eadb';
     light(c,tint,this.x(p.x),this.y(p.y),525*z,349*z,.125);
+    drawFrontier(this,game);
     // Every tile must be down before shadows that cross a chunk boundary.
     for(const chunk of chunks){
       for(const prop of chunk.props){
         if(game.world.duelWalls&&Math.abs(prop.x-game.duel.x)<560&&Math.abs(prop.y-game.duel.y)<480)continue;
         const width=propSizes[prop.type]*prop.scale;
-        const image=asset(prop.skin||prop.type),rise=prop.rise||1;
+        const px=this.x(prop.x),py=this.y(prop.y),rise=prop.rise||1;
+        if(rise===1&&(px< -width*z||px>this.w+width*z||py< -40))continue;
+        if(rise===1&&py>this.h+width*z*2+36)continue;
+        const model=obstacle(prop),image=model||asset(prop.skin||prop.type);
         // 固定正立面，按楼型控制层高；让高楼的投影和遮挡使用同一高度。
-        const aspect=image.naturalWidth?image.naturalHeight/image.naturalWidth:2;
-        const elevation=rise>1?Math.min(.98,rise*.665):prop.type==='pine'?(prop.skin==='pine'?1.4:1.1):1;
+        const aspect=model?model.height/model.width:image.naturalWidth?image.naturalHeight/image.naturalWidth:2;
+        const elevation=model?1:rise>1?Math.min(.98,rise*.665):prop.type==='pine'?(prop.skin==='pine'?1.4:1.1):1;
         const height=width*elevation*aspect;
-        const py=this.y(prop.y),px=this.x(prop.x);
         const building=rise>1&&prop.block;
         const pad=width*z+(building?height*z*.11:0);
         if(px< -pad||px>this.w+pad||py< -40||py-height*z>this.h+36)continue;
@@ -276,6 +283,10 @@ export class Renderer {
         const foreground=tall&&prop.y>p.y&&(prop.y-p.y)*Y<height*.94&&Math.abs(prop.x-p.x)<width*.50;
         if(!building){
           light(c,'#040b18',px,py-3*z,width*z*1.56,width*z*.54,.68);
+          if(model&&['iceShard','coral','lotus','kiln'].includes(prop.type)){
+            const color={iceShard:'#88ffff',coral:'#ff886b',lotus:'#fca0ce',kiln:'#ff600a'}[prop.type];
+            light(c,color,px,py-height*z*.41,width*z*1.8,width*z*1.7,.27);
+          }
           if(prop.type==='crystal'||prop.type==='mushrooms'){
             light(c,prop.type==='crystal'?'#bc68ff':'#ffb65d',px,py-7*z,width*z*2.25,width*z*1.38,.24);
           }
@@ -291,13 +302,13 @@ export class Renderer {
           this.oval(x,y,radius*1.20,radius*.42,'#10161c52');
           this.oval(x,y-2*z,radius*.96,radius*.32,'#11171b77');
         }
-        depth.push({y:prop.y,paint:()=>this.sprite(prop.type,px,py,width,{flip:!building&&prop.flip,stretchY:elevation,
+        depth.push({y:prop.y,paint:()=>this.sprite(prop.type,px,py,width,{flip:!model&&!building&&prop.flip,stretchY:elevation,
           alpha:foreground?.40:1,img:image})});
       }
       if(chunk.room&&this.visible(chunk.room.x,chunk.room.y,390))interior(this,chunk,game,depth);
       if(chunk.item && !game.world.opened.has(chunk.key) && this.visible(chunk.item.x,chunk.item.y,40)){
         const box=chunk.item;
-        const boxArt=({city:'cityBox',ruins:'cityBox',moon:'moonBox',desert:'desertBox',oasis:'desertBox'})[chunk.biome]||'forestBox';
+        const boxArt=({reef:'desertBox',frost:'moonBox',forge:'cityBox',city:'cityBox',ruins:'cityBox',moon:'moonBox',desert:'desertBox',oasis:'desertBox'})[chunk.biome]||'forestBox';
         light(c,'#ffc454',this.x(box.x),this.y(box.y)-8*z,87*z,49*z,.32);
         this.oval(this.x(box.x),this.y(box.y),19*z,6*z,'#0007');
         depth.push({supply:true,y:box.y,paint:()=>this.sprite(boxArt,this.x(box.x),this.y(box.y),48)});
@@ -343,6 +354,14 @@ export class Renderer {
     for(const sentry of game.sentries){
       if(!this.visible(sentry.x,sentry.y,65))continue;
       const sx=this.x(sentry.x),sy=this.y(sentry.y);
+      if(sentry.id==='gong'||sentry.id==='hail'){
+        // 回声仍在原地。蓝色细线标出命中半径，避免和橙色危险区混淆。
+        const r=sentry.range*(1+(game.passive.get('still')||0)*.08)*z;
+        const q=this.motion.matches?1:Math.max(.01,1-sentry.life/.45);
+        this.oval(sx,sy,r,r*Y,'#71ddff48',1.4);
+        this.oval(sx,sy,r*q,r*q*Y,'#bafaff99',1.6);
+        continue;
+      }
       this.oval(sx,sy,18*z,7*z,'#190f0d9d');
       depth.push({y:sentry.y,paint:()=>this.sprite(weaponModels[sentry.id==='sun'?'beacon':sentry.id],sx,sy,
         sentry.enhanced?38:34,{flip:Math.cos(sentry.angle)<0,stretchY:1+sentry.pulse*.38,
@@ -393,6 +412,21 @@ export class Renderer {
     c.moveTo(this.x(p.x)+21*z,this.y(p.y)-22*z);
     c.ellipse(this.x(p.x),this.y(p.y)-22*z,21*z,17*z,0,0,TAU);
     c.clip('evenodd');
+    if(p.shell){
+      const x=this.x(p.x),y=this.y(p.y)-20*z;
+      c.save();c.translate(x,y);c.scale(z,z);
+      c.beginPath();c.moveTo(0,-30);c.lineTo(29,-14);c.lineTo(29,11);c.lineTo(0,26);
+      c.lineTo(-29,11);c.lineTo(-29,-14);c.closePath();
+      c.strokeStyle='#ffb89a';c.lineWidth=1.8;c.stroke();c.restore();
+    }
+    if(p.surge>0||p.fizz>0){
+      const x=this.x(p.x),y=this.y(p.y),color=p.surge>0?'#92fff0':'#e1ff73';
+      this.oval(x,y,34*z,13*z,color,1.4*z);
+      for(let i=0;i<3;i++){
+        const a=(this.motion.matches?0:t*7)+i*TAU/3;
+        this.oval(x+34*z*Math.cos(a),y+13*z*Math.sin(a),3*z,3*z,color);
+      }
+    }
     if(game.passive.has('ward')&&!(p.wardWait>0)){
       const x=this.x(p.x),y=this.y(p.y)-20*z;
       this.oval(x,y,31*z,28*z,'#ffe79819');
@@ -424,6 +458,8 @@ export class Renderer {
       this.oval(x,y,shot.r*z*.57,shot.r*z*.43,'#fffde1');
       c.restore();
     }
+    // 春蕊在高大树冠之后、敌方预警之前绘制，避免可收集目标被遮住。
+    drawFrontier(this,game,true);
     paintEffects(this,game,asset);
     atmosphere(this,game);
     paintWeather(c,this.w,this.h,t,game.stage.event.kind,game.event.intensity,this.motion.matches,game.event.angle);

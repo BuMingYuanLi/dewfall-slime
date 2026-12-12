@@ -1,8 +1,11 @@
+import {frontierBosses} from './frontier-enemies.js';
 import {vehicles} from './wrecks.js';
 import {textures} from './spell-art.js';
 const root = new URL('../../assets/', import.meta.url);
 
 export const art = {
+  coral:'world/frontiers/coral.svg',iceShard:'world/frontiers/iceShard.svg',
+  kiln:'world/frontiers/kiln.svg',lotus:'world/frontiers/lotus.svg',
   slimeRuby:'actors/player/ruby.png',slimeGale:'actors/player/gale.png',slimeMoon:'actors/player/moon.png',slimeBloom:'actors/player/bloom.png',
   amethyst:'actors/bosses/amethyst.png',
   orbit:'actors/bosses/orbit.png',
@@ -34,6 +37,8 @@ export const art = {
   moonBox:'ui/items/moonBox.png',
   relicBox:'ui/items/relicBox.png',
   slime:'actors/player/slime.png',
+  slimePearl:'actors/player/pearl.svg',slimeQuartz:'actors/player/quartz.svg',
+  slimeZest:'actors/player/zest.svg',slimeInk:'actors/player/ink.svg',
   slimeMoss:'actors/player/moss.png', slimeAmber:'actors/player/amber.png',
   slimeLilac:'actors/player/lilac.png', slimeIce:'actors/player/ice.png',
   mushroom:'actors/enemies/mushroom.png', wisp:'actors/enemies/wisp.png', golem:'actors/enemies/golem.png',
@@ -78,7 +83,7 @@ export const art = {
 };
 
 export const url = path => new URL(path, root).href;
-export const awakenedArt=id=>'ascend_'+id;
+export const awakenedArt=id=>'ascend_'+(frontierBosses[id]?.model||id);
 for(const id of Object.keys(art)){
   if(art[id].startsWith('actors/bosses/'))art[awakenedArt(id)]='actors/ascended/'+id+'.png';
 }
@@ -92,6 +97,7 @@ export const animations = {
 };
 
 export const propSizes = {
+  coral:92,iceShard:91,kiln:105,lotus:82,
   lander:119,crystal:73,moonStone:68,
   pine:158, stone:73, fern:52, mushrooms:48,
   sandstone:103, cactus:63, tower:164, rubble:100,
@@ -102,6 +108,7 @@ export const propSizes = {
 // Footprints are relative to the displayed width. Y starts at the bottom of
 // the sprite, so a tall façade can cover much more screen space than its base.
 export const propFootprints = {
+  coral:[.31,.28],iceShard:[.34,.34],kiln:[.39,.38],lotus:[.25,.24],
   moonStone:[.40,.47],lander:[.36,.25],crystal:[.29,.24],
   pine:[.15,.29], stone:[.39,.39], sandstone:[.38,.46], cactus:[.24,.27],
   tower:[.43,.54], apartment:[.45,.48], spire:[.41,.44], monolith:[.43,.51], crown:[.42,.49],
@@ -130,11 +137,21 @@ for(const id of ['starbow','comet','tuning','obelisk','drake','petal','supernova
 export const weaponMounts = [
   [34,-19,30],[ -34,-21,29],[29,-46,28],[-29,-48,27],[3,-66,26]
 ];
-export const weaponIcon = id => url('weapons/icons/'+id+'.png');
+// 矢量装备在小图标和战斗挂点复用同一轮廓，避免预载两份资源。
+const vectorWeapons=new Set(['shard','gong','hail','silk','snare','cocoon','finch','scythe','reaper']);
+for(const id of vectorWeapons){
+  weaponModels[id]='weapon'+id[0].toUpperCase()+id.slice(1);
+  art[weaponModels[id]]='weapons/models/'+id+'.svg';
+}
+export const weaponIcon = id => vectorWeapons.has(id)?artUrl(weaponModels[id]):url('weapons/icons/'+id+'.png');
 export const passiveIcon = id => url('weapons/icons/passive/'+id+'.png');
 for(const name of textures)art['fxInk_'+name]='effects/glint/'+name+'.png';
 for(const id of ['forest','desert','city','moon']){
   art['floor_'+id]='world/arena/'+id+'-floor.webp';
   art['rail_'+id]='world/arena/'+id+'-rail.png';
+}
+for(const [id,theme] of Object.entries({reef:'desert',frost:'moon',forge:'city',grove:'forest'})){
+  art['floor_'+id]=art['floor_'+theme];
+  art['rail_'+id]=art['rail_'+theme];
 }
 export const effectsArt = Object.keys(art).filter(id=>id.startsWith('fx'));

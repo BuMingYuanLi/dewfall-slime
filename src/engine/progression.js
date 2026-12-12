@@ -56,9 +56,9 @@ export function levelPool(active,passive,hero){
   const has=ids=>ids.some(id=>active.has(id));
   return upgradesFor(active,passive).filter(o=>{
     if(o.level!==1||o.kind!=='passive')return true;
-    if(o.id==='shatter')return hero==='lilac'||has(['chill','frost','beacon','sun','glacier','winter'])||active.get('vortex')?.ultimate;
+    if(o.id==='shatter')return hero==='lilac'||has(['silk','cocoon','chill','frost','beacon','sun','glacier','winter'])||active.get('snare')?.ultimate||active.get('vortex')?.ultimate;
     if(o.id==='tailwind')return ['chain','summon','shot'].some(b=>branches.has(b));
-    if(o.id==='still')return branches.has('area')||has(['sprite','mine','prism','moth','owl','stars','flock','beacon','spring','sun'])||active.get('fox')?.ultimate;
+    if(o.id==='still')return branches.has('area')||has(['silk','finch','snare','cocoon','sprite','mine','prism','moth','owl','stars','flock','beacon','spring','sun'])||active.get('fox')?.ultimate;
     return !passives[o.id].schools||passives[o.id].schools.some(b=>branches.has(b));
   });
 }

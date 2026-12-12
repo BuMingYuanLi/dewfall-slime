@@ -5,6 +5,7 @@ export const vehicles={
 };
 const urban=['wreckRed','wreckPickup','wreckTaxi','wreckVan'];
 export const wreckPools={
+  reef:['wreckJeep','wreckBuggy'],frost:['wreckRover'],forge:['wreckPickup','wreckVan'],grove:['wreckIvy'],
   city:urban,ruins:urban,
   forest:['wreckIvy'],marsh:['wreckIvy'],ember:['wreckIvy'],
   desert:['wreckJeep'],oasis:['wreckJeep'],moon:['wreckRover','wreckBuggy']

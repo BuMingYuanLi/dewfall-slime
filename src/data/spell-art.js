@@ -1,7 +1,11 @@
+import {frontierBosses} from './frontier-enemies.js';
 import {recipes} from './skills.js';
 
 // 图案、色调、运动轨迹。融合直接从配方取两层，保证合成与视觉同步。
 const base={
+  shard:['gem','#85ffec','splinter'],gong:['wave','#66cbff','ripple'],
+  silk:['ice','#adbeff','thread'],snare:['petals','#99f4ee','lotus'],
+  finch:['wing','#ffe08e','flit'],scythe:['moon','#f6a5e4','sweep'],
   bolt:['wave','#54dfff','splash'], ring:['leaf','#b3ee67','bloom'],
   spark:['bolt','#cb85ff','fork'], mine:['spore','#ffb146','rise'],
   sprite:['spirit','#65ffcb','float'], needle:['leaf','#abf558','needle'],
@@ -26,5 +30,6 @@ export const crests={
  overseer:['beam','gear'],streetCrusher:['gear','crack'],runner:['fire','gear'],coil:['bolt','beam'],sentinel:['gear','gate'],
  amethyst:['gem','ice'],orbit:['moon','beam'],luna:['ice','wing'],eclipse:['claw','eclipse'],selene:['galaxy','moon']
 };
+for(const [id,{crest}] of Object.entries(frontierBosses))crests[id]=crest;
 export const textures=[...new Set([...Object.values(base).map(v=>v[0]),...Object.values(crests).flat()])];
 

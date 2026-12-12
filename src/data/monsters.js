@@ -1,3 +1,5 @@
+import {frontierMobs} from './frontier-enemies.js';
+
 const bite={tell:.34,hit:.105,recover:.34,range:54,radius:31,lunge:28,cooldown:1.25};
 const slam={tell:.57,hit:.12,recover:.51,range:72,radius:47,lunge:10,cooldown:1.58};
 const shot={tell:.56,hit:.090,recover:.32,range:182,radius:6,lunge:0,cooldown:2.42,speed:224};
@@ -18,3 +20,8 @@ export const monsterTypes={
 monsterTypes.moonJelly={...monsterTypes.wisp,hover:15};
 monsterTypes.moonEye={...monsterTypes.drone,hover:9};
 monsterTypes.moonRock={...monsterTypes.golem,move:{...slam,mode:'slam',radius:55}};
+
+for(const [id,{model,move}] of Object.entries(frontierMobs)){
+  const template=monsterTypes[model];
+  monsterTypes[id]={...template,move:{...template.move,...move}};
+}

@@ -92,7 +92,10 @@ function stepShots(game,dt){
 
 export function stepSkills(game,dt){
   const p=game.player;
-  const cooldownStep=dt*(1+(game.buffs?.tempo||0)+(p.rush>0?(game.passive.get('rush')||0)*.18:0));
+  // 闪柠的加速只覆盖增益窗口内的冷却时间，与永久天赋、冲刺被动叠加。
+  const charged=Math.min(dt,p.fizz||0);
+  if(charged)p.fizz-=charged;
+  const cooldownStep=(dt+charged*.4)*(1+(game.buffs?.tempo||0)+(p.rush>0?(game.passive.get('rush')||0)*.18:0));
   for(const [id,skill] of game.active){
     skill.wait-=cooldownStep*(game.setup?.hero==='gale'?(p.moving?1.24:.8):1);
     if(skill.deployWait>0)skill.deployWait-=cooldownStep;

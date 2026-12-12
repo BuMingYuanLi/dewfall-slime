@@ -1,3 +1,5 @@
+import {frontierBosses,frontierMobs} from './frontier-enemies.js';
+
 export const enemies = {
   moonJelly:{name:'浮游月灵',art:'moonJelly',hp:39,speed:62,size:48,damage:12,xp:3,float:true},
   moonEye:{name:'巡轨星眼',art:'moonEye',hp:26,speed:49,size:40,damage:10,xp:4,float:true},
@@ -33,7 +35,19 @@ export const enemies = {
   sentinel:{ name:'零号城市中枢', art:'sentinel', hp:830, speed:38, size:146, damage:29, pattern:'cycle' }
 };
 
+// 继承原画尺寸、悬浮及战斗类型，保留原关卡的数值。
+for(const [id,{model,name,hp,speed,damage,hue}] of Object.entries(frontierBosses)){
+  enemies[id]={...enemies[model],name,hp,speed,damage,tint:'hue-rotate('+hue+'deg)'};
+}
+for(const [id,{model,name,hp,speed,damage}] of Object.entries(frontierMobs)){
+  enemies[id]={...enemies[model],model,name,hp,speed,damage};
+}
+
 export const biomes = {
+  reef:{name:'潮汐礁湾',base:'#104653',density:[3,6],props:['coral','coral','fern','stone','fern']},
+  frost:{name:'霜镜冰原',base:'#315172',density:[2,4],props:['iceShard','iceShard','moonStone','crystal']},
+  forge:{name:'熔心锻场',base:'#48262a',density:[2,4],props:['kiln','kiln','rubble','barricade']},
+  grove:{name:'回春花谷',base:'#304e3b',density:[3,6],props:['lotus','lotus','pine','mushrooms','fern']},
   moon:{name:'静海盆地',base:'#32374b',density:[2,4],props:['lander','crystal','moonStone','moonStone']},
   forest:{ name:'回声森林', base:'#182d24', shades:['#1f3527','#22382a','#263b2a','#172c23'], density:[3,6], props:['pine','fern','fern','stone','mushrooms','mushrooms'] },
   marsh:{ name:'雾沼边缘', base:'#162d30', shades:['#1b3534','#213e3e','#1c353c','#162b31'], density:[2,5], props:['stone','fern','fern','pine'] },
@@ -89,6 +103,38 @@ export const stages = {
     mobs:['moonRock','moonEye','moonJelly'],
     phases:phases(['着陆点','静海盆地','月背','晶脉裂谷','月神殿']),bossTimes,
     event:{kind:'meteor',name:'月海陨雨',warning:'陨石即将坠落。',description:'观察落点，离开紫色星标。',first:[20,32],duration:[10,14],repeat:[48,72]}
+  },
+  reef:{
+    chapter:'第五章',name:'潮汐礁湾',english:'TIDE REACH',cover:'atlas-reef.svg',music:'moon',
+    subtitle:'涨潮时相邻水道流向相反，借潮甩开追兵。',
+    regions:['reef','oasis','marsh'],foreign:[],bosses:['reefClaw','reefRay','reefOracle','reefSpire'],finalBoss:'reefQueen',
+    mobs:['reefCrab','reefJelly','reefGuard'],
+    phases:phases(['浅礁','落帆港','珊瑚长堤','漩流眼','海底王庭']),bossTimes,
+    event:{kind:'tide',name:'双向潮',warning:'水位上涨，留意水道箭头。',description:'潮流会带动你和地面敌人。换道即可反向，闪避可脱离水流。',first:[12,18],duration:[16,20],repeat:[32,44]}
+  },
+  frost:{
+    chapter:'第六章',name:'霜镜冰原',english:'MIRROR ICE',cover:'atlas-frost.svg',music:'moon',
+    subtitle:'冰面加速但难刹车，闪避急转并留下减速冰痕。',
+    regions:['frost','moon'],foreign:[],bosses:['frostGiant','frostWolf','frostMoth','frostEye'],finalBoss:'frostKing',
+    mobs:['frostHound','frostWisp','frostRock'],
+    phases:phases(['白桦隘口','镜湖','浮冰群','极光冰脊','长冬王座']),bossTimes,
+    event:{kind:'glide',name:'镜湖封冻',warning:'霜雾凝成了光滑的冰面。',description:'滑行速度提高 32%。闪避可急转，起点的冰痕使敌人减速 60%。',first:[14,20],duration:[15,19],repeat:[34,48]}
+  },
+  forge:{
+    chapter:'第七章',name:'熔心锻场',english:'EMBER FORGE',cover:'atlas-forge.svg',music:'city',
+    subtitle:'将敌人引入炉口，趁喷发前冲出火圈。',
+    regions:['forge','ember','ruins'],foreign:[],bosses:['forgeHammer','forgeCart','forgeCoil','forgeWarden'],finalBoss:'forgeCore',
+    mobs:['forgeDrone','forgeSpark','forgeGolem'],
+    phases:phases(['运矿道','风箱间','浇铸台','焦铁长桥','炉心']),bossTimes,
+    event:{kind:'vent',name:'地炉喷发',warning:'脚下的地炉即将泄压。',description:'火圈收拢时喷发，造成 15 点伤害，圈内小怪损失 65% 最大生命。',first:[16,22],duration:[14,18],repeat:[36,50]}
+  },
+  grove:{
+    chapter:'第八章',name:'回春花谷',english:'BLOOM VALE',cover:'atlas-grove.svg',music:'forest',
+    subtitle:'循着花光收集三朵春蕊，回复生命并获得疾风。',
+    regions:['grove','forest','marsh'],foreign:[],bosses:['groveCap','groveStag','groveWing','groveOak'],finalBoss:'groveHeart',
+    mobs:['groveBud','groveFae','groveBark'],
+    phases:phases(['芽圃','蔷薇篱','蝶径','繁花阶','春之源']),bossTimes,
+    event:{kind:'bloom',name:'春蕊盛放',warning:'三朵春蕊即将在身旁绽放。',description:'每朵回复 4 点生命并给予 3 点经验。集齐三朵刷新闪避，获得 8 秒疾风。',first:[14,19],duration:[12,15],repeat:[43,55]}
   }
 };
 

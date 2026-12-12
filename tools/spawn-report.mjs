@@ -31,7 +31,7 @@ for(const [id,stage] of Object.entries(stages)){
     for(const p of trees){assert(treeStyles.includes(p.skin));add(p.skin);}
   }
 }
-all['四图等权']=totals;
+all['八图等权']=totals;
 for(const style of [...new Set(Object.values(houseStyles).flat()),...treeStyles])assert(totals[style]>0);
 const names={
   pine:'松树',willow:'垂柳',maple:'枫树',oak:'橡树',jacaranda:'蓝花楹',bomb:'炸弹箱',magnet:'磁铁箱',
@@ -42,7 +42,7 @@ const names={
   tower:'高楼·tower',apartment:'高楼·apartment',monolith:'高楼·monolith',spire:'高楼·spire',crown:'高楼·crown'
 };
 const events={relic:'技能秘藏',spring:'月露泉',cache:'旅人储藏室',wind:'风精灵',travel:'异域星门',palace:'星宫试炼'};
-const labels=['类别','森林','沙漠','城市','月球','四图等权'];
+const labels=['类别','森林','沙漠','城市','月球','礁湾','冰原','锻场','花谷','八图等权'];
 const percent=(a,b)=>((a||0)*100/b).toFixed(3)+'%';
 console.log(labels.join(','));
 for(const k of Object.keys(totals)){

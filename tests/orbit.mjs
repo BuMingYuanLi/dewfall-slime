@@ -40,7 +40,7 @@ for(const stage of Object.values(stages)){
   }
   assert.equal(g.round,1);g.world.dispose();
 }
-assert.equal(names.size,40);
+assert.equal(names.size,80);
 for(const stage of [stages.forest,stages.desert]){
   const g=create(stage);
   let c;
@@ -62,4 +62,4 @@ assert(walk(stages.forest,'marsh',0).x<walk(stages.forest,'forest',0).x);
 assert(walk(stages.desert,'desert',Math.PI/2).y>8);
 assert(walk(stages.desert,'desert',-Math.PI/2).y< -8);
 assert.equal(walk(stages.desert,'desert',Math.PI/2,'gale').y,0);
-console.log('20 位双阶段首领、四图无尽换轮、秘室碰撞与一次性奖励、风向及沼泽减速通过。');
+console.log('40 位双阶段首领、八图无尽换轮、秘室碰撞与一次性奖励、风向及沼泽减速通过。');

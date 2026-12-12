@@ -162,7 +162,13 @@ export function makeChunk(seed, cx, cy, stage) {
     item={x:ox+(streets?45:75+rng()*310),y:oy+75+rng()*310,drop:rng()<.5?'bomb':'magnet'};
   }
   if(!room)addWreck(seed,cx,cy,stage,region,props,item);
-  for(const prop of props)if(prop.type==='pine')prop.skin=pick(treeStyles,skins);
+  for(const prop of props){
+    if(prop.type==='pine')prop.skin=pick(treeStyles,skins);
+    // 以碰撞物的实际落点取色，跨区块的同一片地貌享有一致的材质。
+    if(prop.block&&prop.rise===1){
+      prop.land=blendAt(region,cx,cy,(prop.x-ox)/SIZE,(prop.y-oy)/SIZE)>.5?region.patch:region.base;
+    }
+  }
   const barriers=props.flatMap(prop=>prop.block?[prop.block]:[]);
   if(room){
     for(const [a,b,c,d] of [[-145,-104,145,-88],[-145,-90,-129,112],[129,-90,145,112],[-145,96,-43,112],[43,96,145,112]]){

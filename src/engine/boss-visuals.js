@@ -1,3 +1,4 @@
+import {bossMoves} from '../data/boss-actions.js';
 import {crests} from '../data/spell-art.js';
 import {stamp} from './spell-paint.js';
 import {intel} from './encounters.js';
@@ -19,8 +20,10 @@ export function mantle(view,e,asset,x,y,size,height,alpha,flip,tilt){
   c.fillStyle=glow;c.fillRect(-width*.55,mount-width*.55,width*1.1,width*1.1);
   c.translate(0,mount+pulse*3*view.zoom);
   c.scale(1+pulse*.028,1-pulse*.045);
+  if(e.tint)c.filter=e.tint;
   c.drawImage(im,-width/2,-h*.49,width,h);
-  if(!view.motion.matches){
+  if(e.tint)c.filter='none';
+  if(!view.motion.matches&&(view.fxDensity??1)>.6){
     c.fillStyle=m.color;
     for(let i=0;i<12;i++){
       const u=(age*.62+i*.618)%1;
@@ -38,148 +41,267 @@ function shard(c,x,y,size,color){
   c.moveTo(x,y-size);c.lineTo(x+size*.45,y);c.lineTo(x,y+size);c.lineTo(x-size*.45,y);c.fill();
 }
 
-// 危险边界沿命中平面绘制，不随首领抬手或跳跃改变位置。
+// 倒计时由当前招式的战斗时钟驱动，低动效保留刻度与危险边界。
+function timer(c,x,y,r,t,color,awakened){
+  const start=-Math.PI/2,end=start+TAU*t;
+  c.beginPath();c.arc(x,y,r,0,TAU);c.lineWidth=6;c.strokeStyle='#271333c0';c.stroke();
+  c.beginPath();c.arc(x,y,r,start,end);c.lineWidth=3;c.strokeStyle='#fff0bf';c.stroke();
+  if(awakened){
+    c.beginPath();c.arc(x,y,r-6,start,end);c.lineWidth=2;c.strokeStyle=color;c.stroke();
+  }
+}
+
+// 弹阵外侧的短刻线只指发射方向。弹头由实际生成的敌弹绘制，不预演飞行。
+function salvo(c,e,a,p,detail,emblem){
+  const fan=a.skill==='fan',spiral=a.skill==='spiral';
+  const n=fan?7:spiral?(e.enraged?4:3):e.pattern==='cycle'?16:12;
+  const spread=fan?bossMoves.fan.spread:0;
+  const turn=e.tactic%2?1.72:-1.72;
+  const live=a.struck,color=a.spec.color;
+  // 螺旋的 beat 指向下一次发射，末轮之后不再显示蓄力。
+  if(spiral&&live&&a.beat>a.duration)return;
+  const elapsed=a.time-a.wind;
+  const phase=live?(spiral?clamp(1-(a.beat-elapsed)/.205):clamp(elapsed/a.duration)):p;
+  const radius=fan?78:59,spin=detail?phase:0;
+  if(!live)timer(c,0,0,radius,p,color,e.enraged);
+  emblem(0,0,radius*1.22,live?.43:.65,live?0:spin*.58);
+  if(live&&!spiral){
+    if(!detail)return;
+    c.globalAlpha*=1-phase;
+  }
+  const angle=a.angle-spread+(spiral&&live?a.beat*turn:0);
+  const step=fan?2*spread/(n-1):TAU/n;
+  const inner=radius+5,outer=inner+10+(detail?phase*18:0);
+  c.beginPath();
+  for(let i=0;i<n;i++){
+    const theta=angle+step*i,dx=Math.cos(theta),dy=Math.sin(theta);
+    c.moveTo(inner*dx,inner*dy);
+    c.lineTo(outer*dx,outer*dy);
+    if(spiral){
+      // 同一段折线的尾钩标明下一拍旋转方向。
+      const bend=theta+turn*.11;
+      c.lineTo((outer-2)*Math.cos(bend),(outer-2)*Math.sin(bend));
+    }
+  }
+  c.strokeStyle='#401833';c.lineWidth=6;c.stroke();
+  c.strokeStyle=color;c.lineWidth=3;c.stroke();
+  if(detail){c.strokeStyle='#fff9cf';c.lineWidth=1.2;c.stroke();}
+}
+
+function sweepGuide(c,a){
+  const flail=a.skill==='flail',first=a.rays[0];
+  // 扇弧提示扫动方向，按本帧可见距离缩短。链锤不画成整条危险射线。
+  const r=flail?first.end:Math.min(145,first.end,a.rays[1]?.end??Infinity);
+  if(r<12)return;
+  c.save();c.rotate(a.angle);c.setLineDash([9,7]);
+  c.strokeStyle='#ffb066';c.lineWidth=3;
+  c.beginPath();c.arc(0,0,r,-a.span,a.span);c.stroke();
+  if(flail&&first.start>0){
+    c.beginPath();c.arc(0,0,first.start,-a.span,a.span);c.stroke();
+  }
+  c.restore();
+}
+function receiver(c,a,live,p,progress,detail,emblem){
+  const {x,y}=a.emitter,ey=y/Y,color=a.spec.color;
+  if(a.skill==='flail'){
+    const tip=a.rays[0],d=(tip.start+tip.end)/2;
+    const tx=d*Math.cos(tip.angle),ty=d*Math.sin(tip.angle);
+    if(live&&tip.end>tip.start){
+      line(c,x,ey,tx,ty,7,'#262125');
+      c.setLineDash([7,5]);line(c,x,ey,tx,ty,3,'#c5ac8b');c.setLineDash([]);
+    }
+    return;
+  }
+  const intensity=live?1:p,radius=12+intensity*15;
+  if(live)emblem(x,ey,82,.67,detail?progress*2:0);
+  if(detail){
+    const g=c.createRadialGradient(x,ey,0,x,ey,radius*2);
+    g.addColorStop(0,'#fffbdc');g.addColorStop(.36,color);g.addColorStop(1,color+'00');
+    c.fillStyle=g;c.fillRect(x-radius*2,ey-radius*2,radius*4,radius*4);
+  }
+  // 蓄力采用断线，真正发射时才接通眼部与足前棱镜。
+  if(!live)c.setLineDash([4,6]);
+  line(c,x,ey,0,0,3+11*intensity,color+'70');
+  line(c,x,ey,0,0,live?5:2,'#fff8da');
+  c.setLineDash([]);
+  shard(c,0,0,radius*1.24,color);shard(c,0,0,radius*.77,'#fffde9');
+}
+
+function rayGuide(c,a,ray,p,detail){
+  const from=ray.start,to=ray.length,band=ray.width+8;
+  const color=a.spec.color;
+  // 裂地波的 end 只有首段长度，预警使用整段可达长度。
+  if(a.skill==='flail'){
+    c.lineCap='round';
+    line(c,from,0,to,0,band*2,color+'51');
+    c.lineCap='butt';
+  }else{
+    c.fillStyle=color+'32';c.fillRect(from,-band,to-from,2*band);
+  }
+  for(const side of [-1,1])line(c,from,side*band,to,side*band,1.5,'#ffbe83c0');
+  line(c,from,0,to,0,7,'#361a2a');
+  c.setLineDash([9,6]);line(c,from,0,to,0,3.5,'#fff2bc');c.setLineDash([]);
+  const dir=Math.sign(a.angle-ray.angle);
+  c.beginPath();
+  for(let i=from+30;i<to-10;i+=86){
+    if(a.sweep){
+      const v=dir*(band+2+(detail?6*p:0));
+      c.moveTo(i-9,v);c.lineTo(i,v+dir*10);c.lineTo(i+9,v);
+    }else{
+      c.moveTo(i-9,-10);c.lineTo(i,0);c.lineTo(i-9,10);
+    }
+  }
+  c.strokeStyle=color;c.lineWidth=3;c.stroke();
+  line(c,to,-band,to,band,3,'#ffe3a9');
+}
+
+function beam(c,ray,color,progress,detail){
+  const {start,end,width}=ray,band=width+8;
+  const lead=detail?Math.max(0,1-progress*9):0;
+  line(c,start,0,end,0,2*band,'#461729c9');
+  line(c,start,0,end,0,2*width,color);
+  // 两股流纹都束缚在实际线段内，碰到墙时缩短采样并封口。
+  if(detail){
+    const count=Math.min(28,Math.ceil((end-start)/17));
+    c.beginPath();
+    for(const side of [-1,1]){
+      for(let i=0;i<=count;i++){
+        const k=i/count,y=side*width*(.74+.24*Math.sin(k*17-progress*26));
+        if(i)c.lineTo(start+k*(end-start),y);else c.moveTo(start,y);
+      }
+    }
+    c.strokeStyle='#fff4bdde';c.lineWidth=1.8;c.stroke();
+  }
+  line(c,start,0,end,0,(.56+lead*.44)*width,'#fffde5');
+  line(c,end,-band,end,band,3,'#ffedb2');
+}
+
+function hammer(c,ray,color,progress,detail){
+  const d=(ray.start+ray.end)/2;
+  // 锤头扫过的短线段有圆形端点，链条没有伤害判定。
+  c.lineCap='round';
+  line(c,ray.start,0,ray.end,0,2*(ray.width+8),'#39192ba0');
+  line(c,ray.start,0,ray.end,0,2*ray.width,color+'96');
+  c.translate(d,0);
+  if(detail)c.rotate(progress*8);
+  c.beginPath();c.arc(0,0,34,0,TAU);c.fillStyle='#401833';c.fill();
+  for(let j=0;j<8;j++){c.rotate(Math.PI/4);shard(c,0,26,12,color);}
+  if(detail){
+    const metal=c.createRadialGradient(-10,-13,2,0,0,28);
+    metal.addColorStop(0,'#fff2c6');metal.addColorStop(.42,'#766051');metal.addColorStop(1,'#201e23');
+    c.fillStyle=metal;
+  }else c.fillStyle='#63516a';
+  c.beginPath();c.arc(0,0,26,0,TAU);c.fill();c.lineWidth=2;c.strokeStyle='#ffdfa1';c.stroke();
+  shard(c,0,0,14,color);
+}
+
+function fault(c,ray,color,asset,detail){
+  const {start,end,width}=ray,band=width+8;
+  line(c,start,0,end,0,band*2,color+'4a');
+  stamp(c,asset,'crack',(start+end)/2,0,end-start,2*band,.94);
+  // 地刺由后往前升起，尖端止于当前波峰。
+  if(detail)for(let d=start+8;d<end-8;d+=16)shard(c,d,0,8+(d-start)*.21,color);
+  line(c,end,-band,end,band,4,'#fff0b9');
+}
+
+function charge(c,e,a,p,detail,emblem){
+  const r=a.radius,live=a.struck,color=a.spec.color;
+  const travelled=Math.hypot(e.x-a.from.x,e.y-a.from.y);
+  const left=Math.max(0,a.range-travelled);
+  c.rotate(a.angle);
+  // 预警和冲锋共用终点，经过的路段不再显示危险色。
+  c.fillStyle=color+(live?'25':'44');c.fillRect(0,-r,left,r*2);
+  for(const d of [-r,r]){
+    line(c,0,d,left,d,6,'#451e29');line(c,0,d,left,d,3,'#ffcb83');
+  }
+  if(!live){
+    const span=Math.min(left,r*1.32);
+    if(span>12)emblem(left-span*.5,0,span,.73);
+  }
+  c.beginPath();
+  for(let i=20+(detail&&!live?(p*96)%48:0);i<left;i+=48){
+    c.moveTo(i-16,-r*.53);c.lineTo(i,0);c.lineTo(i-16,r*.53);
+  }
+  c.lineWidth=4;c.strokeStyle='#ffedbb';c.stroke();
+  if(live){
+    // 速度线只贴着首领两侧，前缘以半圆标出实际接触位置。
+    if(detail){
+      const trail=Math.min(travelled,85);
+      for(const side of [-1,1]){
+        line(c,-trail,side*r*.85,0,side*r*.66,5,color+'b0');
+        line(c,-trail*.63,side*r*.59,0,side*r*.46,2,'#fff8d4');
+      }
+    }
+    c.beginPath();c.arc(0,0,r,-Math.PI/2,Math.PI/2);
+    c.strokeStyle='#4b1927';c.lineWidth=8;c.stroke();
+    c.strokeStyle='#fff2bf';c.lineWidth=4;c.stroke();
+  }
+}
+function landing(c,e,a,progress,detail,emblem,asset){
+  c.translate(a.aim.x-e.x,a.aim.y-e.y);
+  const r=a.radius;
+  emblem(0,0,r*1.27,.51,detail?progress:0);
+  stamp(c,asset,'crack',0,0,r*1.78,r*1.78,progress*.74);
+  c.beginPath();c.arc(0,0,r,0,TAU);c.fillStyle='#eb783542';c.fill();
+  c.strokeStyle='#451525';c.lineWidth=7;c.stroke();
+  c.strokeStyle='#ffcf83';c.lineWidth=3;c.stroke();
+  // 只在起跳之后收束，圆形外沿始终固定于锁定的落点。
+  if(a.struck){
+    c.beginPath();c.arc(0,0,r*(1-progress),0,TAU);
+    c.strokeStyle='#fff1bafa';c.lineWidth=2.5;c.stroke();
+  }
+  const d=r*(detail ? .8-.54*progress : .8);
+  for(let i=0;i<4;i++){
+    c.rotate(Math.PI/2);
+    line(c,d+14,-12,d,0,4,'#fff1ba');line(c,d+14,12,d,0,4,'#fff1ba');
+  }
+}
+
 export function telegraph(view,e,front,asset){
   const a=e.action;
-  if(!a?.skill||a.time>a.wind+a.duration)return;
+  if(!a?.skill||a.time>=a.wind+a.duration)return;
+  if((front&&!a.rays)||(!front&&a.rays&&a.struck))return;
   const c=view.ctx,z=view.zoom,color=a.spec.color,p=clamp(a.time/a.wind);
+  const detail=!view.motion.matches&&(view.fxDensity??1)>.6;
   const live=a.struck,progress=clamp((a.time-a.wind)/a.duration);
   c.save();c.translate(view.x(e.x),view.y(e.y));c.scale(z,z*Y);
+  c.lineCap='butt';c.lineJoin='round';
   const [mark,second]=crests[e.type];
   const emblem=(x,y,r,alpha,rotation=0)=>{
-    if(e.enraged)stamp(c,asset,second,x,y,r*1.54,r*1.54,alpha*.64,-rotation);
+    if(e.enraged)stamp(c,asset,second,x,y,r*1.36,r*1.36,alpha*.66,-rotation);
     stamp(c,asset,mark,x,y,r,r,alpha,rotation);
   };
-  if(!front&&!live){
-    if(a.skill==='spiral'){
-      const arms=e.enraged?4:3;
-      for(let i=0;i<arms;i++){
-        c.save();c.rotate(a.angle+i*TAU/arms);
-        for(let j=1;j<=4;j++){
-          const u=j/4;
-          shard(c,54+u*95,0,4+p*5,color);
-          line(c,48+u*95,-6,56+u*95,0,2,'#fff6cd');
-        }
-        c.restore();
-      }
-    }
-    if(a.skill==='fan'||a.skill==='nova'||a.skill==='spiral')emblem(0,0,94+p*42,.86,p);
-    if(a.skill==='flail'||a.skill==='laser'||a.skill==='twin'){
-      // 与射线计算共用扇区和起始方向。链锤只有锤头伤人。
-      const flail=a.skill==='flail',span=a.span;
-      c.save();c.rotate(a.angle);
-      c.strokeStyle='#ff8848';c.lineWidth=3;c.setLineDash([10,7]);
-      c.beginPath();c.arc(0,0,flail?215:155,-span,span);c.stroke();
-      if(flail){c.beginPath();c.arc(0,0,147,-span,span);c.stroke();}
-      c.restore();
-    }
-  }
-  if(a.rays&&front){
-    const emitter=a.emitter;
-    if(emitter){
-      const {x,y}=emitter;
-      if(live&&a.skill!=='flail')emblem(x,y/Y,88,.79,progress*3);
-      if(a.skill==='flail'){
-        const tip=a.rays[0];
-        const d=Math.max(0,tip.end-27);
-        const tx=d*Math.cos(tip.angle),ty=d*Math.sin(tip.angle);
-        if(live){
-          line(c,x,y/Y,tx,ty,8,'#262125');
-          c.setLineDash([7,5]);line(c,x,y/Y,tx,ty,4,'#c5ac8b');c.setLineDash([]);
-        }
-      }else{
-        const intensity=live?1:p;
-        const radius=12+intensity*15;
-        const g=c.createRadialGradient(x,y/Y,0,x,y/Y,radius*2);
-        g.addColorStop(0,'#fffbdc');g.addColorStop(.36,color);g.addColorStop(1,color+'00');
-        c.fillStyle=g;c.fillRect(x-radius*2,y/Y-radius*2,radius*4,radius*4);
-        // 眼部将能量导向足前棱镜，再折射到与判定一致的扫射平面。
-        line(c,x,y/Y,0,0,15*intensity,color+'70');
-        line(c,x,y/Y,0,0,3+3*intensity,'#fff8da');
-        shard(c,0,0,radius*1.44,color);shard(c,0,0,radius*.89,'#fffde9');
-      }
-    }
+  if(front){
+    if(a.emitter)receiver(c,a,live,p,progress,detail,emblem);
     for(const ray of a.rays){
-      const {angle,start,end,width}=ray;
-      if(end<=start)continue;
-      c.save();c.rotate(angle);
-      if(!live){
-        const from=a.skill==='flail'?start:0;
-        line(c,from,0,ray.length,0,7,'#361a2a');
-        c.setLineDash([9,6]);line(c,from,0,ray.length,0,3.5,'#fff2bc');
-        c.setLineDash([]);line(c,from,0,ray.length,0,5+p*9,color+'50');
-        emblem(end,0,42+p*19,.9);
-        if(a.sweep){
-          const dir=Math.sign(a.angle-angle);
-          for(let i=from+40;i<end;i+=78){
-            const v=(p*31)%31;
-            line(c,i-8,dir*v,i,dir*(v+10),3,color);
-            line(c,i+8,dir*v,i,dir*(v+10),3,color);
-          }
-        }
-      }else if(a.skill==='flail'){
-        c.translate(Math.max(0,end-27),0);c.rotate(progress*9);
-        for(let j=0;j<8;j++){c.rotate(Math.PI/4);shard(c,0,24,14,color);}
-        const metal=c.createRadialGradient(-10,-13,2,0,0,31);
-        metal.addColorStop(0,'#fff2c6');metal.addColorStop(.42,'#766051');metal.addColorStop(1,'#201e23');
-        c.beginPath();c.arc(0,0,27,0,TAU);c.fillStyle=metal;c.fill();
-      }else if(a.skill==='quake'){
-        line(c,start,0,end,0,32,color+'4a');
-        stamp(c,asset,'crack',(start+end)/2,0,end-start,49,.94);
-        emblem(end,0,54,.99);
-        for(let d=start;d<end;d+=16)shard(c,d,Math.sin(d)*10,14+(d-start)*.31,color);
-      }else{
-        c.lineCap='round';
-        for(const [weight,ink] of [[3.4,'#521227a0'],[2,color],[.72,'#fffde5']])
-          line(c,0,0,end,0,weight*width,ink);
-        // 两侧流纹按实长裁剪，不延伸到墙后，也不产生形似独立敌弹的亮点。
-        for(const side of [-1,1]){
-          c.beginPath();
-          for(let u=0;u<=32;u++){
-            const k=u/32;
-            c.lineTo(k*end,side*width*(.76+.39*Math.sin(k*24-progress*36)));
-          }
-          c.strokeStyle='#fff4bdce';c.lineWidth=1.9;c.stroke();
-        }
-        emblem(end,0,68,.96,progress*4);
-        shard(c,end,0,18,'#fff6db');
-      }
+      if(ray.end<=ray.start)continue;
+      c.save();c.rotate(ray.angle);
+      if(!live)rayGuide(c,a,ray,p,detail);
+      else if(a.skill==='flail')hammer(c,ray,color,progress,detail);
+      else if(a.skill==='quake')fault(c,ray,color,asset,detail);
+      else beam(c,ray,color,progress,detail);
       c.restore();
     }
-  }
-  if(!front&&a.mode==='charge'&&!live){
-    c.rotate(a.angle);const r=a.radius;
-    c.fillStyle=color+'46';c.fillRect(0,-r,a.range,r*2);
-    for(const d of [-r,r]){
-      line(c,0,d,a.range,d,6,'#451e29');line(c,0,d,a.range,d,3,'#ffcb83');
+  }else if(a.skill==='fan'||a.skill==='nova'||a.skill==='spiral'){
+    salvo(c,e,a,p,detail,emblem);
+  }else{
+    if(!live){
+      if(a.sweep)sweepGuide(c,a);
+      if(!a.gates){
+        emblem(0,0,52,.8);
+        timer(c,0,0,36,p,color,e.enraged);
+      }
     }
-    emblem(a.range,0,r*1.5,.83);
-    for(let i=20+(p*96)%48;i<a.range;i+=48){
-      line(c,i-18,-r*.63,i,0,5,'#ffedbb');line(c,i,0,i-18,r*.63,5,'#ffedbb');
-    }
-  }
-  if(!front&&a.leaping){
-    c.translate(a.aim.x-e.x,a.aim.y-e.y);
-    const r=a.radius;
-    emblem(0,0,r*1.48,.56,progress);
-    stamp(c,asset,'crack',0,0,r*1.94,r*1.94,progress*.9);
-    c.fillStyle='#eb783542';c.strokeStyle=color;c.lineWidth=3;
-    c.beginPath();for(let j=0;j<12;j++)c.lineTo(r*Math.cos(j*TAU/12),r*Math.sin(j*TAU/12));
-    c.closePath();c.fill();c.strokeStyle='#451525';c.lineWidth=7;c.stroke();
-    c.strokeStyle='#ffcf83';c.lineWidth=3;c.stroke();
-    for(let i=0;i<4;i++){
-      c.rotate(Math.PI/2);
-      const d=r*(1-progress);
-      line(c,d+21,-18,d,0,5,'#fff1ba');line(c,d+21,18,d,0,5,'#fff1ba');
-    }
-  }
-  if(!front&&a.gates&&!live){
-    for(const q of a.gates){
-      const x=q.x-e.x,y=q.y-e.y;
-      stamp(c,asset,'gate',x,y,122,122,.62+p*.32,p*2);
-      emblem(x,y-30*p,54+p*27,.91);
-      for(let k=-1;k<=1;k++)shard(c,x+14*k,y-23,16+p*19-Math.abs(k)*10,color);
-      line(c,x-31,y,x+31,y,3,'#fff4cb');
+    if(a.mode==='charge')charge(c,e,a,p,detail,emblem);
+    if(a.leaping)landing(c,e,a,progress,detail,emblem,asset);
+    if(a.gates&&!live){
+      for(const q of a.gates){
+        const x=q.x-e.x,y=q.y-e.y;
+        stamp(c,asset,'gate',x,y,114,114,.52+p*.27,detail?p*1.5:0);
+        emblem(x,y-(detail?23*p:16),51,.75);
+        timer(c,x,y,49,p,color,e.enraged);
+        for(let k=-1;k<=1;k++)shard(c,x+14*k,y-15,14+p*14-Math.abs(k)*7,color);
+      }
     }
   }
   c.restore();

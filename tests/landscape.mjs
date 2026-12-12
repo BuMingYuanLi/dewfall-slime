@@ -33,7 +33,7 @@ for(const [id,stage] of Object.entries(stages)){
     }
     prev=row;
   }
-  assert.ok((id==='moon'?edges===0:edges>0)&&decor>blocks*4&&blocks<({forest:4000,city:3700,moon:6000,desert:8500})[id]);
+  assert.ok((id==='moon'?edges===0:edges>0)&&decor>blocks*4&&blocks<({forest:4000,city:3700,moon:6000,desert:8500,reef:6500,frost:7400,forge:7400,grove:6500})[id]);
   console.log(id,{blocks,decor,edges});
 }
 for(const {art,pattern} of Object.values(enemies)){

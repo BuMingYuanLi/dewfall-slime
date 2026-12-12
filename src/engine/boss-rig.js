@@ -43,7 +43,7 @@ function poseSprite(enemy,image,reduced,action,anatomy,move,pose,fps,slices,reso
     const gather=ease(t/move.windup)*(1-lunge);
     const progress=unit((t-move.windup-move.strike)/move.recover);
     const strike=lunge*(1-ease(progress));
-    const rigid=['drone','moonEye','static','wreck'].includes(enemy.type);
+    const rigid=['drone','moonEye','static','wreck'].includes(enemy.model||enemy.type);
     const factor=(reduced?.55:1)*(rigid?.38:.87);
     const anchors=tail?[left,right,head,tail]:[left,right,head];
     const points=Array.from({length:slices+1},(_,j)=>Array.from({length:slices+1},(_,i)=>{

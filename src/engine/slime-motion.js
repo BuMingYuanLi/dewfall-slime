@@ -38,6 +38,8 @@ export function bounce(p,t,reduced){
 
 // 每只史莱姆在换装时才创建一次闭眼图层。用眼旁同材质的亮部覆盖眼睛，再画弧形眼线。
 const faces={
+  slimePearl:[.33,.64,.67,.64],slimeQuartz:[.33,.64,.67,.64],
+  slimeZest:[.33,.64,.67,.64],slimeInk:[.33,.64,.67,.64],
   slime:[.34,.58,.65,.58],slimeRuby:[.34,.57,.66,.57],
   slimeGale:[.38,.56,.63,.56],slimeMoon:[.32,.61,.66,.61],
   slimeBloom:[.34,.58,.66,.58],slimeMoss:[.34,.55,.66,.55],

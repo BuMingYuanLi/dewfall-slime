@@ -10,6 +10,45 @@ import {stepSkills,hit} from '../src/engine/combat.js';
 import {levelPool,upgradesFor} from '../src/engine/progression.js';
 
 const noop=()=>{};
+{
+  const g=run('shard',5),near=dummy(g,42,0),side=dummy(g,42,81),hidden=dummy(g,42,-85);
+  g.world.barriers=[{left:-60,top:-55,right:140,bottom:-40}];
+  advance(g,14);
+  assert(near.hp<5000);
+  assert(Math.abs(5000-side.hp-actives.shard.damage*1.44*.55)<1e-6);
+  assert.equal(hidden.hp,5000);
+  g.world.dispose();
+}
+{
+  const g=run('gong'),e=dummy(g);
+  advance(g,1);
+  assert.equal(e.hp,4980);
+  g.player.x=520;
+  advance(g,23);
+  assert.equal(e.hp,4967);assert.equal(g.sentries.length,0);
+  g.world.dispose();
+}
+{
+  const g=run('silk'),e=dummy(g);
+  advance(g,1);assert.equal(e.slowPower,.25);
+  const before=e.hp;
+  g.active.set('snare',{level:1,wait:0});
+  advance(g,1);
+  assert.equal(before-e.hp,22.5);
+  g.world.dispose();
+}
+{
+  const g=run('finch'),healthy=dummy(g,50),hurt=dummy(g,122);
+  hurt.hp=1100;
+  advance(g,1);
+  assert.equal(healthy.hp,5000);assert.equal(hurt.hp,1076);
+  g.active.set('scythe',{level:1,wait:0});
+  hurt.x=91;advance(g,1);
+  assert.equal(5000-healthy.hp,44);assert.equal(1076-hurt.hp,22);
+  hurt.hp=1;g.active.get('finch').wait=0;advance(g,1);
+  assert(hurt.dead);assert(Math.abs(5000-healthy.hp-44-16*1.2)<1e-6);
+  g.world.dispose();
+}
 function run(id,level=1,ultimate=false){
   const g=new Run(stages.forest,{}, {notice:noop,sound:noop,choice:noop,finish:noop});
   g.active=new Map([[id,{level,ultimate,wait:0}]]);

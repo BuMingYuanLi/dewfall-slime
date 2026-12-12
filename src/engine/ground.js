@@ -1,7 +1,7 @@
 import {biomes} from '../data/stages.js';
 import {url} from '../data/art.js';
 import {surfaces,details} from '../data/landscape.js';
-import {SIZE} from './terrain.js';
+import {SIZE,random} from './terrain.js';
 import {blendAt,noise} from './regions.js';
 
 const maps=new Map(),pending=new Map();
@@ -93,6 +93,44 @@ function streets(ctx,w,h,chunk){
   ctx.strokeStyle='#9d9c90';ctx.lineWidth=2;ctx.strokeRect(x,y,w-2*x,h-2*y);
 }
 
+// 地表细节只在区块生成时绘制，独立的随机序列不改变刷怪、房屋或碰撞。
+function accents(c,id,cx,cy,w,h){
+  if(!['reef','forge','grove','frost'].includes(id))return;
+  const roll=random(Math.imul(cx,107249)^Math.imul(cy,906689)^0x165c51);
+  c.save();c.lineCap='round';c.lineJoin='round';
+  if(id==='reef'){
+    c.strokeStyle='#90fff634';
+    for(let i=0;i<16;i++){
+      const x=52+roll()*(w-104),y=10+roll()*(h-20),r=14+roll()*32;
+      c.lineWidth=.8+roll()*1.6;
+      c.beginPath();c.ellipse(x,y,r,r*.19,0,.1,2.85);c.stroke();
+      c.beginPath();c.ellipse(x+r*.28,y+4,r*.61,r*.19,0,.2,2.02);c.stroke();
+    }
+  }else if(id==='grove'){
+    for(let i=0;i<42;i++){
+      const x=24+roll()*(w-48),y=20+roll()*(h-40);
+      c.fillStyle=roll()<.34?'#ffd4d047':'#b5ed6f35';
+      for(let j=0;j<3;j++){
+        c.beginPath();c.ellipse(x+roll()*19,y+roll()*8,1+roll()*3,1+roll(),roll()*3,0,Math.PI*2);c.fill();
+      }
+    }
+  }else{
+    const ice=id==='frost';
+    for(let i=0;i<(ice?4:2);i++){
+      const x=80+roll()*(w-160),y=55+roll()*(h-110);
+      c.save();c.translate(x,y);c.scale(1,.71);c.rotate(Math.PI*roll());
+      c.beginPath();c.moveTo(-70,0);c.lineTo(-35,-7);c.lineTo(-18,6);c.lineTo(12,2);
+      c.lineTo(25,-13);c.lineTo(43,-10);c.lineTo(67,-21);
+      c.moveTo(-18,6);c.lineTo(-13,24);c.lineTo(10,35);
+      c.lineWidth=ice?4:9;c.strokeStyle=ice?'#37568249':'#3216216b';c.stroke();
+      c.lineWidth=ice?1.5:3;c.strokeStyle=ice?'#dbfdff56':'#ec532664';c.stroke();
+      if(!ice){c.lineWidth=1;c.strokeStyle='#ffa747ab';c.stroke();}
+      c.restore();
+    }
+  }
+  c.restore();
+}
+
 function material(canvas,chunk,id){
   const {cx,cy}=chunk,ctx=canvas.getContext('2d'),{width:w,height:h}=canvas;
   const b=biomes[id],map=maps.get(id),spec=surfaces[id];
@@ -107,6 +145,7 @@ function material(canvas,chunk,id){
     ctx.globalAlpha=spec.opacity;ctx.fillStyle=spec.tint;ctx.fillRect(0,0,w,h);
     ctx.globalAlpha=1;
   }
+  accents(ctx,id,cx,cy,w,h);
   if(b.ground==='street'){
     streets(ctx,w,h,chunk);
     const wear=maps.get('ruins');

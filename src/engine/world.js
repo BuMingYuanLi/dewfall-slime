@@ -66,6 +66,7 @@ export class World {
     this.rx=rx;this.ry=ry;
     const signature=key(cx,cy)+':'+rx+','+ry;
     if (signature===this.streamKey && !this.dirty) return this.active;
+    const firstView=!this.streamKey;
     this.streamKey=signature;
     for (const [id,chunk] of this.chunks) {
       if (Math.abs(chunk.cx-cx)>rx+1 || Math.abs(chunk.cy-cy)>ry+1) {
@@ -77,7 +78,11 @@ export class World {
     this.active=[];
     for(let j=cy-ry;j<=cy+ry;j++) for(let i=cx-rx;i<=cx+rx;i++) {
       const id=key(i,j);
-      if(Math.abs(i-cx)<=1 && Math.abs(j-cy)<=1 && !this.chunks.has(id)) this.put(makeChunk(this.seed,i,j,this.stage));
+      // 宽屏出生点可能落在区块角上。首帧确保可见范围就绪，屏幕外仍交给工作线程。
+      const visible=firstView&&i*SIZE<x+width/2&&(i+1)*SIZE>x-width/2
+        &&j*SIZE<y+height/2&&(j+1)*SIZE>y-height/2;
+      if((visible||Math.abs(i-cx)<=1&&Math.abs(j-cy)<=1)&&!this.chunks.has(id))
+        this.put(makeChunk(this.seed,i,j,this.stage));
       if(this.chunks.has(id)) this.active.push(this.chunks.get(id));
       else if(!this.pending.has(id)) waiting.push([i,j]);
     }

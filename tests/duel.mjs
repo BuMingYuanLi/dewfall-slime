@@ -40,4 +40,4 @@ for(const stage of Object.values(stages)){
   stepDuel(g,1.3);assert(!g.duel.debris.length);
   g.kill(b);assert(!w.duelWalls);stepDuel(g,1);assert(!g.duel);w.dispose();
 }
-console.log(total+' five-frame sheets and all four duel arenas passed.');
+console.log(total+' five-frame sheets and all eight duel arenas passed.');

@@ -9,7 +9,8 @@ import { World } from './world.js';
 import { SIZE, cell, key } from './terrain.js';
 import { blendAt } from './regions.js';
 import { dist, hit, burst, stepSkills } from './combat.js';
-import { blockedBy, moveBody, standOutside } from './barriers.js';
+import {travel,leaveFrost,stepFrontier} from './frontiers.js';
+import { blockedBy, standOutside } from './barriers.js';
 import { startAttack,stepAttack } from './boss-combat.js';
 import { monsterTypes } from '../data/monsters.js';
 import { stepMonster, walkEnemy } from './monsters.js';
@@ -105,6 +106,11 @@ export class Run {
       burst(this,p.x,p.y,59,'#ffe895',.44,'fxSigil');
       return;
     }
+    // 护符与无敌先判定，只有实际承伤才会消耗晶壳。
+    if(p.shell){
+      p.shell=false;amount*=.5;
+      burst(this,p.x,p.y,53,'#ffb09c',.4,'fxPrism');
+    }
     p.hp=Math.max(0,p.hp-amount*(1-(this.passive.get('bark')||0)*.06)*(1+this.buffs.armor));
     p.invuln=.72+(this.passive.get('reserve')||0)*.085;p.hurt=.27;
     burst(this,p.x,p.y,35,'#fc9c88',.27,'fxEmber');
@@ -189,9 +195,12 @@ export class Run {
   pressDash(input){
     const p=this.player;
     if(p.dashWait>0) return;
+    leaveFrost(this);
     if(input.x||input.y){p.dx=input.x;p.dy=input.y;}
     p.dash=.21;p.dashWait=p.dashDuration=(1.9+this.buffs.dash-(this.passive.get('quickstep')||0)*.13)*(p.tailwind?.5:1);p.invuln=Math.max(p.invuln,.25);
     if(this.passive.has('rush'))p.rush=1.5;
+    if(this.setup.hero==='pearl')p.surge=1;
+    if(this.setup.hero==='zest')p.fizz=.9;
     burst(this,p.x,p.y,41,'#81dafe',.33);
     if(this.setup.hero==='blue'&&++this.traitCount%3===0){
       this.fx.push({kind:'tide',x:p.x,y:p.y,angle:Math.atan2(p.dy,p.dx),r:105,life:.60,max:.60});
@@ -212,7 +221,14 @@ export class Run {
     const drift=wind*86,angle=this.event.angle||0;
     const speed=(p.tailwind?1.25:1)*slow*(1-wind*.26)*(1+this.buffs.pace+(this.passive.get('haste')||0)*.08)*(p.dash?560:218);
     const px=p.x,py=p.y;
-    moveBody(p,((p.dash?p.dx:input.x)*speed+drift*Math.cos(angle))*dt,((p.dash?p.dy:input.y)*speed+drift*Math.sin(angle))*dt,this.world.barriers,13);
+    travel(this,dt,(p.dash?p.dx:input.x)*speed+drift*Math.cos(angle),(p.dash?p.dy:input.y)*speed+drift*Math.sin(angle));
+    if(this.setup.hero==='quartz'&&!p.shell){
+      p.crystalCharge=p.moving||p.x!==px||p.y!==py?0:(p.crystalCharge||0)+dt;
+      if(p.crystalCharge>=1.5){
+        p.crystalCharge=0;p.shell=true;
+        burst(this,p.x,p.y,36,'#ffb09c',.33,'fxSigil');
+      }
+    }
     stepBounce(this,dt,Math.hypot(p.x-px,p.y-py));
     const follow=1-Math.exp(-dt*9);
     this.camera.x+=(p.x-this.camera.x)*follow;
@@ -305,9 +321,9 @@ export class Run {
     }
     if(event.active){
       if(this.clock>=event.end){
-        event.active=false;
-        event.next=this.clock+randomBetween(config.repeat);
-        event.warned=false;
+        this.event={active:false,next:this.clock+randomBetween(config.repeat),warned:false,
+          intensity:Math.max(0,event.intensity-dt*.8),angle:event.angle,end:0};
+        return;
       }
     }else if(this.clock>=event.next){
       event.active=true;event.angle=Math.random()*Math.PI*2;
@@ -322,9 +338,10 @@ export class Run {
       }
     }else if(!event.warned&&this.clock>=event.next-2){
       event.warned=true;
-      this.hooks.sound(({rain:'thunder',patrol:'siren',sand:'rush',meteor:'relic'})[config.kind]);
+      this.hooks.sound(({rain:'thunder',patrol:'siren',sand:'rush',meteor:'relic',tide:'rush',glide:'relic',vent:'thunder',bloom:'relic'})[config.kind]);
       this.hooks.notice(config.name+'将至',config.warning);
     }
+    if(event.active)stepFrontier(this,dt);
     const fade=event.active?dt*.65:-dt*.80;
     event.intensity=Math.min(1,Math.max(0,event.intensity+fade));
   }
@@ -357,7 +374,8 @@ export class Run {
       if(!items?.length)this.world.pickups.delete(id);
       this.claimBossChest(chest);
     }
-    const radius=84*(1+this.buffs.magnet+(this.passive.get('reach')||0)*.28);
+    const radius=84*(1+this.buffs.magnet+(this.passive.get('reach')||0)*.28)+(p.surge>0?168:0);
+    if(p.surge>0)p.surge=Math.max(0,p.surge-dt);
     const moves=[];
     for(const [id,bucket] of this.world.nearbyPickups(p.x-radius,p.y-radius,p.x+radius,p.y+radius)){
       for(let i=bucket.length-1;i>=0;i--){

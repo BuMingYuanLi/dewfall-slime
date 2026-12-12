@@ -3,7 +3,7 @@ import {recordSurvival,readBoard,duration} from '../src/ui/records.js';
 import {parts} from '../src/data/boss-parts.js';
 import {motion} from '../src/engine/boss-motion.js';
 import {bossMoves} from '../src/data/boss-actions.js';
-import {enemies} from '../src/data/stages.js';
+import {enemies,stages} from '../src/data/stages.js';
 const db=new Map();
 Object.defineProperty(globalThis,'localStorage',{value:{getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)},configurable:true});
 const run={endless:true,stageId:'city',setup:{hero:'blue',weapon:'bolt'}};
@@ -12,6 +12,13 @@ assert.deepEqual(readBoard('city'),[]);
 for(let i=13;i>0;i--)recordSurvival({...run,clock:180+i*.02});
 assert.equal(readBoard('forest').length,0);
 assert.deepEqual(readBoard('city').map(r=>r.ms),Array.from({length:10},(_,i)=>180260-20*i));
+for(const id of Object.keys(stages)){
+  if(id==='city')continue;
+  recordSurvival({...run,startStageId:id,clock:93});
+  assert.equal(readBoard(id).length,1);
+  assert.equal(readBoard(id)[0].ms,93000);
+}
+assert.equal(readBoard('city').length,10);
 assert.equal(duration(180020),'03:00.020');
 db.set('bluebell.survival.v1.city','invalid');
 assert.deepEqual(readBoard('city'),[]);
@@ -32,4 +39,4 @@ for(const {pattern,art} of Object.values(enemies)){
     }
   }
 }
-console.log('四章榜单隔离、前十截取、存储回退与首领分段关节检查通过。');
+console.log('八章榜单隔离、前十截取、存储回退与首领分段关节检查通过。');

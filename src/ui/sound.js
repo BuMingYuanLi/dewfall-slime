@@ -112,7 +112,7 @@ export class Sound {
     }
   }
   sync(g){
-    const scene=g?.stageId||'camp',mode=g?.status||'home';
+    const scene=g?.stage?.music||g?.stageId||'camp',mode=g?.status||'home';
     const boss=g?.targets.find(e=>e.boss&&!e.dead);
     const track=mode==='finished'?scene:boss?.enraged?'rage':boss||g?.incoming?'boss':scene;
     const storm=Math.round((g?.event.intensity||0)*10)/10;

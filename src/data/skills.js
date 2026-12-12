@@ -31,6 +31,15 @@ export const actives = {
   obelisk:{name:'月光尖塔',school:'trap',text:'在目标处竖起尖塔，周期放出月光脉冲。',damage:17,cooldown:4.1,ultimate:'月海潮生',evolved:'延长持续时间，扩大照射范围。'},
   drake:{name:'绯樱幼龙',school:'summon',text:'幼龙环绕飞行，俯冲激起花瓣。',damage:28,cooldown:1.83,ultimate:'花雨龙群',evolved:'增加一只幼龙和俯冲半径。'},
   petal:{name:'落樱刃',school:'area',text:'以自身为中心掀起两层花刃，近处敌人承受双击。',damage:16,cooldown:1.65,ultimate:'千瓣',evolved:'扩大内圈的双击区域。'},
+  shard:{name:'晶簇弹',school:'shot',text:'首枚命中的晶弹向附近两个不同敌人迸出碎片。',damage:21,cooldown:.96,ultimate:'碎镜万华',evolved:'碎片增至四枚，射程更远，威力提升。'},
+  gong:{name:'返潮鼓',school:'area',text:'震击身边敌人，0.45 秒后在原地响起回声。',damage:20,cooldown:1.84,ultimate:'潮音不息',evolved:'回声半径扩大，伤害从首击的 65% 提升至 130%。'},
+  silk:{name:'霜蚕丝',school:'chain',text:'霜丝连缀敌人，减速 25%，持续 1.6 秒。',damage:16,cooldown:1.4,ultimate:'冰绡千结',evolved:'多跳两次，减速增强至 40%，持续 3 秒。'},
+  snare:{name:'雪莲机关',school:'trap',text:'在目标脚下种下雪莲，周期伤害周围敌人。对减速目标增伤 50%。',damage:15,cooldown:3.7,ultimate:'凝露成霜',evolved:'盛开时附加减速，对减速目标改为双倍伤害。'},
+  finch:{name:'金翅山雀',school:'summon',text:'优先啄击生命比例最低的敌人，对半血以下目标增伤 50%，击败后羽爆波及周围敌人。',damage:16,cooldown:1.08,ultimate:'拾金雀群',evolved:'多一只山雀，半血以下增伤提升至 100%。'},
+  scythe:{name:'暮光弯刀',school:'area',text:'横扫身边敌人，对生命高于 75% 的目标造成双倍伤害。',damage:22,cooldown:1.57,ultimate:'长夜初临',evolved:'扩大刀光，双倍伤害门槛降至 50%。'},
+  hail:{name:'碎晶回潮',school:'fusion',branches:['shot','area'],text:'首枚命中的晶弹分裂为四枚碎片，并在落点留下强力回声。',damage:43,cooldown:.98},
+  cocoon:{name:'千丝冰茧',school:'fusion',branches:['chain','trap'],text:'以霜丝缠住敌群，在首个目标处种下对减速目标伤害翻倍的雪莲。',damage:40,cooldown:2.55},
+  reaper:{name:'归夜金翎',school:'fusion',branches:['area','summon'],text:'刀光先横扫高血量敌人，雀群追击残血目标，击败时引发羽爆。',damage:42,cooldown:1.12},
   supernova:{name:'燃星贯日',school:'fusion',branches:['shot','area'],text:'贯穿星箭命中后引发陨火。',damage:41,cooldown:1.19},
   relay:{name:'天雷信塔',school:'fusion',branches:['trap','chain'],text:'月塔每次脉冲都会向周围传导连锁雷鸣。',damage:37,cooldown:3.65},
   faerie:{name:'花神龙舞',school:'fusion',branches:['summon','area'],text:'龙群俯冲的同时在身旁绽放花刃。',damage:63,cooldown:1.18},
@@ -72,6 +81,9 @@ export const passives = {
 };
 
 export const recipes = [
+  {from:['shard','gong'],to:'hail'},
+  {from:['silk','snare'],to:'cocoon'},
+  {from:['scythe','finch'],to:'reaper'},
   {from:['starbow','comet'],to:'supernova'},
   {from:['tuning','obelisk'],to:'relay'},
   {from:['drake','petal'],to:'faerie'},

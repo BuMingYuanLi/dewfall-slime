@@ -45,6 +45,12 @@ const paths=Object.keys(art).filter(id=>!id.startsWith('fx')&&id!=='lantern').ma
 for(const id of Object.keys(weaponModels))paths.push(weaponIcon(id));
 for(const src of paths){
   const bytes=readFileSync(new URL(src));
+  if(src.endsWith('.svg')){
+    const svg=bytes.toString('utf8');
+    assert.match(svg,/<svg\b[^>]*\bviewBox="0 0 [1-9]\d* [1-9]\d*"/,src);
+    assert(svg.includes('</svg>'),src);
+    continue;
+  }
   assert(bytes.readUInt32BE(16)>0&&bytes.readUInt32BE(20)>0,src);
 }
 console.log('Sprite resources, bounce and landing, enemy poses, weather and bird timing passed.');

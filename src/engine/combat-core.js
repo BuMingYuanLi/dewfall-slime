@@ -18,10 +18,13 @@ export function burst(game,x,y,r,color,seconds=.48,art='fxWater',angle=0){
 
 export function hit(game,target,amount,source=game.player,origin=true){
   if(target.dead)return;
-  let critical=false,resonance=false;
+  let critical=false,resonance=false,farInk=false;
   // 同一目标共享武器连击数。炸弹和角色特性不会触发暴击或叠层。
   if(origin&&origin!=='bomb'&&origin!=='trait'&&game.passive){
     const buffs=game.passive;
+    // 分裂弹和召唤物也以玩家的位置计算距离，不按发射点计算。
+    farInk=game.setup?.hero==='ink'&&dist(target,game.player)>=180;
+    if(farInk)amount*=1.25;
     const bonus=(target.markUntil>game.time?target.markPower:0)
       +(target.slow>0?(buffs.get('shatter')||0)*.16:0)
       +(target.hp<target.maxHp*.4?(buffs.get('hunt')||0)*.24:0);
@@ -50,7 +53,7 @@ export function hit(game,target,amount,source=game.player,origin=true){
   if(origin!=='bomb')game.hooks?.sound?.(critical||resonance?'crit':'hit',target);
   target.hitAngle=Math.atan2(target.y-source.y,target.x-source.x);
   if(game.fx.length<100)game.fx.push({kind:'number',x:target.x,y:target.y-15,text:Math.ceil(amount)+(critical?'!':''),
-    color:critical?'#ffab62':resonance?'#ecacff':target.boss?'#f1cc84':'#daf8e9',life:.55,max:.55});
+    color:farInk?'#c6b4ff':critical?'#ffab62':resonance?'#ecacff':target.boss?'#f1cc84':'#daf8e9',life:.55,max:.55});
   if(target.hp>0)return;
   target.dead=true;
   game.kill(target);

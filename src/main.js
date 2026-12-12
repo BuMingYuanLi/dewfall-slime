@@ -1,3 +1,4 @@
+import {frontierLabel} from './engine/frontiers.js';
 import {warmBoss} from './engine/boss-frames.js';
 import {landscapeSkins} from './data/scenery.js';
 import {resolvePortal,throneName} from './engine/expeditions.js';
@@ -109,6 +110,7 @@ function guide(){
   modal('guide','冒险图鉴','<h3>移动与战斗</h3><p>使用 WASD、方向键或触屏摇杆移动，按空格或闪避键加速避开攻击。法术自动施放。收集经验结晶，在三项随机强化中选择一项。</p>'+
     '<p>每张卡下方可单独重抽，每局共享两次基础机会，命运书签可增加次数。升级时更容易遇到已有武器的融合搭档。暂停后可查看当前配方进度。</p>'+
     '<p>连锁第一跳找不到邻近敌人时，伤害会部分回流到首个目标。同一轮齐射对同一敌人的后续弹体伤害降低，回镖返程重新计算。</p>'+
+    '<h3>地图事件</h3>'+Object.values(stages).map(s=>'<p><strong>'+s.name+' · '+s.event.name+'</strong>　'+s.event.description+'</p>').join('')+
     '<h3>旅舍与星门</h3><p>旅舍外观与奖励无关。从下方进入，走到中央揭晓随机事件。挑战模式只会遇到本地事件。无尽模式还可跨图或进入蚀星王宫，首领警报、战斗与领奖期间星门关闭。露滴身边出现三颗水珠时，下次闪避触发浪返。</p>'+
     '<h3>武器</h3><p>射击升级增加弹数和穿透，范围升级扩大半径并加快施放，连锁升级增加起始路数和每路跳跃，召唤升级增加绕身伙伴，放置升级延长存在时间、扩大射程并加快布设。</p>'+
     '<div class="book-tabs">'+Object.entries(schools).map(([id,s])=>'<button data-school="'+id+'" aria-pressed="'+(id==='shot')+'">'+s[0]+'</button>').join('')+'</div>'+
@@ -244,7 +246,7 @@ function hud(){
   if(inc){
     const info=inc.age>=1.75,stamp=inc.id+info+!!game.palace;
     if(alert.dataset.stamp!==stamp){
-      alert.dataset.stamp=stamp;warmBoss(inc.id);
+      alert.dataset.stamp=stamp;warmBoss(enemies[inc.id].art);
       const def=enemies[inc.id],m=intel(inc.id);
       alert.style.setProperty('--accent',m.color);
       alert.innerHTML=info?'<img src="'+artUrl(def.art)+'" alt=""><div><b>'+(game.palace?throneName:def.name)+'</b><small>'+m.first+'　◆　半血 · '+m.second+'</small></div>':'<b>⚠　首领即将入场　⚠</b>';
@@ -253,7 +255,7 @@ function hud(){
   get('time').textContent=timeText(game.clock);
   const condition=get('condition');
   condition.hidden=!game.event.active;
-  if(!condition.hidden)condition.textContent=game.stage.event.name+(game.stage.event.kind==='sand'?' '+'→↘↓↙←↖↑↗'[Math.round((game.event.angle||0)*4/Math.PI)%8]:'')+' · '+Math.ceil(game.event.end-game.clock)+' 秒';
+  if(!condition.hidden)condition.textContent=game.stage.event.name+frontierLabel(game)+' · '+Math.ceil(game.event.end-game.clock)+' 秒';
   get('boss-count').textContent='首领 '+game.bossCleared+(game.endless?'':' / '+game.bosses.length);
   get('kill-count').textContent='击败 '+game.kills;
   get('touch-dash').classList.toggle('cooldown',p.dashWait>0);
@@ -334,7 +336,7 @@ async function start(stageId,setup=setupDraft){
   renderer=new Renderer(get('arena'));renderer.resize();
   closeModal();hud();requestFrame();
   sound.play('newMap');
-  notice(stage.name,'移动并闪避，武器会自动攻击。');
+  notice(stage.name,stage.music?stage.subtitle:'移动并闪避，武器会自动攻击。');
 }
 function leave(){
   resetField();sound.sync(null);closeModal();field.hidden=true;home.hidden=false;
@@ -446,7 +448,9 @@ document.addEventListener('click',event=>{
   if(data.stage)selectLoadout(data.stage);
   if(data.hero&&dialogType==='setup'){
     setupDraft={hero:data.hero,weapon:heroes[data.hero].weapon};
+    const scroll=overlay.scrollTop;
     selectLoadout(setupStage);
+    overlay.scrollTop=scroll;
     dialogBody.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
   }
   if(data.option!==undefined)applyChoice(options[Number(data.option)]);

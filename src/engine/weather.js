@@ -3,7 +3,7 @@ const drops=Array.from({length:162},(_,i)=>({
 }));
 
 export function paintWeather(ctx,width,height,time,kind,intensity,reducedMotion,angle=0){
-  if(intensity<=0||kind==='patrol'||kind==='meteor')return;
+  if(intensity<=0||(kind!=='rain'&&kind!=='sand'))return;
   const rain=kind==='rain';
   const near=Math.min(width,height);
   const shade=ctx.createRadialGradient(width/2,height/2,near*(rain?.20:.14),

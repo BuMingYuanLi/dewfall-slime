@@ -61,12 +61,14 @@
  .touch-layout .modal-actions button{min-height:38px;font-size:13px;padding:0 11px}
  .touch-layout .stage-select{gap:7px}
  .touch-layout .stage-card span,.touch-layout .stage-card small{font-size:11px}
- /* 左侧九宫格与右侧详情并排，选中角色时不移动确认按钮。 */
+ /* 左侧角色列表与右侧详情并排，选中角色时不移动确认按钮。 */
  .touch-layout #overlay[data-type=setup] .modal{display:grid;grid-template-columns:46% minmax(0,1fr);gap:5px 10px}
  .touch-layout [data-type=setup] .modal-head{grid-column:1/-1;grid-row:1;margin:0}
  .touch-layout [data-type=setup] .modal-head+p{grid-column:2;grid-row:1;align-self:center;margin:0 42px 0 0;pointer-events:none}
- .touch-layout .hero-roster{grid-column:1;grid-row:2/5;grid-template-columns:repeat(3,1fr);gap:4px}
+ .touch-layout .hero-roster{grid-column:1;grid-row:2/5;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
  .touch-layout .hero-card{align-content:center;font-size:12px;line-height:1.2}
+ .touch-layout .hero-card small{font-size:10px}
+ @media(max-width:620px){.touch-layout .hero-roster{grid-template-columns:repeat(4,minmax(0,1fr))}}
  .touch-layout .hero-card img{height:clamp(23px,9dvh,50px);width:100%}
  .touch-layout #overlay .starter-passive,.touch-layout #overlay .starter-weapon{font-size:12px;gap:6px;padding:5px;margin:0}
  .touch-layout .starter-passive img,.touch-layout .starter-weapon img{width:30px;height:30px}

@@ -1,4 +1,4 @@
-import {impact,stamp} from './spell-paint.js';
+import {impact,stamp,casting} from './spell-paint.js';
 import {spells} from '../data/spell-art.js';
 import {scatter} from './particles.js';
 import { bossMoves } from '../data/boss-actions.js';
@@ -123,29 +123,52 @@ function link(view,fx,asset,x,y,phase){
   if(len<1)return;
   const layers=spells[fx.weaponId],tone=layers?.[0][1]||fx.color;
   const vine=fx.art==='vine',star=fx.art==='star',bell=fx.art==='chime';
-  const q=unit((phase-Math.min(5,fx.hop||0)*.043)*4.6);
+  const silk=fx.art==='silk',shard=fx.weaponId==='shard'||fx.weaponId==='hail';
+  const calm=view.motion.matches,detail=!calm&&view.fxDensity>.65;
+  const anim=calm?.46:phase,q=calm?1:unit((phase-Math.min(5,fx.hop||0)*.043)*4.6);
   if(!q)return;
   c.save();c.translate(x,y-12*z);c.rotate(Math.atan2(dy,dx));
-  const count=Math.max(3,Math.min(18,Math.ceil(len/(17*z))));
+  const count=Math.max(3,Math.min(detail?18:8,Math.ceil(len/(17*z))));
+  // 纹样、装饰与连线取自同一条波形，转弯时不会漂出主线。
+  function offset(u){
+    const w=Math.sin(u*Math.PI);
+    if(silk)return Math.sin(u*17-anim*8)*8*w;
+    if(shard)return 0;
+    if(fx.weaponId==='tuning')return Math.sin(u*26-anim*12)*10*w;
+    if(fx.weaponId==='prism'||fx.weaponId==='winter')return Math.abs(u-.5)*16*w;
+    if(vine)return (14+3*Math.sin(u*17))*w;
+    if(star)return -19*w;
+    if(bell)return Math.sin(u*15-anim*9)*7*w;
+    if(fx.art==='fxSlash')return 11*w;
+    return Math.sin(u*count*2.43+fx.x+Math.floor(anim*4))*w*Math.min(12,len*.1);
+  }
   c.lineJoin='round';c.lineCap='round';c.beginPath();c.moveTo(0,0);
   for(let i=1;i<=count;i++){
-    const u=i/count*q,w=Math.sin(u*Math.PI),a=i*2.43+fx.x;
-    const offset=fx.weaponId==='tuning'?Math.sin(u*26-phase*12)*10*w:fx.weaponId==='prism'||fx.weaponId==='winter'?Math.abs(u-.5)*16*w:vine?(14+3*Math.sin(u*17))*w:star?-19*w:bell?Math.sin(u*15-phase*9)*7*w:
-      fx.art==='fxSlash'?11*w:Math.sin(a+Math.floor(phase*4))*w*Math.min(12,len*.1);
-    c.lineTo(u*len,offset*z);
+    const u=i/count*q;
+    c.lineTo(u*len,offset(u)*z);
   }
   for(const [width,opacity,color] of [[7,.15,tone],[2.7,.91,vine?'#8ad47a':tone],[1,.97,layers?.[1]?.[1]||'#ffffea']]){
     c.globalAlpha=(1-phase)*opacity*view.fxDensity;c.strokeStyle=color;c.lineWidth=width*z;c.stroke();
   }
-  if(layers&&view.fxDensity>.54){
-    const mark=layers.at(-1)[0];
-    stamp(c,asset,mark,len*q*.69,0,22*z,22*z,1-phase);
+  if(detail&&silk){
+    // 两股丝线绕同一条命中路径交编，低画质仅保留主线。
+    c.beginPath();c.moveTo(0,0);
+    for(let j=1;j<=count;j++){
+      const u=j/count*q;
+      c.lineTo(u*len,-offset(u)*z);
+    }
+    c.lineWidth=1.6*z;c.strokeStyle=layers?.[1]?.[1]||'#a9fff2';c.stroke();
   }
-  if((vine||star||bell)&&view.fxDensity>.56){
+  if(detail&&layers){
+    const mark=layers.at(-1)[0];
+    const pos=Math.min(q,.1+.9*unit(phase*1.86));
+    stamp(c,asset,mark,len*pos,offset(pos)*z,22*z,22*z,1-phase,shard?phase*4:0);
+  }
+  if((vine||star||bell)&&detail){
     for(let i=1;i<=4;i++){
       const u=i/5;
       if(u>q)continue;
-      const px=u*len,py=(vine?14:star?-19:0)*Math.sin(Math.PI*u)*z;
+      const px=u*len,py=offset(u)*z;
       c.save();c.translate(px,py);c.rotate(i%2?.95:-.95);
       c.fillStyle=fx.color;c.beginPath();
       if(vine){
@@ -191,6 +214,7 @@ function floorEffect(fx){
   return fx.kind==='tide'||fx.kind==='signature'&&fx.r>50||fx.kind==='ring'&&!['fxSlash','fxEmber'].includes(fx.art);
 }
 export function paintFloor(view,game,asset){
+  casting(view,game,asset);
   for(const fx of game.fx){
     if(!floorEffect(fx)||!view.visible(fx.x,fx.y,fx.r*1.5+25))continue;
     const x=view.x(fx.x),y=view.y(fx.y),phase=unit(1-fx.life/fx.max);

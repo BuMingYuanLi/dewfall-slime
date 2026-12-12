@@ -3,7 +3,7 @@ const forest=['lodgeForest','lodgeForestCap','lodgeForestOak'];
 const desert=['lodgeDesert','lodgeDesertTent','lodgeDesertGate'];
 const city=['lodgeCity','lodgeCityBank','lodgeCityDepot'];
 const moon=['lodgeMoon','lodgeMoonBase','lodgeMoonSpire'];
-export const houseStyles={forest,marsh:forest,ember:forest,desert,oasis:desert,city,ruins:city,moon};
+export const houseStyles={reef:desert,frost:moon,forge:city,grove:forest,forest,marsh:forest,ember:forest,desert,oasis:desert,city,ruins:city,moon};
 export const treeStyles=['pine','oak','willow','maple','jacaranda'];
 export const landscapeSkins=id=>houseStyles[id].concat(houseStyles[id]===forest?treeStyles:[]);
 

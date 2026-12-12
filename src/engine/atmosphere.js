@@ -1,5 +1,7 @@
 // 光晕只生成一次。粒子相位和视差固定在世界坐标上，避免摇镜时贴着屏幕移动。
 const palette={
+  reef:['#68fff4','#ff9f94','#002745e0'],frost:['#b5fcff','#eceaff','#101c4dd9'],
+  forge:['#ff6228','#ffe098','#330a16db'],grove:['#a5ffaf','#ffa3ce','#150f33d4'],
   forest:['#aaffde','#ffdc70','#011b2ee0'],desert:['#ffdc7b','#ffe6a8','#361428cc'],
   city:['#81adce','#ffa86a','#050e25cf'],moon:['#b498ff','#e9cfff','#100c39df']
 };

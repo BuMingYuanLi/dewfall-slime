@@ -10,8 +10,8 @@ import {density,impact} from '../src/engine/spell-paint.js';
 
 assert.deepEqual(Object.keys(spells).sort(),Object.keys(actives).sort());
 assert.deepEqual(Object.keys(crests).sort(),Object.keys(enemies).filter(k=>enemies[k].pattern).sort());
-assert.equal(new Set(Object.values(spells).filter(v=>v.length===1).map(v=>v[0][2])).size,26);
-assert.equal(new Set(Object.values(crests).map(v=>v.join('/'))).size,20);
+assert.equal(new Set(Object.values(spells).filter(v=>v.length===1).map(v=>v[0][2])).size,Object.keys(actives).length-recipes.length);
+assert.equal(new Set(Object.values(crests).map(v=>v.join('/'))).size,40);
 for(const id of textures){
   const key='fxInk_'+id;
   assert(effectsArt.includes(key)&&existsSync(new URL(artUrl(key))),id);
@@ -40,4 +40,4 @@ for(const [id,layers] of Object.entries(spells)){
   }
 }
 assert(density({fx:Array(180),shots:[],dives:[]})<.5);
-console.log('39 件武器实战命中及双层绘制、20 套首领纹样与素材预载检查通过。');
+console.log('48 件武器实战命中及双层绘制、40 套首领纹样与素材预载检查通过。');

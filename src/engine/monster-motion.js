@@ -5,7 +5,7 @@ const unit=n=>Math.min(1,Math.max(0,n));
 
 export function monsterMotion(enemy,defeat,reduced){
   const profile=monsterTypes[enemy.type],action=enemy.monsterAction,move=profile.move;
-  const type=enemy.type,metal=['drone','moonEye','static','wreck'].includes(type);
+  const type=enemy.model||enemy.type,metal=['drone','moonEye','static','wreck'].includes(type);
   const heavy=['golem','moonRock','sandstone'].includes(type);
   const clock=enemy.age*(heavy?2.65:type==='moonJelly'?3.7:4.6)+enemy.poseSeed;
   const pulse=Math.sin(clock);
