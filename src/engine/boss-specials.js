@@ -1,3 +1,4 @@
+import {enemyPower} from './sword-arts.js';
 import {wildSpecials} from './wild-specials.js';
 import {frontierSpecials} from './frontier-specials.js';
 import {intel} from './encounters.js';
@@ -23,7 +24,7 @@ export function startSignature(g,e){
   const step=e.specialCount||0;
   const m=e.maneuver={skill:e.type,mode,label,hint,time:0,wind:Infinity,duration:0,recovery:.79,
     zones:[],motions:[],timers:[],last:0,color:intel(e.type).color,spent:false};
-  e.specialCount=step+1;
+  e.phasePending=false;e.specialCount=step+1;
   e.moving=false;e.flip=player.x<boss.x;
   function zone(a,b,r,hole,time,kind){
     const z={kind,a,b,r,hole,time,shown:Math.max(m.time,time-.89),spent:false};
@@ -67,9 +68,10 @@ export function stepSignature(g,e,dt){
   }
   e.lift=0;
   const strike=z=>{
-    if(m.spent||!reaches(g.player,z))return;
+    // 闪避只躲开当次命中。后续落点仍需避让，实际受击或护盾格挡后整套停止伤害。
+    if(m.spent||g.player.invuln>0||!reaches(g.player,z))return;
     // 一个完整专属连招最多吃一次伤害，预警密集处不叠伤。
-    g.hurt(e.damage*1.16);m.spent=true;
+    g.hurt(enemyPower(g,e)*1.16,['slam','charge','sweep'].includes(m.mode)?'physical':'magic');m.spent=true;
   };
   for(const move of m.motions){
     const {kind,start,end,src,dst,z}=move;
@@ -88,7 +90,7 @@ export function stepSignature(g,e,dt){
   }
   if(sound)g.hooks?.sound?.('boom',e,1.14);
   if(m.time>m.last+m.recovery&&!m.timers.some(t=>!t.done)){
-    e.maneuver=null;e.lift=0;e.attackWait=e.enraged?1:1.36;
-    e.nextSignature=e.tactic+(e.enraged?2:3);
+    e.maneuver=null;e.lift=0;e.attackWait=e.phasePending?.39:e.enraged?.53:.89;
+    e.nextSignature=e.phasePending?0:e.tactic+(e.enraged?1:2);
   }
 }

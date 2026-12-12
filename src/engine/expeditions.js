@@ -1,3 +1,4 @@
+import {enemyPower} from './sword-arts.js';
 import {resetFields} from './fields.js';
 import {stages} from '../data/stages.js';
 import {World} from './world.js';
@@ -58,7 +59,7 @@ function arrive(g,x,y){
   resetFields(g);
   for(const key of ['targets','shots','traps','sentries','dives','fx','zones','specials'])g[key]=[];
   for(const s of g.active.values())delete s.prey;
-  g.spawnWait=2;g.skipRoom=null;g.incoming=null;
+  g.bondBloom=null;g.spawnWait=2;g.skipRoom=null;g.incoming=null;
   Object.assign(g.player,{x,y,dash:0,invuln:2});
   Object.assign(g.camera,{x,y});
   g.bio=g.stage.regions[0];
@@ -115,7 +116,7 @@ export function palaceStep(g,dt){
   for(let i=-n;i<=n;i++){
     const x=p.x+i*128*Math.cos(a),y=p.y+i*128*Math.sin(a);
     if(Math.max(Math.abs(x),Math.abs(y))<palaceRadius)
-      zone(g,x,y,80,1.35+i*.13,'#ffc476','meteor',boss.damage*.88,boss);
+      zone(g,x,y,80,1.35+i*.13,'#ffc476','meteor',enemyPower(g,boss)*.88,boss);
   }
 }
 

@@ -14,7 +14,7 @@ for(const stage of Object.values(stages)){
       g.clock=due;g.stepDirector(.01,400);assert(g.incoming);
       g.clock+=4.6;g.stepDirector(4.6,400);
       const boss=g.targets.pop();
-      assert.equal(boss.maxHp,4*Math.round(enemies[boss.type].hp*(1.6+.23*i)*(1.45+.05*(i-1))));
+      assert.equal(boss.maxHp,4*Math.round(enemies[boss.type].hp*(1.6+.23*i)*(1.45+.05*(i-1))*(1+.055*(i-1))));
       if(i===5)assert.equal(boss.type,stage.finalBoss);
       if(endless)assert.equal(g.nextBoss,g.clock+76);
       if(i===2)g.clock+=100;

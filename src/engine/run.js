@@ -1,5 +1,7 @@
+import {enemyPower} from './sword-arts.js';
+import {leaders} from './build-advice.js';
 import {startSignature,stepSignature} from './boss-specials.js';
-import {grantRelic,triggerRelics,bossRelics} from './boss-relics.js';
+import {grantRelic,triggerRelics,bossRelics,swordRelics} from './boss-relics.js';
 import {beginDuel,endDuel,stepDuel} from './duel.js';
 import {visit,palaceStep,returnFromPalace} from './expeditions.js';
 import {stepBounce} from './slime-motion.js';
@@ -14,7 +16,7 @@ import { dist, hit, burst, stepSkills } from './combat.js';
 import {resetFields,stepFields} from './fields.js';
 import {travel,leaveFrost,stepFrontier} from './frontiers.js';
 import { blockedBy, standOutside } from './barriers.js';
-import { startAttack,stepAttack } from './boss-combat.js';
+import { startAttack,stepAttack,closeDistance } from './boss-combat.js';
 import { monsterTypes } from '../data/monsters.js';
 import { stepMonster, walkEnemy } from './monsters.js';
 import { heroes, DEFAULT_HERO } from '../data/heroes.js';
@@ -24,7 +26,7 @@ import { DamageLog } from './damage.js';
 const randomBetween=([from,to])=>from+Math.random()*(to-from);
 
 // bossIndex 在首领生成前递增。后段玩家有更多升级，额外提高后段耐久。
-const bossHealth=(index,round)=>(1.6+index*.23)*(1.45+.05*Math.max(0,index-1))*(1+round*.6);
+const bossHealth=(index,round)=>(1.6+index*.23)*(1.45+.05*Math.max(0,index-1))*(1+round*.6)*(1+Math.max(0,index-1)*.055);
 const endlessDelay=round=>Math.max(48,76-round*3);
 const recoverySeconds=24;
 
@@ -42,14 +44,14 @@ export class Run {
     this.bossIndex=0;this.bossCleared=0;this.relics=new Set();this.prize=null;
     const heroId=Object.hasOwn(heroes,setup?.hero)?setup.hero:DEFAULT_HERO;
     const hero=heroes[heroId];
-    const start=actives[setup?.weapon]?.school&&actives[setup.weapon].school!=='fusion'?setup.weapon:hero.weapon;
+    const start=heroId==='yuzu'?'citrus':actives[setup?.weapon]?.school&&actives[setup.weapon].school!=='fusion'?setup.weapon:hero.weapon;
     this.setup={hero:heroId,weapon:start,endless:this.endless};
     this.active=new Map([[start,{level:1,wait:.1}]]);
     this.damageLog=new DamageLog(start);
     this.passive=new Map();
     this.rerolls=2+this.buffs.fate;
     this.traitCount=0;
-    this.player={x:0,y:0,art:hero.art,maxHp:(heroId==='ruby'?100:125)+this.buffs.vitality,invuln:0,dash:0,dashWait:0,dx:0,dy:1,flip:false,attack:0,hurt:0};
+    this.player={x:0,y:0,doll:heroId==='yuzu',art:hero.art,maxHp:(heroId==='ruby'?100:125)+this.buffs.vitality,invuln:0,dash:0,dashWait:0,dx:0,dy:1,flip:false,attack:0,hurt:0};
     this.player.hp=this.player.maxHp;
     this.targets=[];this.shots=[];this.traps=[];this.sentries=[];this.dives=[];this.fx=[];this.specials=[];this.modal=[];
     this.time=0;this.clock=0;this.spawnWait=.55;this.level=1;this.xp=0;this.kills=0;this.seeds=0;
@@ -86,7 +88,7 @@ export class Run {
       if(this.setup.hero==='blossom')this.player.hp=Math.min(this.player.maxHp,this.player.hp+20);
       this.prize={bossId:target.type,x:target.x,y:target.y,kind:'chest',expires:this.clock+12,final:target.type===this.stage.finalBoss};
       this.world.addPickup(this.prize);
-      this.hooks.notice('击败 '+target.name+' · '+(bossRelics[target.type]?.name||'首领宝箱'),this.endless?'遗物与随机强化，12 秒后自动领取。':'靠近金箱，领取专属遗物和随机强化。');
+      this.hooks.notice('击败 '+target.name+' · '+((this.setup.hero==='yuzu'?swordRelics:bossRelics)[target.type]?.name||'首领宝箱'),this.endless?'遗物与随机强化，12 秒后自动领取。':'靠近金箱，领取专属遗物和随机强化。');
       return;
     }
     if(this.magnetTime>0) this.xp+=target.xp;
@@ -103,7 +105,7 @@ export class Run {
     }
   }
 
-  hurt(amount){
+  hurt(amount,kind='physical'){
     const p=this.player;
     if(p.invuln>0 || this.status!=='running') return;
     if(this.passive.has('ward')&&!(p.wardWait>0)){
@@ -117,7 +119,8 @@ export class Run {
       p.shell=false;amount*=.5;
       burst(this,p.x,p.y,53,'#ffb09c',.4,'fxPrism');
     }
-    p.hp=Math.max(0,p.hp-amount*(1-(this.passive.get('bark')||0)*.06)*(1+this.buffs.armor));
+    p.lastDamageClass=kind;
+    p.hp=Math.max(0,p.hp-amount*(1-(this.passive.get('bark')||0)*.06-(this.passive.get('swordGuard')||0)*.05)*(1+this.buffs.armor));
     p.invuln=.72+(this.passive.get('reserve')||0)*.085;p.hurt=.27;
     burst(this,p.x,p.y,35,'#fc9c88',.27,'fxEmber');
     if(this.setup.hero==='lilac'){
@@ -157,7 +160,7 @@ export class Run {
     }
     this.status='choice';
     this.rewardMode=chest;
-    this.cards=chest?shuffled(pool):rollLevelOptions(pool,Math.random,this.active);
+    this.cards=chest?shuffled(pool):rollLevelOptions(pool,Math.random,this.active,leaders(this));
     this.canReroll=!chest&&pool.length>this.cards.length&&this.rerolls>0;
     this.hooks.choice(chest,this.cards);
   }
@@ -169,7 +172,7 @@ export class Run {
     if(!unseen.length)return;
     this.rerolls--;
     // 只替换指定卡槽，其余选择和顺序保持不变。
-    const [next]=rollLevelOptions(unseen,Math.random,this.active);
+    const [next]=rollLevelOptions(unseen,Math.random,this.active,leaders(this));
     this.cards=this.cards.map((card,i)=>i===index?next:card);
     this.canReroll=this.rerolls>0&&pool.length>this.cards.length;
     this.hooks.choice(false,this.cards,index);
@@ -208,7 +211,7 @@ export class Run {
     const len=Math.hypot(axis.x,axis.y)||1;
     p.dx=axis.x/len;p.dy=axis.y/len;
     p.dash=.21;p.dashWait=p.dashDuration=(1.9+this.buffs.dash-(this.passive.get('quickstep')||0)*.13)*(p.tailwind?.5:1);p.invuln=Math.max(p.invuln,.25);
-    if(this.passive.has('rush'))p.rush=1.5;
+    if(this.passive.has('rush')||this.passive.has('swordFlow'))p.rush=1.5;
     if(this.setup.hero==='pearl')p.surge=1;
     if(this.setup.hero==='zest')p.fizz=.9;
     burst(this,p.x,p.y,41,'#81dafe',.33);
@@ -262,7 +265,7 @@ export class Run {
       const a=(Math.random()<.5?0:Math.PI)+(Math.random()-.5)*.65;
       const boss=this.spawn(id,p.x+Math.cos(a)*320,p.y+Math.sin(a)*320,true);
       boss.arrival=1.05;
-      boss.attackWait=1.05;
+      boss.attackWait=.26;
       burst(this,boss.x,boss.y,boss.drawSize*.78,'#ffca81',1.2,'fxDust',a);
       burst(this,boss.x,boss.y,boss.drawSize*.73,'#ffca81',.85,'fxImpact');
       this.hooks.sound('boss');
@@ -305,7 +308,9 @@ export class Run {
       }
       if(!e.enraged&&e.hp<=e.maxHp*.5){
         // 保留正在进行的落地或冲刺，避免转阶段时瞬移、取消已读出的预警。
-        this.hooks.sound('rage');e.enraged=true;e.awakenedAt=e.age;e.tactic=0;e.nextSignature=1;e.attackWait=Math.min(e.attackWait,.58);
+        this.hooks.sound('rage');e.enraged=true;e.awakenedAt=e.age;e.tactic=0;e.nextSignature=0;
+        e.phasePending=!!this.world.duelWalls&&!e.guardian;
+        if(!e.action&&!e.maneuver)e.attackWait=Math.min(e.attackWait,.42);
         const spec=intel(e.type);
         this.hooks.notice(e.name+' · 二阶段',spec.second);
         burst(this,e.x,e.y,e.size,spec.color,.55,'fxImpact');
@@ -315,18 +320,20 @@ export class Run {
         stepAttack(this,e,dt);
       }else{
         if(Math.abs(dx)>5&&e.flip!==(dx<0)){e.turn=.22;e.flip=dx<0;}
-        if(this.world.duelWalls&&gap<268&&e.attackWait>.25){
+        const arena=!!this.world.duelWalls&&!e.guardian;
+        if(arena&&gap<268&&e.attackWait>.25){
           // 近身时绕侧面寻找下次进攻位置，离得过近的远程首领会退一步。
           const side=e.tactic%2?1:-1,back=gap<130&&['fan','nova'].includes(e.pattern)?-.58:.3;
           walkEnemy(e,{x:e.x+dx*back-side*dy,y:e.y+dy*back+side*dx},barriers,radius,speed,dt);
-        }else if(gap>16)walkEnemy(e,p,barriers,radius,speed,dt);
+        }else if(gap>16)walkEnemy(e,p,barriers,radius,speed*(arena&&gap>326?1.72:1),dt);
         else e.moving=false;
-        if((e.attackWait-=dt)<=0 && gap<450 && !blockedBy(e,p,barriers)){
-          if(e.tactic>=(e.nextSignature??0)&&startSignature(this,e))continue;
-          startAttack(this,e);
+        if((e.attackWait-=dt)<=0&&(gap<450||arena)&&!blockedBy(e,p,barriers)){
+          if((e.phasePending||e.tactic>=(e.nextSignature??0))&&startSignature(this,e))continue;
+          if(arena&&gap>=450)closeDistance(this,e);
+          else startAttack(this,e);
         }
       }
-      if(!e.lift&&dist(e,p)<e.size*.23+12&&!blockedBy(e,p,barriers)) this.hurt(e.damage);
+      if(!e.lift&&dist(e,p)<e.size*.23+12&&!blockedBy(e,p,barriers)) this.hurt(enemyPower(this,e));
     }
   }
 
@@ -445,7 +452,7 @@ export class Run {
       entry.used=true;
       if(entry.kind==='bomb'){
         const fraction=this.setup.hero==='amber'?.38:.28;
-        for(const e of this.targets) hit(this,e,e.boss?e.maxHp*fraction:e.hp,p,'bomb');
+        for(const e of this.targets) hit(this,e,e.boss?e.maxHp*fraction:e.hp*1.2,p,'bomb');
       }else{
         this.magnetTime=this.setup.hero==='amber'?4:2;
         let value=0;

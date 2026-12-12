@@ -1,3 +1,4 @@
+import {enemyPower} from './sword-arts.js';
 import { monsterTypes } from '../data/monsters.js';
 import { burst,dist } from './combat-core.js';
 import { blockedBy,moveBody,pursuit } from './barriers.js';
@@ -22,7 +23,7 @@ function strike(game,enemy,action,move,barriers){
     if(game.minionShots>=15)return;
     game.minionShots++;game.hooks?.sound?.('enemyShot',enemy);
     game.shots.push({x:enemy.x,y:enemy.y,vx:Math.cos(angle)*move.speed,vy:Math.sin(angle)*move.speed,
-      r:move.radius,damage:enemy.damage*.80,life:1.9,color:move.color,art:move.art||'fxEmber',hostile:true,minion:true});
+      r:move.radius,damage:enemyPower(game,enemy)*.80,life:1.9,color:move.color,art:move.art||'fxEmber',hostile:true,minion:true});
     burst(game,enemy.x,enemy.y-11,19,move.color,.28,move.art||'fxEmber',angle);
     return;
   }
@@ -31,7 +32,7 @@ function strike(game,enemy,action,move,barriers){
   const art=move.mode==='pulse'?'fxWater':move.mode==='bite'||move.mode==='sting'||move.mode==='sweep'?'fxSlash':'fxImpact';
   burst(game,aim.x,aim.y,move.radius,color,.39,art,angle);
   if(dist(p,aim)<move.radius+9&&dist(enemy,p)<move.range+move.lunge+move.radius&&
-     !blockedBy(enemy,p,barriers)&&!blockedBy(aim,p,barriers))game.hurt(enemy.damage);
+     !blockedBy(enemy,p,barriers)&&!blockedBy(aim,p,barriers))game.hurt(enemyPower(game,enemy),move.mode==='pulse'?'magic':'physical');
 }
 
 export function stepMonster(game,enemy,dt,barriers,radius,speed,gap){

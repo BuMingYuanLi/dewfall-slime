@@ -38,6 +38,7 @@ export const frontierSpecials={
           joined=true;
         }
         if(!joined)s.disc(live,84,3.56);
+        else if(s.rage&&distance(marks[0],live)>12)s.lane(live,marks[0],28,3.56);
       }
     });
   }],
@@ -50,12 +51,16 @@ export const frontierSpecials={
       s.lane(s.at(f,x+gap),s.at(f,490),43,t);
     }
   }],
-  reefQueen:['月汐涨落','先守内湾，退过潮线，再回湾内','nova',s=>{
-    // 两次涨潮包住同一片安全水域，退潮时内湾才变为危险区。
+  reefQueen:['月汐涨落','先守内湾，退过潮线，跟随新月湾回游','nova',s=>{
+    // 狂暴后涨潮向场内推移，原本的湾心露出礁石，留下月牙形浅滩。
     const o=s.player;
     s.ring(o,305,121,1.02);
     s.disc(o,132,2.28);
-    s.ring(o,s.rage?365:305,136,3.65);
+    if(s.rage){
+      const bay=s.radial(o,114,bearing(o,s.center));
+      s.ring(bay,365,136,3.65);
+      s.disc(o,76,3.65);
+    }else s.ring(o,305,136,3.65);
   }],
 
   // 霜镜冰原
@@ -91,15 +96,16 @@ export const frontierSpecials={
     s.disc(s.player,104,1.55);
     if(s.rage)s.disc(vertex(0),57,2.68);
   }],
-  frostKing:['极昼轮转','站进十字空隙，随冰棱转动','fan',s=>{
-    // 十字围绕擂台中心转动，沿任一象限的平分线可随动。
+  frostKing:['极昼轮转','跟随十字空隙，留意反转和中心冰爆','fan',s=>{
+    // 第三拍向外冻结，最后一拍反转；每拍都有四个可通行象限。
     const start=bearing(s.center,s.player);
     for(let i=0;i<(s.rage?4:3);i++){
       for(let k=0;k<2;k++){
-        const a=start+s.side*i*PI/6+k*PI/2;
+        const a=start+s.side*(i===3?1:i)*PI/6+k*PI/2;
         s.lane(s.radial(s.center,752,a),s.radial(s.center,752,a+PI),28,1.02+i*.98);
       }
     }
+    if(s.rage)s.disc(s.center,132,2.98);
   }],
 
   // 熔心锻场
@@ -135,15 +141,20 @@ export const frontierSpecials={
     for(const f of [-91,0,91])s.lane(s.at(f,-124),s.at(f,124),45.5,2.84);
     if(s.rage)s.disc(s.player,74,3.91);
   }],
-  forgeCore:['四炉倒灌','沿斜角撤离，避开中央喷口','nova',s=>{
+  forgeCore:['四炉倒灌','先往斜角撤离，提防炉心与斜向溢流','nova',s=>{
     const o=s.center,a=bearing(o,s.player);
     // 对侧炉门交替开启，两次向心导流后才点燃炉心。
     for(let i=0;i<4;i++){
       const dir=a+i*PI/2,gate=s.radial(o,365,dir),t=1+(i%2)*.79;
       s.disc(gate,78,t);
-      s.lane(gate,s.radial(o,45,dir),37,t+.68);
+      // 炉外也有进流，贴墙时仍要离开流槽。
+      s.lane(s.radial(o,752,dir),s.radial(o,45,dir),37,t+.68);
     }
     s.disc(o,s.rage?204:168,3.54);
+    if(s.rage)for(const side of both){
+      const dir=a+side*PI/4;
+      s.lane(s.radial(o,752,dir),s.radial(o,752,dir+PI),38,3.54);
+    }
   }],
 
   // 回春花谷
@@ -185,13 +196,15 @@ export const frontierSpecials={
     s.disc(one,78,2.96);
     if(s.rage)s.disc(two,78,4);
   }],
-  groveHeart:['万蕊归心','先站花心，花开后向缺瓣方向离开','nova',s=>{
-    const root=s.player,angle=bearing(s.boss,root)+s.side*PI/3;
-    // 始终空出第零瓣。内外两圈保持同一直通缺口。
+  groveHeart:['万蕊归心','先站花心，跟随外圈缺瓣穿出','nova',s=>{
+    // 靠墙时朝场内开花。狂暴后的外圈转过半瓣，沿着弧形缺口穿出。
+    const root=s.player,turn=s.rage?s.side*PI/7:0;
+    const nearEdge=Math.abs(root.x-s.center.x)>344||Math.abs(root.y-s.center.y)>264;
+    const angle=nearEdge?bearing(root,s.center)-turn:bearing(s.boss,root)+s.side*PI/3;
     for(let k=1;k<7;k++){
       const a=angle+k*2*PI/7;
       s.disc(s.radial(root,106,a),46,1.16);
-      s.disc(s.radial(root,187,a),s.rage?75:63,2.48);
+      s.disc(s.radial(root,187,a+turn),s.rage?75:63,2.48);
     }
     s.disc(root,126,2.71);
     if(s.rage)s.ring(root,181,111,3.95);

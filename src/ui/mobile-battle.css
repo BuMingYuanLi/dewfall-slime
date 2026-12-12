@@ -127,7 +127,12 @@
     -webkit-tap-highlight-color:transparent;isolation:isolate;
   }
   .touch-layout #playfield #joystick{
-    left:max(var(--thumb-edge),calc(var(--safe-left) + 10px));bottom:var(--thumb-base);width:var(--stick);height:var(--stick);
+    --move-size:min(var(--stick),max(76px,calc(100dvh - 157px)));
+    --move-gap:max(7px,calc(var(--bottom) + 6px));
+    --move-floor:clamp(var(--move-gap),calc((var(--move-x,19vw) + var(--move-size)*.5 - 22vw)*9),max(48px,12dvh));
+    left:clamp(calc(var(--safe-left) + 10px),calc(var(--move-x,19vw) - var(--move-size)*.5),calc(40vw - var(--move-size)));
+    bottom:clamp(var(--move-floor),calc(var(--move-y,31dvh) - var(--move-size)*.5),calc(100dvh - var(--move-size) - max(92px,21dvh) - var(--top)));
+    width:var(--move-size);height:var(--move-size);
     background:radial-gradient(circle,#06203459 33%,#0c334c87 57%,#0a1c349c 58% 66%,#8deae75c 67% 68%,#0315288a 69%);
     border:1px solid #baf4eee0;
     box-shadow:0 2px 6px #00131f70,inset 0 0 0 2px #03182f59;
@@ -239,3 +244,59 @@
   .touch-layout #hud:has(#boss-bar:not([hidden])):has(#notice:not([hidden])) .loadout{visibility:hidden}
   .touch-layout #hud:has(#boss-bar:not([hidden])) #notice:not([hidden]){bottom:calc(var(--bottom) + var(--pad));max-width:47%;padding:.3em .9em}
 }
+
+html:not(.touch-layout) .stick-settings{display:none}
+.touch-layout #overlay[data-type="stick"]{
+  position:fixed;inset:0;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;
+  margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
+  touch-action:none;overflow:hidden;animation:none;transform:none;
+}
+.touch-layout #overlay[data-type="stick"]::backdrop{background:#010a151c;backdrop-filter:none}
+.touch-layout #overlay[data-type="stick"] .modal{
+  width:min(49vw,25em);position:absolute;top:48%;right:max(var(--edge),5vw);
+  transform:translateY(-50%);background:linear-gradient(135deg,#133348f7,#081829f7);
+  border:1px solid #d3ae68;border-radius:16px;box-shadow:0 6px 25px #020d18aa;
+  padding:clamp(10px,2.5dvh,20px);font-size:clamp(12px,3.4dvh,17px);text-align:center
+}
+#overlay[data-type="stick"] .modal-head{justify-content:center;margin:0 0 .5em;padding:0 0 .5em}
+#overlay[data-type="stick"] .modal-head img{display:none}
+#overlay[data-type="stick"] h2{font-size:1.18em}
+#overlay[data-type="stick"] .move-panel p{margin:.3em 0}
+.move-panel output{display:block;color:#9feddf;margin-bottom:.8em;font-variant-numeric:tabular-nums}
+.move-panel>div{display:flex;gap:.5em}
+#overlay[data-type="stick"] .move-panel button{flex:1;min-width:0;min-height:42px;padding:.3em;font-size:1em;white-space:nowrap}
+#overlay[data-type="stick"] .move-panel button:first-child{flex:1.55}
+body:has(#overlay[open][data-type="stick"]) #playfield #joystick{outline:2px dashed #fff0ab;outline-offset:5px;box-shadow:0 0 22px #7afcec88}
+@media(max-width:650px){.touch-layout #overlay[data-type="pause"] .modal-actions button{padding-inline:.5em;min-width:0}}
+
+/* 真伤技能向内错开半个拇指，保留完整闪避命中区。 */
+#crown-skill{
+  position:absolute;z-index:7;bottom:100px;right:36px;--crown:78px;--charge:100%;
+  width:var(--crown);height:var(--crown);padding:0;border:2px solid #332336;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;isolation:isolate;
+  border-radius:50%;color:#ffebae;background:conic-gradient(#fff0a5 var(--charge),#53627b 0);
+  touch-action:none;pointer-events:auto;user-select:none;box-shadow:0 2px 6px #061822ab;
+  font-size:clamp(12px,calc(var(--crown)*.205),18px);text-shadow:0 1px 3px #120715;
+  line-height:1.13;font-variant-numeric:tabular-nums;outline-offset:3px
+}
+#crown-skill:before{content:"";position:absolute;inset:3px;z-index:-1;border-radius:50%;background:radial-gradient(circle at 46% 20%,#795a72,#302039 70%);box-shadow:inset 0 0 0 2px #ce995c}
+#crown-skill:after{content:"E";position:absolute;bottom:-8px;right:0;background:#102834;color:#ffdd99;padding:2px 6px;border-radius:5px;border:1px solid #e4b866;font-size:12px}
+#crown-skill svg{width:31%;height:24%;fill:currentColor}
+#crown-skill small{font-size:.76em;font-weight:bold}
+#crown-skill[data-state=on]{color:#fff6d4;background:conic-gradient(#ff6073 var(--charge),#662544 0);box-shadow:0 0 12px #f7405877,inset 0 0 1px #fff}
+#crown-skill[data-state=on]:before{background:radial-gradient(#da3b4c,#541733);box-shadow:inset 0 0 0 2px #ffb078}
+#crown-skill[data-state=wait]:before{background:#202939;box-shadow:inset 0 0 0 1px #80899a}
+#crown-skill[data-state=wait]{color:#c5ccd7}
+.touch-layout #crown-skill:after{display:none}
+.touch-layout #crown-skill{
+  --crown:clamp(54px,calc(var(--dash-size)*.73),90px);
+  right:calc(max(calc(var(--thumb-edge) + 1vw),calc(var(--safe-right) + 10px)) + var(--dash-size)*.76);
+  bottom:calc(var(--thumb-base) + 1.9dvh + var(--dash-size)*.89)
+}
+.hero-card[data-hero=yuzu] strong{color:#ffe097}
+.guard-table{width:100%;font-variant-numeric:tabular-nums}
+.guard-table td{padding:.26em .6em;border-bottom:1px solid #77989955}
+.guard-table td:last-child{color:#9ae6dc}
+
+#crown-skill.stolen{outline:2px solid #ff8885;outline-offset:3px}
+#crown-skill.stolen svg{fill:#ff9679}

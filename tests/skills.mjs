@@ -74,6 +74,8 @@ function run(id,level=1,ultimate=false){
 }
 function dummy(g,x=70,y=0,boss=false){
   const e=g.spawn(boss?'scarlet':'golem',x,y,boss);
+  // 独立测技能基础倍率，真实物防、法抗另见 defenses.mjs。
+  delete e.type;
   e.hp=e.maxHp=5000;
   return e;
 }

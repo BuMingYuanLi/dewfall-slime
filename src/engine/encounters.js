@@ -52,7 +52,7 @@ export function hazards(g,dt){
     if(z.vent)for(const mob of g.targets){
       if(!mob.boss&&!mob.dead&&Math.hypot(mob.x-z.x,mob.y-z.y)<z.r)hit(g,mob,mob.maxHp*.65,z,null);
     }
-    if(Math.hypot(z.x-g.player.x,z.y-g.player.y)<z.r)g.hurt(z.damage);
+    if(Math.hypot(z.x-g.player.x,z.y-g.player.y)<z.r)g.hurt(z.damage,'magic');
     return false;
   });
 }

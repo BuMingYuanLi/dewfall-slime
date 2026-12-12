@@ -1,3 +1,4 @@
+import {enemyPower} from './sword-arts.js';
 import {intel,nextMode} from './encounters.js';
 import {blockedBy,runupLength,standOutside} from './barriers.js';
 import {dist} from './combat-core.js';
@@ -52,6 +53,25 @@ export function startAttack(g,e,skill=nextMode(e),leg=0){
   return a;
 }
 
+// 以前在 450 以外完全停手。近战跨场追击，远程在玩家站位两侧预告落点。
+export function closeDistance(g,e){
+  const p=g.player;
+  e.tactic++;
+  if(e.pattern==='charge')return startAttack(g,e,'rush');
+  if(e.pattern==='slam'||(e.pattern==='cycle'&&e.tactic%2))return startAttack(g,e,'leap');
+  const a=startAttack(g,e,'summon');
+  a.label=e.pattern==='fan'?'交错落印':'环形封路';
+  const n=e.enraged?4:3,angle=a.angle;
+  const side=e.tactic%2?1:-1;
+  a.gates=Array.from({length:n},(_,i)=>{
+    const offset=e.pattern==='fan'?angle+Math.PI*.5*(i%2?side:-side):angle+Math.PI*2*i/(n-1);
+    const q=point(a.aim,offset,i===0?0:i===3?216:123);
+    standOutside(q,g.world.barriers,24);
+    return q;
+  });
+  return a;
+}
+
 // 射线长度和朝向由表现与命中共用。主角脚底到线段的最近距离用于判定。
 function rays(g,e,a,t){
   const flail=a.skill==='flail',quake=a.skill==='quake',twin=a.skill==='twin';
@@ -82,7 +102,7 @@ function fire(g,e,a){
   if(skill==='fan'||skill==='nova')bossAttack(g,e,a);
   if(a.gates&&g.world.duelWalls){
     // 封场期间保留原召唤动作与节奏，改为延时爆裂，绝不生成援军。
-    for(const q of a.gates)g.zones.push({...q,r:78,wait:1,max:1,color:spec.color,style:'meteor',damage:e.damage,owner:e});
+    for(const q of a.gates)g.zones.push({...q,r:78,wait:1,max:1,color:spec.color,style:'meteor',damage:enemyPower(g,e),owner:e});
   }else if(a.gates){
     let remaining=Math.min(7-g.targets.filter(t=>t.master===e&&!t.dead).length,g.phase.cap+6-g.targets.length);
     for(const q of a.gates){
@@ -109,12 +129,12 @@ export function stepAttack(g,e,dt){
       const samples=Math.max(1,Math.ceil((t-last)*90));
       for(let i=1;i<=samples;i++){
         a.rays=rays(g,e,a,last+(t-last)*i/samples);
-        if(a.rays.some(r=>r.end>r.start&&touches(p,e,r.angle,r.start,r.end,r.width+8))&&!blockedBy(e,p,b))g.hurt(e.damage);
+        if(a.rays.some(r=>r.end>r.start&&touches(p,e,r.angle,r.start,r.end,r.width+8))&&!blockedBy(e,p,b))g.hurt(enemyPower(g,e),'magic');
       }
     }else if(a.mode==='charge'){
       const old=dist(e,a.from),d=a.range*t;
       Object.assign(e,point(a.from,a.angle,d));
-      if(touches(p,a.from,a.angle,old,d,a.radius)&&!blockedBy(e,p,b))g.hurt(e.damage);
+      if(touches(p,a.from,a.angle,old,d,a.radius)&&!blockedBy(e,p,b))g.hurt(enemyPower(g,e));
       if(elapsed>=a.beat){a.beat+=.078;imprint(g,e,e,52,.31,a.angle);}
     }else if(a.leaping){
       const u=t*t*(3-2*t);
@@ -122,7 +142,7 @@ export function stepAttack(g,e,dt){
       e.lift=4*t*(1-t)*178;
       if(t===1){
         g.hooks?.sound?.('boom',e);
-        if(dist(p,e)<a.radius&&!blockedBy(p,e,b))g.hurt(e.damage*1.2);
+        if(dist(p,e)<a.radius&&!blockedBy(p,e,b))g.hurt(enemyPower(g,e)*1.2);
         imprint(g,e,e,a.radius,.57);
         for(let i=0;i<7;i++){
           const q=point(e,i*TAU/7,a.radius*.67);
@@ -134,7 +154,7 @@ export function stepAttack(g,e,dt){
       while(a.beat<=Math.min(elapsed,a.duration)){
         for(let i=0;i<n;i++){
           const r=a.angle+i*TAU/n+a.beat*(e.tactic%2?1.72:-1.72);
-          g.shots.push({x:e.x,y:e.y,vx:Math.cos(r)*202,vy:Math.sin(r)*202,r:6,damage:e.damage*.68,
+          g.shots.push({x:e.x,y:e.y,vx:Math.cos(r)*202,vy:Math.sin(r)*202,r:6,damage:enemyPower(g,e)*.68,
             life:2.85,color:a.spec.color,hostile:true,elite:true,bossType:e.type,awakened:e.enraged});
         }
         g.hooks?.sound?.('enemyShot',e,1+a.beat*.24);
@@ -145,6 +165,8 @@ export function stepAttack(g,e,dt){
   if(elapsed>=a.duration+a.recovery){
     if(a.leg+1<a.repeats&&dist(p,e)<610){startAttack(g,e,a.skill,a.leg+1);return;}
     e.action=null;e.lift=0;
-    e.attackWait=(e.pattern==='cycle'?1.46:1.88)*(e.enraged?.63:1);
+    e.attackWait=e.phasePending?.39:
+      g.world.duelWalls?(e.pattern==='cycle'?.94:1.27)*(e.enraged?.57:1):
+      (e.pattern==='cycle'?1.46:1.88)*(e.enraged?.63:1);
   }
 }

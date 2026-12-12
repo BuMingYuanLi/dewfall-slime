@@ -1,7 +1,8 @@
 import {heroes} from '../data/heroes.js';
-import {actives} from '../data/skills.js';
+import {bySkill as actives} from '../data/swords.js';
 import {stages} from '../data/stages.js';
-import {weaponIcon,artUrl} from '../data/art.js';
+import {portrait} from './crown.js';
+import {weaponIcon} from '../data/art.js';
 
 const prefix='bluebell.survival.v1.';
 const two=n=>String(n).padStart(2,'0');
@@ -32,7 +33,7 @@ export function records(id){
     '<button data-board="'+key+'" aria-pressed="'+(key===id)+'">'+s.name+'</button>').join('')+
     '</div><p>本机无尽模式前十 · 生存越久排名越高，暂停和选牌不计时。</p>'+
     (rows.length?'<ol class="scores">'+rows.map((r,i)=>'<li><b>'+two(i+1)+'</b><strong>'+duration(r.ms)+
-      '</strong><span><img alt="" src="'+artUrl(heroes[r.hero].art)+'">'+heroes[r.hero].name+
+      '</strong><span><img alt="" src="'+portrait(heroes[r.hero],r.hero)+'">'+heroes[r.hero].name+
       '</span><span><img alt="" src="'+weaponIcon(r.weapon)+'">'+actives[r.weapon].name+
       '</span><small>'+new Date(r.date).toLocaleDateString('zh-CN')+'</small></li>').join('')+'</ol>':
       '<div class="no-score">尚无生存记录<br><small>从营地选择无尽模式，挑战这张地图。</small></div>');

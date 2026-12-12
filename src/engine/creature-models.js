@@ -37,7 +37,7 @@ const pools=new Map();
 function pool(boss){
   if(!pools.has(boss)){
     const low=(navigator.deviceMemory||8)<=4;
-    const n=boss?(low?288:384):(low?80:104);
+    const n=boss?(low?352:496):(low?80:104);
     pools.set(boss,{mesh:surface(n),n,limit:boss?3:low?64:112,frames:new Map()});
   }
   return pools.get(boss);
@@ -101,6 +101,12 @@ export function drawCreature(view,e,x,y,size,defeat=0){
   if(e.slow>0&&!defeat)view.oval(x,y,size*.35*z,size*.13*z,'#9fdbec77',1.25);
   if(a.rage&&!defeat)view.oval(x,y,size*.38*z,size*.11*z,species.get(e.type).palette.accent,2);
   c.save();c.globalAlpha=(1-defeat)*(.2+.8*arrival)*(overlap?.61:1);
+  // 只偏移当前绘制的躯体，碰撞、脚下位置和出招预警仍对齐实战坐标。
+  if(!calm&&!defeat&&e.hurt>0&&Number.isFinite(e.hitAngle)){
+    const heavy=e.heavyUntil>view.battleTime;
+    const kick=z*(boss?2.8:4.8)*(heavy?1.42:1)*Math.min(1,e.hurt/.20)**3;
+    c.translate(kick*Math.cos(e.hitAngle),kick*Math.sin(e.hitAngle)*.71);
+  }
   c.translate(x,foot);if(e.flip)c.scale(-1,1);
   if(defeat&&!calm)c.rotate(.62*defeat*defeat);
   c.drawImage(model,-width*.5,-width*.813,width,width);

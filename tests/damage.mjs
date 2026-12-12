@@ -16,12 +16,12 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' != '+b);
   e.hp=24;g.time=10;
   hit(g,e,10,g.player,'bolt');hit(g,e,90,g.player,'bolt');
   const boss=g.damageLog.snapshot(10);
-  assert.equal(boss.trait,14);assert.equal(boss.total,10);
+  close(boss.trait,15.2);close(boss.total,8.8);
   const b=g.spawn('golem',80,0);
   b.hp=17;g.triggerItem('bomb');g.stepSpecials(.6);
   assert.equal(g.damageLog.snapshot(10).bomb,17);
   const report=damageReport(g);
-  assert(report.includes('角色特性与遗物 14')&&report.includes('全图炸弹 17'));
+  assert(report.includes('角色特性与遗物 15')&&report.includes('全图炸弹 17'));
   assert.equal(boss.rows[0].share,1);
   g.world.dispose();
 }

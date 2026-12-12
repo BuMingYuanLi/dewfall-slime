@@ -11,11 +11,22 @@ const noop=()=>{};
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b);
 function pair(a,b){
   const fires=[];
+  const fusion=actives[a].school==='fusion';
+  const recipe=id=>recipes.find(r=>r.to===id);
   const g=new Run(stages.forest,{}, {notice:noop,sound:noop,choice:noop,finish:noop,bond:link=>fires.push(link)},
-    {hero:'blue',weapon:a,endless:true});
+    {hero:'blue',weapon:fusion?recipe(a).from[0]:a,endless:true});
   assert.equal(activeBonds(g).length,0);
-  g.status='choice';
-  g.choose({kind:'active',id:b,level:1});
+  if(fusion){
+    for(const id of [a,b]){
+      const {from}=recipe(id);
+      for(const part of from)g.active.set(part,{level:5,wait:0});
+      g.status='choice';g.choose({kind:'fusion',id,from,level:5});
+      assert(g.active.has(id));
+    }
+  }else{
+    g.status='choice';
+    g.choose({kind:'active',id:b,level:1});
+  }
   // 让普通技能冷却，单独检验共鸣产生的原技能与伤害。
   for(const s of g.active.values())s.wait=1000;
   g.world.barriers=[];
@@ -23,6 +34,7 @@ function pair(a,b){
 }
 function target(g,x=60,y=0){
   const e=g.spawn('golem',x,y);
+  delete e.type; // 无双防靶，单独量出每层羁绊的增幅。
   e.hp=e.maxHp=100000;
   return e;
 }
@@ -39,6 +51,12 @@ const used=new Set();
 for(const bond of bonds){
   const {a,b}=bond;
   assert(!recipes.some(r=>r.from.includes(a)&&r.from.includes(b)));
+  assert(bond.first&&bond.second);
+  assert.equal(bond.id,a+'-'+b);
+  assert.match(bond.color,/^#[a-f0-9]{6}$/i);
+  assert.match(bond.accent,/^#[a-f0-9]{6}$/i);
+  assert.equal(bond.fusion,actives[a].school==='fusion');
+  assert.equal(bond.fusion,actives[b].school==='fusion');
   for(const id of [a,b]){
     assert(!used.has(id));
     used.add(id);
@@ -50,14 +68,31 @@ for(const bond of bonds){
   assert.equal(fires.length,1);
   for(const s of g.active.values()){
     close(s.wait,999.98);
-    assert(!s.bond&&!s.ultimate);
+    assert(!s.bond&&!!s.ultimate===bond.fusion);
   }
   advance(g,70);
   assert(damage(g,a)>0&&damage(g,b)>0,bond.name);
   close(g.damageLog.snapshot(g.time).total,e.maxHp-e.hp);
-  assert.equal(g.damageLog.weapons.size,2);
+  assert.equal([...g.damageLog.weapons.values()].filter(row=>row.damage>0).length,2);
+  if(a==='owl'){
+    assert.equal(e.starlight,2);close(damage(g,b),actives.beacon.damage*1.6);
+    close(g.sentries[0].range,94*1.4);
+  }
+  if(a==='finch')close(damage(g,b),actives.mine.damage*1.5);
+  if(a==='bloom'){
+    close(e.slow,.86+1.6);
+    close(damage(g,a),actives.bloom.damage*2*1.5);
+  }
+  if(a==='fox')assert.equal(e.burn.ticks,4);
+  if(a==='repeater')close(damage(g,a),actives.repeater.damage*(1+2*.51)*1.4);
+  if(a==='relay'){close(g.sentries[0].range,135*1.45*1.3);close(e.markUntil,8.02);}
+  if(a==='echo')close(g.sentries[0].range,85*1.45*1.3);
+  if(a==='supernova')close(damage(g,a),actives.supernova.damage*((1+4*.51)*1.35+5*.28));
   assert.equal(fires.length,1);
-  if(a==='bolt')close(damage(g,a),actives.bolt.damage*1.5);
+  if(a==='bolt'){
+    close(e.slow,1.65+.8);
+    close(damage(g,a),actives.bolt.damage*1.5);
+  }
   if(a==='starbow'){
     close(e.markUntil,5.02);
     close(damage(g,a),actives.starbow.damage*1.2*1.4);
@@ -68,14 +103,32 @@ for(const bond of bonds){
     advance(g,145);
     close(damage(g,a),actives.spring.damage*(4+4));
   }
-  if(a==='snare'){close(e.slow,2.4);close(damage(g,a),actives.snare.damage*3);}
+  if(a==='snare'){
+    close(e.slow,2.4);close(damage(g,a),actives.snare.damage*3);
+    close(g.sentries[0].range,85*1.35);
+  }
   if(a==='moth')close(damage(g,b),actives.gong.damage*(1+.65*2));
   if(a==='drake')close(damage(g,a),actives.drake.damage*1.35);
   if(a==='crescent')close(damage(g,a),actives.crescent.damage*3);
   if(a==='needle')close(damage(g,a),actives.needle.damage*(1+.51)*1.6);
   g.world.dispose();
 }
-for(const hero of Object.values(heroes))assert(used.has(hero.weapon));
+for(const hero of Object.values(heroes))if(hero.weapon!=='citrus')assert(used.has(hero.weapon));
+for(const [id,def] of Object.entries(actives))if(def.school!=='fusion')assert(used.has(id),id);
+assert(bonds.filter(b=>b.fusion).length>=4);
+{
+  const {g}=pair('sprite','petal');
+  const e=target(g,115);
+  let effect;
+  g.hooks.bond=(bond,at)=>{effect={bond,at};return true;};
+  advance(g);
+  close(damage(g,'petal'),actives.petal.damage*2);
+  assert.equal(effect.bond.id,'sprite-petal');
+  assert.deepEqual(effect.at,{x:115,y:0});
+  e.x=0;assert.equal(effect.at.x,115);
+  assert(!g.fx.some(f=>f.text===effect.bond.name));
+  g.world.dispose();
+}
 {
   const {g}=pair('shard','prism');
   target(g);

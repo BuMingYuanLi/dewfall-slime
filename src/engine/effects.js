@@ -1,3 +1,6 @@
+import {paintSwordArt} from './sword-artwork.js';
+import {drawLink} from './ink-links.js';
+import {damageText} from './ink-kick.js';
 import {impact,stamp,casting} from './spell-paint.js';
 import {spells} from '../data/spell-art.js';
 import {scatter} from './particles.js';
@@ -118,6 +121,7 @@ function pulse(view,fx,asset,x,y,phase){
 }
 
 function link(view,fx,asset,x,y,phase){
+  if(drawLink(view,fx,asset,x,y,phase))return;
   const c=view.ctx,z=view.zoom;
   const dx=view.x(fx.toX)-x,dy=view.y(fx.toY)-y,len=Math.hypot(dx,dy);
   if(len<1)return;
@@ -234,7 +238,7 @@ export function paintEffects(view,game,asset){
   for(let i=game.fx.length-1;i>=0;i--){
     const fx=game.fx[i];
     if(fx.kind==='corpse'||floorEffect(fx))continue;
-    const pad=fx.kind==='line'?Math.hypot(fx.toX-fx.x,fx.toY-fx.y)+28:90;
+    const pad=fx.kind==='sword'?fx.r+60:fx.kind==='line'?Math.hypot(fx.toX-fx.x,fx.toY-fx.y)+28:90;
     if(!view.visible(fx.x,fx.y,pad))continue;
     const x=view.x(fx.x),y=view.y(fx.y),phase=1-fx.life/fx.max;
     if(seen&&(fx.kind==='number'||fx.weaponId&&fx.kind==='signature')){
@@ -242,11 +246,13 @@ export function paintEffects(view,game,asset){
       if(seen.has(cell))continue;
       seen.add(cell);
     }
+    if(fx.kind==='sword'){paintSwordArt(view,fx,x,y,phase);continue;}
     if(fx.kind==='ring')pulse(view,fx,asset,x,y,phase);
     if(fx.kind==='line')link(view,fx,asset,x,y,phase);
     if(fx.kind==='signature')impact(view,fx,asset,x,y,phase);
     if(fx.kind==='number'){
       if(view.fxDensity<.6&&phase>.46)continue;
+      if(fx.damage){damageText(view,fx,x,y,phase);continue;}
       c.save();c.globalAlpha=(1-phase)*view.fxDensity;
       c.fillStyle=fx.color;c.font='bold 13px system-ui';c.textAlign='center';
       c.strokeStyle='#1b1225';c.lineWidth=2.4;c.strokeText(fx.text,x,y-22-phase*26);

@@ -1,5 +1,4 @@
-import {spells} from '../data/spell-art.js';
-// 统一在投影后的屏幕空间画弹道。每次攻击的碎片由序号决定，不消耗玩法随机数。
+// 绘制地面冲击的碎片。每次攻击的碎片由序号决定，不消耗玩法随机数。
 const TAU=Math.PI*2;
 const tones={
   water:'#71e8ff',needle:'#b9ff91',leaf:'#8efb9a',spark:'#d997ff',chime:'#70ffe7',frost:'#87e9ff',
@@ -7,30 +6,6 @@ const tones={
   grove:'#adff68',winter:'#b4ecff',flock:'#ffe29c',crescent:'#98fff2',echo:'#c993ff',thorn:'#ff8db2',
   vortex:'#9fffd6',spring:'#53d9ff',fox:'#ff9352',sun:'#ffcc4e',meteor:'#ead1ff'
 };
-export function ribbon(view,shot,x,y){
-  const {ctx:c,zoom:z}=view;
-  const trail=shot.trail||[];
-  if(!trail?.length&&!shot.hostile)return;
-  const parts=spells[shot.weaponId];
-  const r=shot.r*z,color=parts?.[0][1]||(shot.elite?shot.color:shot.hostile?'#ff784b':tones[shot.style]||shot.color);
-  c.save();c.lineCap='round';c.lineJoin='round';
-  let px=x,py=y;
-  for(let j=0;j<trail.length;j++){
-    const q=trail[j],tx=view.x(q.x),ty=view.y(q.y)-8*z;
-    const f=1-j/trail.length;
-    c.beginPath();c.moveTo(px,py);c.lineTo(tx,ty);
-    c.strokeStyle=color;c.globalAlpha=.49*f*(shot.hostile?1:view.fxDensity);c.lineWidth=r*f*1.4;c.stroke();
-    c.strokeStyle=parts?.[1]?.[1]||'#fff9db';c.globalAlpha=.79*f*(shot.hostile?1:view.fxDensity);c.lineWidth=r*f*.34;c.stroke();
-    px=tx;py=ty;
-  }
-  if(shot.hostile){
-    c.globalAlpha=1;c.fillStyle=shot.elite?shot.color:'#ff653c';c.strokeStyle='#fff0aa';c.lineWidth=1.4*z;
-    c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.strokeStyle='#57142a';c.lineWidth=4*z;c.stroke();c.strokeStyle='#fff0aa';c.lineWidth=1.7*z;c.stroke();
-  }
-  c.restore();
-}
-
-// 三种主要轮廓分开绘制，圆弧叶片、冰棱、爆裂火花。
 export function scatter(view,fx,x,y,t){
   const c=view.ctx,r=fx.r*view.zoom,style=fx.style;
   const ice=style==='winter'||style==='frost',leaf=['leaf','grove','vortex','thorn','needle'].includes(style);

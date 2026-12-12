@@ -1,3 +1,5 @@
+import {swordPool,swordPairs} from '../data/swords.js';
+import {linked} from './build-advice.js';
 import {bonds} from './bonds.js';
 import { actives, passives, recipes, MAX_LEVEL, ACTIVE_SLOTS, PASSIVE_SLOTS } from '../data/skills.js';
 import { upgrades } from '../data/stages.js';
@@ -25,6 +27,7 @@ export function shuffled(items,rng=Math.random) {
 }
 
 export function upgradesFor(active,passive,chest=false) {
+  if(active.has('citrus'))return swordPool(active,passive,chest);
   const options=[];
   const consumed=new Set(recipes.filter(r=>active.has(r.to)).flatMap(r=>r.from));
   for(const [id,def] of Object.entries(actives)){
@@ -53,6 +56,7 @@ export function partnerOf(id){
 
 // 只过滤尚未获得、当前无法生效的被动，不影响宝箱和已装备技能的成长。
 export function levelPool(active,passive,hero){
+  if(hero==='yuzu'||active.has('citrus'))return swordPool(active,passive,false);
   const branches=new Set([...active.keys()].flatMap(id=>actives[id].branches||[actives[id].school]));
   const has=ids=>ids.some(id=>active.has(id));
   return upgradesFor(active,passive).filter(o=>{
@@ -64,7 +68,7 @@ export function levelPool(active,passive,hero){
   });
 }
 
-export function rollLevelOptions(pool,rng=Math.random,active=new Map()){
+export function rollLevelOptions(pool,rng=Math.random,active=new Map(),primary=[]){
   const open=shuffled(pool,rng), choices=[];
   const take=match=>{
     const i=open.findIndex(match);
@@ -74,11 +78,20 @@ export function rollLevelOptions(pool,rng=Math.random,active=new Map()){
   };
   // 每次保留发现新武器与投入已有技能的机会。只有未成对的武器参与配方倾斜。
   const fresh=o=>o.kind==='active'&&o.level===1;
+  if(active.has('citrus')){
+    const mate=o=>fresh(o)&&swordPairs.some(b=>o.id===b.a&&active.has(b.b)||o.id===b.b&&active.has(b.a));
+    if(!(rng()<.52&&take(mate)))take(fresh);
+    if(!take(o=>o.level>1&&o.kind==='active'))take(o=>o.kind==='active');
+    take(o=>o.kind==='passive');
+    return shuffled([...choices,...open.slice(0,3-choices.length)],rng);
+  }
   const paired=o=>o.kind==='active'&&active.has(partnerOf(o.id)?.id);
   // 一个发现位。保留原先的融合配方机会，再给未凑齐的羁绊少量倾斜。
   const bondMate=o=>fresh(o)&&bonds.some(b=>o.id===b.a&&active.has(b.b)||o.id===b.b&&active.has(b.a));
   const draw=rng();
-  if(!(draw<.36&&take(o=>fresh(o)&&paired(o)))&&!(draw>=.36&&draw<.54&&take(bondMate)))take(fresh);
+  if(draw>=.36&&draw<.54){
+    if(!take(o=>fresh(o)&&linked(primary,o.id))&&!take(bondMate))take(fresh);
+  }else if(!(draw<.36&&take(o=>fresh(o)&&paired(o))))take(fresh);
   const fusion=rng()<.72&&take(o=>o.kind==='fusion');
   const evolved=!fusion&&rng()<.5&&take(o=>o.kind==='ultimate');
   if(!fusion&&!evolved){

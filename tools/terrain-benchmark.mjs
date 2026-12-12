@@ -2,6 +2,7 @@
 // 挑战模式、露滴、露珠飞弹、无营地升级。每行是同图、同种子和相同输入下的一组累计值。
 // 默认在第二波与首领预警前各取样一次。--first-boss 则跑到首领击败、阵亡或 180 秒。
 import assert from 'node:assert/strict';
+import {awakenSword} from '../src/engine/citrus.js';
 import {Run} from '../src/engine/run.js';
 import {random} from '../src/engine/terrain.js';
 import {blockedBy} from '../src/engine/barriers.js';
@@ -9,6 +10,8 @@ import {stages} from '../src/data/stages.js';
 
 // --roster=reef 等用于同章交叉对照，固定开局，轮流强制四位阶段首领先出场。
 const roster=process.argv.find(v=>v.startsWith('--roster='))?.slice(9);
+// --crown 采用魔王兔专属池，开局与冷却完成后见到敌人就开启王权。
+const crown=process.argv.includes('--crown');
 const firstBoss=!!roster||process.argv.includes('--first-boss');
 const checkpoints=firstBoss?[180]:[39,78];
 const fps=30,view={width:1120,height:630};
@@ -24,7 +27,7 @@ function withRandom(rng,run){
 }
 class Trial extends Run {
   constructor(stage,seed,terrain){
-    super(stage,{},hooks,{hero:'blue',weapon:'bolt',terrain});
+    super(stage,{},hooks,crown?{hero:'yuzu',terrain}:{hero:'blue',weapon:'bolt',terrain});
     this.waves=random(seed^0x13c71);
     this.weather=random(seed^0xa23d3);
     this.rewards=random(seed^0x54c59);
@@ -72,7 +75,7 @@ function score(o){
   // 只用实际抽到的牌，优先融合、觉醒和拓展武器槽，同分按牌面顺序。
   if(o.kind==='fusion')return 6;
   if(o.kind==='ultimate')return 5;
-  if(o.kind==='active')return o.level===1?4:o.id==='bolt'?3:2;
+  if(o.kind==='active')return o.level===1?4:o.id===(crown?'citrus':'bolt')?3:2;
   return 1;
 }
 function simulate(stage,seed,terrain,plan,forced,circle=false){
@@ -88,6 +91,7 @@ function simulate(stage,seed,terrain,plan,forced,circle=false){
       for(let i=0;i<plan.inputs.length;i++){
         if(g.status==='running'&&!g.bossCleared){
           const input=plan.inputs[i];
+          if(crown&&g.targets.length)awakenSword(g);
           // 只在出场后改变走位，保留原来的闪避节奏。围绕首领保持约 160 距离，未读取招式预警。
           const target=circle&&g.targets.find(e=>e.boss&&!e.dead);
           if(target){

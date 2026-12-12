@@ -1,3 +1,4 @@
+import {swordEntries} from './sword-relics.js';
 import {blockedBy,moveBody} from './barriers.js';
 import {burst,dist,hit} from './combat-core.js';
 
@@ -275,15 +276,19 @@ const entries={
   })
 };
 
+const swords=swordEntries({heal,around,mark,sweep,cycle,every,gift});
+const swordUser=g=>g.setup?.hero==='yuzu';
+export const swordRelics=Object.fromEntries(Object.entries(swords).map(([id,{name,text}])=>[id,{id,name,text,sword:true}]));
 export const bossRelics=Object.fromEntries(Object.entries(entries).map(([id,{name,text}])=>[id,{id,name,text}]));
 export function relicList(g){
   return Array.from(g.relics||[],id=>{
-    const def=bossRelics[id];
+    const def=(swordUser(g)?swordRelics:bossRelics)[id];
     return id==='ancient'&&g.relicState.get(id)?.used?{...def,text:'复生已使用，本局不再触发。'}:def;
   });
 }
 export function grantRelic(g,id){
-  if(!Object.hasOwn(entries,id))return null;
+  const table=swordUser(g)?swords:entries;
+  if(!Object.hasOwn(table,id))return null;
   g.relics??=new Set();
   g.relicState??=new Map();
   const duplicate=g.relics.has(id);
@@ -293,16 +298,17 @@ export function grantRelic(g,id){
     g.relics.add(id);
     const state={};
     g.relicState.set(id,state);
-    entries[id].gain?.(g,state);
+    table[id].gain?.(g,state);
   }
-  return {...bossRelics[id],duplicate};
+  return {...(swordUser(g)?swordRelics:bossRelics)[id],duplicate};
 }
 export function triggerRelics(g,event,value){
   if(!g.relics?.size||g.status!=='running')return;
+  const table=swordUser(g)?swords:entries;
   // 复生单独处理，其他受击收益只在非致命伤时触发。
   if(g.player.hp<=0){
-    if(event==='hurt'&&g.relics.has('ancient'))entries.ancient.hurt(g,g.relicState.get('ancient'));
+    if(event==='hurt'&&g.relics.has('ancient'))table.ancient.hurt(g,g.relicState.get('ancient'));
     return;
   }
-  for(const id of g.relics)entries[id][event]?.(g,g.relicState.get(id),value);
+  for(const id of g.relics)table[id][event]?.(g,g.relicState.get(id),value);
 }

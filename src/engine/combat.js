@@ -1,3 +1,4 @@
+import {stepArts,enemyPower} from './sword-arts.js';
 import { stepBonds } from './bonds.js';
 import {intel} from './encounters.js';
 import { actives, passives } from '../data/skills.js';
@@ -77,7 +78,7 @@ function stepShots(game,dt){
       }
       if(shotContact(from,shot,game.player,shot.r+13)!==null&&(!wall||!blockedBy(shot,game.player,barriers))){
         burst(game,shot.x,shot.y,17,shot.color,.23,'fxEmber',Math.atan2(shot.vy,shot.vx));
-        game.hurt(shot.damage);return false;
+        game.hurt(shot.damage,'magic');return false;
       }
       if(wall)burst(game,shot.x,shot.y,15,shot.color,.20,'fxEmber',Math.atan2(shot.vy,shot.vx));
       return !wall;
@@ -94,9 +95,10 @@ function stepShots(game,dt){
     for(const {target} of contacts){
       const hits=shot.returning?shot.returnHits:shot.volleyHits;
       const repeat=hits?.has(target)?(shot.repeatScale??.51):1;
-      // 水弹和星箭按实际抵达时的状态结算，途中敌人可能已经解冻或失去标记。
+      // 按弹体真正命中时的状态结算。途中敌人可能已解冻、失去标记或离开回音时限。
       const bonus=shot.bond?.vsSlow&&target.slow>0?shot.bond.vsSlow:
-        shot.bond?.vsMark&&target.markUntil>game.time?shot.bond.vsMark:1;
+        shot.bond?.vsMark&&target.markUntil>game.time?shot.bond.vsMark:
+        shot.bond?.vsChime&&target.chimeUntil>game.time?shot.bond.vsChime:1;
       hit(game,target,shot.damage*repeat*bonus,from,shot.weaponId);
       hits?.add(target);
       onMissileHit(game,shot,target);
@@ -133,10 +135,21 @@ function weaponDamage(game,id,skill){
 function bondCast(game,id,bond){
   const skill={...game.active.get(id),weaponId:id,bond};
   const damage=weaponDamage(game,id,skill)*(bond?.power||1);
-  return casts[id](game,game.player,skill,damage);
+  const used=casts[id](game,game.player,skill,damage);
+  if(used){
+    const held=game.active.get(id);
+    held.firedAt=game.time;held.angle=skill.angle;
+    game.hooks?.cast?.(id,skill.angle);
+  }
+  return used;
 }
 
 export function stepSkills(game,dt){
+  if(game.setup?.hero==='yuzu'){
+    stepArts(game,dt);
+    stepShots(game,dt);
+    return;
+  }
   const p=game.player;
   // 闪柠的加速只覆盖增益窗口内的冷却时间，与永久天赋、冲刺被动叠加。
   const charged=Math.min(dt,p.fizz||0);
@@ -172,6 +185,6 @@ export function bossAttack(game,e,{mode,angle}){
     const a=angle+(fan?(i/(count-1)*2-1)*spread:i*TAU/count);
     const speed=fan?235:174;
     game.shots.push({x:e.x,y:e.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:7,
-      damage:e.damage*.8,life:3.2,color:spec.color,hostile:true,elite:true,bossType:e.type,awakened:e.enraged});
+      damage:enemyPower(game,e)*.8,life:3.2,color:spec.color,hostile:true,elite:true,bossType:e.type,awakened:e.enraged});
   }
 }

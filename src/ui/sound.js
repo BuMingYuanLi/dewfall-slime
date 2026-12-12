@@ -144,7 +144,7 @@ export class Sound {
   // 复合音色按武器组织；密集弹幕按采样限频，预警和受伤始终优先。
   cast(id,angle){
     if(!this.enabled)return;
-    const v=voices[id];if(!v)return;
+    const v=voices[id==='citrus'||id?.startsWith('blade')?'scythe':id];if(!v)return;
     const [name,rate,extra]=v,pan=Math.cos(angle||0)*.29;
     this.play(name,pan,rate,.58);
     if(extra)this.play(extra,pan,rate*1.12,.36);

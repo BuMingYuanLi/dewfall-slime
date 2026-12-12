@@ -88,6 +88,7 @@ function arc(game,p,skill,damage,count,range,freeze=false,style='spark',reach=31
       link(game,from,to,vines?'#fc85b0':freeze?'#b4e7ff':style==='chime'?'#7ff9d0':'#e0a6ff',vines?'vine':freeze?'winter':style,i,skill.weaponId);
       signature(game,freeze?'winter':style,to,29,aimAt(from,to),skill.weaponId);
       hit(game,to,damage*(1-i*.045)*(branch===0?1:.68),from,skill.weaponId);
+      if(skill.bond?.chime)to.chimeUntil=game.time+skill.bond.chime;
       if(style==='silk'&&!to.dead){
         to.slow=Math.max(to.slow||0,(skill.ultimate?3:1.6)+TIER(game,'still')*.25);
         to.slowPower=Math.max(to.slowPower||0,skill.ultimate?.4:.25);
@@ -107,7 +108,8 @@ function arc(game,p,skill,damage,count,range,freeze=false,style='spark',reach=31
 function mine(game,p,skill,damage,ultimate){
   if(game.traps.length>=12)game.traps.shift();
   game.traps.push({weaponId:skill.weaponId,x:p.x,y:p.y,damage,life:lifeOfTrap(game,scaled('trap','duration',skill,7)),age:0,
-    r:scaled('trap','radius',skill,ultimate?126:73),trigger:scaled('trap','radius',skill,58)});
+    r:scaled('trap','radius',skill,ultimate?126:73)*(skill.bond?.radius||1),
+    trigger:scaled('trap','radius',skill,58)*(skill.bond?.radius||1),vsWounded:skill.bond?.vsWounded});
   return true;
 }
 
@@ -126,7 +128,7 @@ function turret(game,p,skill,damage,enhanced,id){
   const from={x:p.x+Math.cos(angle)*61,y:p.y+Math.sin(angle)*61};
   if(blockedBy(p,from,game.world.barriers))Object.assign(from,{x:p.x,y:p.y});
   standOutside(from,game.world.barriers,7);
-  place(game,{...from,id,damage,enhanced,angle,wait:.15,pulse:0,
+  place(game,{...from,id,damage,enhanced,angle,bond:skill.bond,wait:.15,pulse:0,
     range:scaled('trap','radius',skill,236),life:lifeOfTrap(game,scaled('trap','duration',skill,enhanced?9:6.7))});
   return true;
 }
@@ -160,7 +162,7 @@ function lantern(game,p,skill,damage){
     const strike=damage/(1+(count-1)*.22);
     hit(game,target,strike,from,skill.weaponId);
     // 灯花溅射只打周围敌人，单体目标不会吃两次伤害。
-    const r=sizeOfArea(game,skill.ultimate?73:52);
+    const r=sizeOfArea(game,(skill.ultimate?73:52)*(skill.bond?.radius||1));
     for(const e of game.targets){
       if(e!==target&&!e.dead&&dist(target,e)<r&&!blockedBy(target,e,game.world.barriers))
         hit(game,e,strike*.45,target,skill.weaponId);
@@ -230,7 +232,8 @@ export function onMissileHit(g,shot,target){
   }
   if(shot.style==='fox'&&!target.dead){
     // 多只灵狐刷新同一个灼烧，不重置下一跳的时间。
-    target.burn={weaponId:shot.weaponId,ticks:3,wait:target.burn?.wait??1,damage:shot.damage*.62,splash:shot.splash};
+    const ticks=Math.max(target.burn?.ticks||0,3+(shot.bond?.burn||0));
+    target.burn={weaponId:shot.weaponId,ticks,wait:target.burn?.wait??1,damage:shot.damage*.62,splash:shot.splash};
   }
 }
 
@@ -271,7 +274,7 @@ function companions(g,p,s,d,id){
       if(!target)continue;
       seen.add(target);
       missile(g,from,aimAt(from,target),{weaponId:id,art:'fxEmber',style:'fox',damage,speed:495,
-        size:6.4,life:range/495+.12,special:{splash:s.ultimate}});
+        size:6.4,life:range/495+.12,special:{splash:s.ultimate,bond:s.bond}});
     }else{
       // 保持集火，使低级夜枭也能叠满三击。首领进入射程时优先转火。
       const lock=s.prey&&!s.prey.dead&&dist(s.prey,from)<=range&&!blockedBy(from,s.prey,g.world.barriers)?s.prey:null;
@@ -285,7 +288,8 @@ function companions(g,p,s,d,id){
       link(g,from,target,'#f2c5ff','star',0,id);
       signature(g,'star',target,26,0,id);
       hit(g,target,damage,from,id);
-      target.starlight=(target.starlight||0)+1;
+      if(s.bond?.lit)target.litUntil=g.time+s.bond.lit;
+      target.starlight=(target.starlight||0)+1+(s.bond?.stars||0);
       if(target.starlight>=(s.ultimate?2:3)){
         target.starlight=0;
         blast(g,id,target,id==='stars'?102:61,damage*1.6,['#eed4ff','fxPrism'],0,0,'meteor');
@@ -333,7 +337,7 @@ function snowLotus(g,p,s,d){
   const woven=s.weaponId==='cocoon';
   if(woven)arc(g,p,s,d*1.2,5,178,false,'silk',scaled('trap','radius',s,304));
   return place(g,{id:s.weaponId,x:first.x,y:first.y,damage:d*(woven?.52:1),
-    angle:0,wait:0,pulse:0,enhanced:s.ultimate,range:scaled('trap','radius',s,85),
+    angle:0,wait:0,pulse:0,enhanced:s.ultimate,range:scaled('trap','radius',s,85)*(s.bond?.radius||1),
     life:lifeOfTrap(g,scaled('trap','duration',s,3.25))});
 }
 
@@ -348,7 +352,7 @@ function finches(g,p,s,d){
       if(!prey||e.hp*prey.maxHp<prey.hp*e.maxHp)prey=e;
     }
     if(!prey)continue;
-    const scale=prey.hp<prey.maxHp*.5?(s.ultimate?2:1.5):1;
+    const scale=prey.hp<prey.maxHp*(.5+(s.bond?.threshold||0))?(s.ultimate?2:1.5):1;
     link(g,from,prey,'#ffd776','fxSlash',0,s.weaponId);
     signature(g,s.weaponId,prey,28,aimAt(from,prey),s.weaponId);
     const strike=d/(1+.31*(count-1));
@@ -362,7 +366,7 @@ function finches(g,p,s,d){
 function sweep(g,p,s,d){
   const r=scaled('area','radius',s,s.ultimate?156:117);
   if(!targetNear(g,p,sizeOfArea(g,r)))return false;
-  blast(g,s.weaponId,p,r,e=>e.hp>e.maxHp*(s.ultimate?.5:.75)?d*2:d,leaf);
+  blast(g,s.weaponId,p,r,e=>e.hp>e.maxHp*((s.ultimate?.5:.75)-(s.bond?.threshold||0))?d*2:d,leaf);
   return true;
 }
 
@@ -378,13 +382,13 @@ export const casts={
   comet:(g,p,s,d)=>{
     const a=targetNear(g,p,410);if(!a)return false;
     const b=s.ultimate&&targetNear(g,p,410,new Set([a]));
-    for(const at of [a,b])if(at)blast(g,s.weaponId,at,scaled('area','radius',s,98),d,fire,0,0,'meteor');
+    for(const at of [a,b])if(at)blast(g,s.weaponId,at,scaled('area','radius',s,98)*(s.bond?.radius||1),d,fire,0,0,'meteor');
     return true;
   },
   petal:(g,p,s,d)=>{
     const r=scaled('area','radius',s,135);
-    if(!targetNear(g,p,sizeOfArea(g,r)))return false;
-    for(const scale of [1,s.ultimate?.85:.52])blast(g,s.weaponId,p,r*scale,d,leaf,0,0,'thorn');
+    if(!s.bond?.fullBloom&&!targetNear(g,p,sizeOfArea(g,r)))return false;
+    for(const scale of [1,s.bond?.fullBloom?1:s.ultimate?.85:.52])blast(g,s.weaponId,p,r*scale,d,leaf,0,0,'thorn');
     return true;
   },
   tuning:(g,p,s,d)=>{
@@ -402,7 +406,7 @@ export const casts={
   },
   bolt:(g,p,s,d)=>waterBolts(g,p,s,d,s.ultimate),
   ring:(g,p,s,d)=>{
-    const radius=scaled('area','radius',s,s.ultimate?157:111);
+    const radius=scaled('area','radius',s,s.ultimate?157:111)*(s.bond?.radius||1);
     if(!targetNear(g,p,sizeOfArea(g,radius)+9))return false;
     blast(g,s.weaponId,p,radius,d,leaf,0,0,'leaf');return true;
   },
@@ -415,7 +419,7 @@ export const casts={
     const target=targetNear(g,p,380);
     if(!target)return false;
     s.angle=aimAt(p,target);
-    blast(g,s.weaponId,target,scaled('area','radius',s,s.ultimate?126:87),d,frost,s.ultimate?2.85:1.65,s.ultimate?.43:.32,'frost');
+    blast(g,s.weaponId,target,scaled('area','radius',s,s.ultimate?126:87),d,frost,(s.ultimate?2.85:1.65)+(s.bond?.freeze||0),s.ultimate?.43:.32,'frost');
     return true;
   },
   prism:(g,p,s,d)=>{
@@ -429,7 +433,7 @@ export const casts={
   chill:(g,p,s,d)=>{
     const radius=scaled('area','radius',s,s.ultimate?140:106);
     if(!targetNear(g,p,auraRadius(g,s)+9))return false;
-    blast(g,s.weaponId,p,radius,d,frost,s.ultimate?1.55:.86,.29);
+    blast(g,s.weaponId,p,radius,d,frost,(s.ultimate?1.55:.86)+(s.bond?.freeze||0),.29);
     return true;
   },
   repeater:(g,p,s,d)=>volley(g,p,s,d,{count:s.ultimate?5:3,spread:.115,
@@ -437,7 +441,8 @@ export const casts={
   chime:(g,p,s,d)=>!!arc(g,p,s,d,s.ultimate?4:2,241,false,'chime',440),
   beacon:(g,p,s,d)=>{
     place(g,{x:p.x,y:p.y,id:'beacon',damage:d,angle:0,wait:.45,pulse:0,
-      range:scaled('trap','radius',s,s.ultimate?126:94),life:lifeOfTrap(g,scaled('trap','duration',s,s.ultimate?9.2:6.4))});
+      range:scaled('trap','radius',s,s.ultimate?126:94)*(s.bond?.radius||1),
+      vsStar:s.bond?.vsStar,life:lifeOfTrap(g,scaled('trap','duration',s,s.ultimate?9.2:6.4))});
     return true;
   },
   crescent, vortex:wind, spring,
@@ -502,7 +507,8 @@ export function stepDeployments(game,dt){
     trap.age+=dt;trap.life-=dt;
     if(trap.age>.35&&targetNear(game,trap,trap.trigger||58)){
       game.hooks?.sound?.('boom',trap,1.5);
-      blast(game,trap.weaponId,trap,trap.r,trap.damage,fire,0,0,'mine');
+      const amount=trap.vsWounded?e=>trap.damage*(e.hp<e.maxHp?trap.vsWounded:1):trap.damage;
+      blast(game,trap.weaponId,trap,trap.r,amount,fire,0,0,'mine');
       return false;
     }
     return trap.life>0;
@@ -546,7 +552,8 @@ export function stepDeployments(game,dt){
     if(sentry.wait<=0){
       if(sentry.id==='beacon'||sentry.id==='sun'){
         if(targetNear(game,sentry,sizeOfArea(game,sentry.range)+15)){
-          blast(game,sentry.id,sentry,sentry.range,sentry.damage,leaf,.95,.24,sentry.id==='sun'?'sun':'lantern');
+          const amount=sentry.vsStar?e=>sentry.damage*(e.litUntil>game.time?sentry.vsStar:1):sentry.damage;
+          blast(game,sentry.id,sentry,sentry.range,amount,leaf,.95,.24,sentry.id==='sun'?'sun':'lantern');
         }
         sentry.pulse=.23;sentry.wait=1.1;
         return true;
@@ -565,7 +572,7 @@ export function stepDeployments(game,dt){
         for(let i=0;i<count&&next;i++){
           missile(game,sentry,aimAt(sentry,next),{weaponId:sentry.id,speed:460,size:5.5,
             damage:sentry.damage,life:Math.max(.64,(sentry.range||236)/460+.09),color:'#ffc069',art:'fxEmber',style,
-            special:group});
+            special:sentry.bond?{...group,bond:sentry.bond}:group});
           if(i+1<count){
             locked.add(next);
             next=targetNear(game,sentry,sentry.range||236,locked);

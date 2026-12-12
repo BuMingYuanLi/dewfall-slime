@@ -73,7 +73,7 @@ try{
  for(const b of bonds){
    const row=[b.name];
    for(const boss of [false,true]){
-     const run=()=>[0,1,2,3].reduce((n,i)=>n+measure([b.a,b.b],3,false,boss,i),0)/4;
+     const run=()=>[0,1,2,3].reduce((n,i)=>n+measure([b.a,b.b],b.fusion?5:3,b.fusion,boss,i),0)/4;
      enabled=false;const a=run();enabled=true;const c=run();
      row.push(a,c,((c/a-1)*100).toFixed(1)+'%');
    }

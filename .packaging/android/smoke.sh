@@ -25,7 +25,12 @@ adb shell settings put system user_rotation 1
 if [[ -e previous.apk ]]; then
   adb install previous.apk
 fi
+if [[ -e preview1.apk ]]; then
+  adb install preview1.apk
+  adb shell dumpsys package "$pkg" | grep versionName=0.2.0-preview.1
+fi
 adb install -r -t "$apk"
+adb shell dumpsys package "$pkg" | grep versionName=0.2.0-preview.2
 if [[ -e previous.apk ]]; then
   adb shell pm path com.bumingyuanli.dewfall.frontiers
   adb shell pm path "$pkg"

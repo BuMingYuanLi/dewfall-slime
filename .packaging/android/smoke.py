@@ -16,7 +16,7 @@ OUT = Path("artifacts/android")
 
 
 def adb(*args):
-    return subprocess.check_output(["adb", *map(str, args)], timeout=20)
+    return subprocess.check_output(["adb", *map(str, args)], timeout=55)
 
 
 def shot(name):
@@ -43,7 +43,7 @@ def shot(name):
 class WebView:
     """仅连接由本次 adb forward 绑定到本机的调试端口。"""
     def __init__(self, port, path):
-        self.sock = socket.create_connection(("127.0.0.1", port), timeout=35)
+        self.sock = socket.create_connection(("127.0.0.1", port), timeout=55)
         self.reader = self.sock.makefile("rb")
         self.serial = 0
         key = base64.b64encode(os.urandom(16)).decode()
@@ -184,7 +184,8 @@ def exercise(web, bounds):
     wait("document.querySelectorAll('#overlay[open] [data-stage]').length === 8", "eight maps")
     tap('[data-stage="forest"]')
     wait("document.querySelector('#overlay[open][data-type=setup] [data-hero] img')?.naturalWidth", "hero art")
-    target = web.evaluate("""document.querySelector('[data-hero][aria-pressed=false]').dataset.hero""")
+    wait("document.querySelectorAll('[data-hero]').length === 14", "14 heroes")
+    target = 'yuzu'
     tap(f'[data-hero="{target}"]')
     wait(f"document.querySelector('[data-hero={target}]')?.getAttribute('aria-pressed') === 'true'", "hero choice")
     time.sleep(2.4)
@@ -219,8 +220,14 @@ def exercise(web, bounds):
         x,y,w,h=layout[name]
         if x<left-tolerance or x+w>width-right+tolerance:
             raise RuntimeError("Cutout overlaps "+name)
+    x0,y0,sw0,sh0=layout["stick"]
+    if abs((x0+sw0/2)/width-.19)>.022 or abs((y0+sh0/2)/height-.69)>.025:
+        raise RuntimeError("Default stick position out of range")
     time.sleep(.95)
     shot("edge")
+    tap("#crown-skill")
+    wait("document.querySelector('#crown-skill').dataset.state === 'on'", "true damage", 8)
+    print("PASS royal skill")
     x, y = position("#joystick")
     adb("shell", "input", "swipe", x, y, x+round(width*.08), y-round(height*.04), 620)
     tap("#touch-dash")

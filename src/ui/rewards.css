@@ -65,3 +65,26 @@
 .bond-info b,.option .route.bond.ready{color:#89f5d1}
 .bond-info small{display:block;color:#d2e0c2;font-size:.93em;line-height:1.5}
 .bond-info p{margin:0}
+
+.lead-skill{color:#ffdf96}
+.option .recommend{display:block;grid-column:1/-1;color:#ffe69c;font-weight:700;line-height:1.35;letter-spacing:.01em;font-size:.84em;overflow-wrap:anywhere}
+.option:has(.recommend){border-color:#e6c879;box-shadow:inset 0 0 0 1px #fff0a74a,inset 0 0 32px #f4c05b12}
+@media(orientation:landscape) and (max-height:510px){
+  .touch-layout .option .recommend{font-size:clamp(10px,2.9dvh,13px)}
+  .touch-layout .draft-head{font-size:clamp(10px,3dvh,13px);gap:4px}
+  .touch-layout .option:has(.recommend){row-gap:3px}
+}
+@media(max-width:575px){.lead-skill{display:none}}
+
+/* 最高增伤角标浮在选牌区域内，不改变触摸目标和重抽按钮的位置。 */
+.draft-slot .option{position:relative}
+.draft-slot .option:has(.recommend){border-color:#8ecfc48c;box-shadow:inset 0 0 0 1px #61fbd218}
+.draft-slot .option .recommend{color:#89eed2}
+.draft-slot .option:has(.best-damage){border-color:#f9d581;box-shadow:inset 0 0 0 1px #f8cf6c7d,inset 0 0 22px #ffb32c12}
+.option .best-damage{
+  position:absolute;right:.32em;top:-.8em;white-space:nowrap;pointer-events:none;
+  background:linear-gradient(#fff1ad,#ecb954);color:#472911;font-weight:800;
+  padding:.11em .55em;border:1px solid #fff2bc;border-radius:1em;
+  text-shadow:none;box-shadow:0 2px 4px #07102586;font-size:clamp(10px,1.42vw,13px);line-height:1.24
+}
+#overlay[data-type=choice] .draft-head{margin-bottom:max(14px,1.1em)}

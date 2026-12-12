@@ -18,6 +18,10 @@ bash .packaging/android/build.sh
 ## 验收
 
 - `node tests/mobile-input.mjs` 单独测试双指、轻推、滑出、取消、应用失焦和键盘。
-- `bash .packaging/android/smoke.sh` 在已启动的 Android 15 Google APIs 模拟器里安装并测试。使用 adb、Python 3 和 Pillow 或 ImageMagick。测试用启动参数只在匹配的 Google 模拟器上启用 WebView 调试。真实手机不需要开发者模式。
-- 在首页进入回声森林，选择史莱姆，确认战斗计时、滑动、闪避冷却和暂停恢复。截图保存在 `artifacts/android/`。
-- [本版测试](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49007019091)和[画面记录](../../docs/playtest/README.md)包含浏览器触控、安卓打包、模拟器实测。具体手机的触控延迟和帧率还需实机验证。
+- `bash .packaging/android/smoke.sh` 在已启动的 Android 14 或 15 Google APIs 模拟器里安装并测试。使用 adb、Python 3 和 Pillow 或 ImageMagick。测试用启动参数只在匹配的 Google 模拟器上启用 WebView 调试。真实手机不需要开发者模式。
+- 当目录中有 `previous.apk` 和 `preview1.apk` 时，先安装旧版和试玩 1，再原地更新到试玩 2，检查版本号和双包共存。
+- 在首页进入回声森林，检查 14 位角色并选择魔王兔，手动启动王权，确认战斗计时、滑动、闪避冷却和暂停恢复。截图保存在 `artifacts/android/`。
+- [本版测试](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49012598676)、[安卓 14 触控](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49013267935)、[安卓 15 覆盖安装](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49013582665)和[画面记录](../../docs/playtest/README.md)包含浏览器触控、安卓打包、模拟器实测。具体手机的触控延迟和帧率还需实机验证。
+
+
+打包任务中的默认 Android 15 模拟器曾发生 adb 断连。上面的安卓 14 和安卓 15 独立任务直接安装原任务生成的相同 APK，分别复测了触控和更新。模拟器表现不能代表每台手机。

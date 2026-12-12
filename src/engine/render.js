@@ -1,3 +1,5 @@
+import {drawDoll} from './bunny-doll.js';
+import {bondArt} from './bond-art.js';
 import {drawSignatures} from './signature-art.js';
 import {drawCreature} from './creature-models.js';
 import {obstacle} from './low-poly.js';
@@ -6,12 +8,11 @@ import {drawFrontier} from './frontiers.js';
 import {bakedPose} from './boss-frames.js';
 import {duelFloor,rails} from './duel.js';
 import {projectile,density,stamp} from './spell-paint.js';
-import {spells} from '../data/spell-art.js';
+import {muzzle} from './ink-kick.js';
 import {bounce,closedEyes} from './slime-motion.js';
 import {atmosphere,light} from './atmosphere.js';
 import {mantle,telegraph} from './boss-visuals.js';
 import {drawZones} from './encounters.js';
-import {ribbon} from './particles.js';
 import { art, artUrl, url, animations, propSizes, weaponModels, weaponMounts } from '../data/art.js';
 import { biomes } from '../data/stages.js';
 import { SIZE } from './terrain.js';
@@ -104,6 +105,7 @@ export class Renderer {
   }
   actor(entry,isPlayer,t,defeat=0,articulate=false){
     const x=this.x(entry.x), y=this.y(entry.y), z=this.zoom;
+    if(isPlayer&&entry.doll){drawDoll(this,entry,x,y,t,defeat);return;}
     const id=entry.art||'slime';
     const base=isPlayer?(id==='slimeGale'?63:52):entry.drawSize||entry.size;
     if(!isPlayer){
@@ -174,11 +176,12 @@ export class Renderer {
     const mount=weaponMounts[index];
     if(!mount)return;
     const [dx,dy,size]=mount, mirror=player.flip?-1:1,z=this.zoom;
-    const since=time-(skill.firedAt??-5), kick=Math.max(0,1-since/.23);
-    const angle=kick>0&&Number.isFinite(skill.angle)?skill.angle:(dx*mirror<0?Math.PI:0);
+    const since=time-(skill.firedAt??-5);
+    const kick=this.motion.matches?0:Math.max(0,1-since/.16)**2;
+    const angle=since<.25&&Number.isFinite(skill.angle)?skill.angle:(dx*mirror<0?Math.PI:0);
     const facing=Math.cos(angle)<0?-1:1;
-    const x=this.x(player.x)+(dx*mirror-Math.cos(angle)*3.5*kick)*z;
-    const y=this.y(player.y)+(-(this.bounce?.height||0)+dy-Math.sin(angle)*3*kick+Math.sin(time*7+index*.6)*1.8)*z;
+    const x=this.x(player.x)+(dx*mirror-Math.cos(angle)*8*kick)*z;
+    const y=this.y(player.y)+(-(this.bounce?.height||0)+dy-Math.sin(angle)*5.5*kick+Math.sin(time*7+index*.6)*1.8)*z;
     const image=load(artUrl(weaponModels[id]));
     if(!image.complete||!image.naturalWidth)return;
     const ratio=image.naturalHeight/image.naturalWidth;
@@ -195,14 +198,10 @@ export class Renderer {
     c.strokeStyle='#075b9bdc';c.lineWidth=4.4*z;c.stroke();
     c.strokeStyle='#6cddf8a6';c.lineWidth=1.45*z;c.stroke();
     c.restore();
-    c.save();c.translate(x,y);c.rotate(turn*facing);c.scale(facing,1);
+    c.save();c.translate(x,y);c.rotate(turn*facing-kick*facing*.16);c.scale(facing,1);
     c.drawImage(image,-width/2,-height/2,width,height);
     // 发射闪光跟随手持层和后坐，不在史莱姆脚底生成。
-    if(since<.11&&!this.motion.matches){
-      const flash='fxInk_'+spells[id][0][0];
-      const length=width*(.54+since*4);
-      decal(c,asset(flash),width*.44+length*.3,-height*.09,length,length*.56,1-since/.11);
-    }
+    muzzle(this,id,since,width,height);
     c.restore();
   }
   pickup(item,time){
@@ -334,7 +333,7 @@ export class Renderer {
       rails(this,game.duel,asset);
     }
     const left=this.camera.x-size.width/2,top=this.camera.y-size.height/2;
-    this.fxDensity=density(game);
+    this.fxDensity=density(game);this.battleTime=game.time;
     paintFloor(this,game,asset);
     const chill=game.active.get('chill')||game.active.get('glacier');
     if(chill){
@@ -392,7 +391,7 @@ export class Renderer {
     for(const fx of game.fx) if(fx.kind==='corpse'&&this.visible(fx.x,fx.y,100)){
       depth.push({y:fx.y,paint:()=>this.actor(fx.target,false,t,1-fx.life/fx.max)});
     }
-    if(p.dash>0) for(let i=3;i>0;i--){
+    if(!p.doll&&p.dash>0) for(let i=3;i>0;i--){
       this.sprite(p.art,this.x(p.x-p.dx*i*18),this.y(p.y-p.dy*i*18),48-i*3,{alpha:.31-i*.06,flip:p.flip});
     }
     if(game.setup.hero==='blue'&&game.traitCount%3===2){
@@ -411,7 +410,7 @@ export class Renderer {
       }
       this.actor(p,true,t,game.status==='finished'&&p.hp===0?.55:0);
       if(covered)c.restore();
-      if(p.hp>0){
+      if(!p.doll&&p.hp>0){
         let index=0;
         for(const [id,skill] of game.active){
           if(actives[id].school==='shot')this.heldWeapon(p,id,skill,index++,t);
@@ -422,7 +421,7 @@ export class Renderer {
     // 保护脸部，脚底仍显示判定。场景、范围技能已在实体下方绘制。
     c.save();c.beginPath();c.rect(0,0,this.w,this.h);
     c.moveTo(this.x(p.x)+21*z,this.y(p.y)-22*z);
-    c.ellipse(this.x(p.x),this.y(p.y)-22*z,21*z,17*z,0,0,TAU);
+    c.ellipse(this.x(p.x),this.y(p.y)-(p.doll?35:22)*z,21*z,(p.doll?20:17)*z,0,0,TAU);
     c.clip('evenodd');
     if(p.shell){
       const x=this.x(p.x),y=this.y(p.y)-20*z;
@@ -445,6 +444,12 @@ export class Renderer {
       this.oval(x,y,31*z,28*z,'#ffe08ea6',1.4*z);
     }
     for(const e of game.targets){
+      if((e.weakUntil>t||e.drainUntil>t)&&this.visible(e.x,e.y,55)){
+        const x=this.x(e.x),y=this.y(e.y)-z*(e.boss?e.drawSize*.74:e.size*.86);
+        c.save();c.translate(x,y);c.scale(Math.max(.8,z),Math.max(.8,z));
+        c.beginPath();c.moveTo(-7,-4);c.lineTo(0,1);c.lineTo(7,-4);c.lineTo(7,1);c.lineTo(0,6);c.lineTo(-7,1);c.closePath();
+        c.lineWidth=2;c.strokeStyle='#28112d';c.stroke();c.fillStyle=e.drainUntil>t?'#ff7682':'#d7a0ff';c.fill();c.restore();
+      }
       if((e.freezeUntil>game.clock||e.rootUntil>game.clock)&&this.visible(e.x,e.y,60)){
         const ice=e.freezeUntil>game.clock;
         this.oval(this.x(e.x),this.y(e.y),e.size*.43*z,e.size*.23*z,ice?'#b6edff':'#93ed90',2*z);
@@ -468,15 +473,14 @@ export class Renderer {
     for(const shot of game.shots){
       if(shot.hostile||!this.visible(shot.x,shot.y,72))continue;
       const x=this.x(shot.x),y=this.y(shot.y)-8*z;
-      ribbon(this,shot,x,y);
       c.save();c.globalAlpha=.44+.56*this.fxDensity;
       projectile(this,asset,shot,x,y,Math.atan2(shot.vy*Y,shot.vx),t);
-      this.oval(x,y,shot.r*z*.57,shot.r*z*.43,'#fffde1');
       c.restore();
     }
     // 春蕊在高大树冠之后、敌方预警之前绘制，避免可收集目标被遮住。
     drawFrontier(this,game,true);
     paintEffects(this,game,asset);
+    bondArt(this,game);
     atmosphere(this,game);
     paintWeather(c,this.w,this.h,t,game.stage.event.kind,game.event.intensity,this.motion.matches,game.event.angle);
     // 天气、伤害数字、召唤物都不能盖住预警。先铺地面预告，再画射线和敌弹。
@@ -492,11 +496,9 @@ export class Renderer {
     c.restore();
     for(const shot of game.shots){
       if(!shot.hostile||!this.visible(shot.x,shot.y,72))continue;
-      const x=this.x(shot.x),y=this.y(shot.y)-8*z,r=shot.r*z;
+      const x=this.x(shot.x),y=this.y(shot.y)-8*z;
       const angle=Math.atan2(shot.vy*Y,shot.vx);
-      if(shot.bossType)projectile(this,asset,shot,x,y,angle,t);
-      else decal(c,asset(shot.art||'fxEmber'),x-Math.cos(angle)*r*.65,y-Math.sin(angle)*r*.65,r*4,r*2,.91,angle);
-      ribbon(this,shot,x,y);
+      projectile(this,asset,shot,x,y,angle,t);
     }
     if(game.prize)this.indicator(game.prize);
   }

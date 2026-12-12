@@ -1,0 +1,43 @@
+import {swordArts,swordTraits,swordPairs} from '../data/swords.js';
+import {fieldTypes} from '../data/fields.js';
+import {stages,enemies} from '../data/stages.js';
+import {actives,passives,schools,recipes,PASSIVE_SLOTS,MAX_LEVEL} from '../data/skills.js';
+import {weaponIcon,passiveIcon} from '../data/art.js';
+import {bondGuide} from './bonds.js';
+import {resistance,typeLabel} from './crown.js';
+
+function damageGuide(){
+  const tables=Object.values(stages).map(s=>'<details><summary>'+s.name+' · 双防</summary><table class="guard-table">'+
+    [...s.mobs,...s.bosses,s.finalBoss].map(type=>'<tr><td>'+enemies[type].name+'</td><td>'+resistance(type)+'</td></tr>').join('')+'</table></details>').join('');
+  return '<h3>攻击属性</h3><p>物理攻击受物防减免，法术攻击受法抗减免。融合沿用第一件材料的属性。全图炸弹为物理，遗物与其他角色特性为法术。敌人的近战、冲撞通常为物理，弹幕和脉冲为法术。</p>'+
+    '<p>彩蛋角色魔王兔自带物理剑术「斜月剑舞」，交替斜斩并穿插横扫、竖劈。靠近敌人自动起手。点击王权或按 E，15 秒内所有伤害转为真伤，无视双防。冷却从开启时算起，共 45 秒。绯红色的「真」表示穿防命中。</p>'+tables;
+}
+export function showGuide(modal){
+  modal('guide','冒险图鉴','<h3>移动与战斗</h3><p>使用 WASD、方向键或触屏摇杆移动，按空格或闪避键加速避开攻击。法术自动施放。收集经验结晶，在三项随机强化中选择一项。</p>'+
+    '<p>每张卡下方可单独重抽，每局共享两次基础机会，命运书签可增加次数。升级时更容易遇到已有武器的融合搭档。暂停后可查看当前配方进度。</p>'+
+    '<p>连锁第一跳找不到邻近敌人时，伤害会部分回流到首个目标。同一轮齐射对同一敌人的后续弹体伤害降低，回镖返程重新计算。</p>'+
+    '<h3>地形互动</h3><p>踏入亮起的地标，跃潮带需顺箭头移动。暗下后需等待恢复并重新进入。进入首领单挑或王宫时清除地标效果。</p>'+
+    Object.values(fieldTypes).map(d=>'<p><strong style="color:'+d.color+'">'+d.name+'</strong>　'+d.text+' 每处间隔 '+d.recharge+' 秒。</p>').join('')+
+    '<h3>地图事件</h3>'+Object.values(stages).map(s=>'<p><strong>'+s.name+' · '+s.event.name+'</strong>　'+s.event.description+'</p>').join('')+
+    '<h3>旅舍与星门</h3><p>旅舍外观与奖励无关。从下方进入，走到中央揭晓随机事件。挑战模式只会遇到本地事件。无尽模式还可跨图或进入蚀星王宫，首领警报、战斗与领奖期间星门关闭。露滴身边出现三颗水珠时，下次闪避触发浪返。</p>'+
+    damageGuide()+'<details><summary>魔王兔专属剑术与心法</summary>'+swordGuide()+'</details><h3>武器</h3><p>射击升级增加弹数和穿透，范围升级扩大半径并加快施放，连锁升级增加起始路数和每路跳跃，召唤升级增加绕身伙伴，放置升级延长存在时间、扩大射程并加快布设。</p>'+
+    '<div class="book-tabs">'+Object.entries(schools).map(([id,s])=>'<button data-school="'+id+'" aria-pressed="'+(id==='shot')+'">'+s[0]+'</button>').join('')+'</div>'+
+    '<div class="armory">'+Object.entries(actives).map(([id,d])=>{
+      const school=schools[d.school];
+      const info=d.school==='fusion'?recipes.find(r=>r.to===id).from.map(a=>actives[a].name).join(' ＋ '):'终极 · '+d.ultimate+'　'+d.evolved;
+      return '<div data-branch="'+d.school+'" '+(d.school==='shot'?'':'hidden')+' class="armory-entry"><img src="'+weaponIcon(id)+'" alt=""><span><strong>'+d.name+'</strong><small>'+school[0]+' · '+typeLabel(id)+' · '+d.text+'</small><small class="book-detail">'+info+'</small></span></div>';
+    }).join('')+'</div>'+
+    '<h3>被动技能</h3><p>每局最多装备 '+PASSIVE_SLOTS+' 项被动，每项最高 '+MAX_LEVEL+' 级。格子满后，升级只会出现已装备的被动。</p>'+
+    '<div class="armory">'+Object.entries(passives).map(([id,p])=>'<div class="armory-entry"><img src="'+passiveIcon(id)+
+      '" alt=""><span><strong>'+p.name+'</strong><small>'+(p.universal?'通用 · ':'')+p.text+'</small></span></div>').join('')+'</div>'+
+    bondGuide()+'<h3>终极与融合</h3><p>法术达到五级后，后续升级有机会出现终极状态。配方中的两门法术都达到五级后，有机会将它们融合为一个终极法术，占用一个装备槽。</p><ul>'+
+    recipes.map(r=>'<li>'+r.from.map(id=>actives[id].name).join(' ＋ ')+' → '+actives[r.to].name+'</li>').join('')+
+    '</ul><h3>战场与宝箱</h3><p>森林雾沼降低步行速度。沙尘暴会减速并沿箭头推动角色，闪避可挣脱。月球陨雨要躲开星标。遗迹和金字塔可从下方进入，触碰紫箱直接选技能。高楼、车辆、岩石等障碍物会挡住移动和飞弹。撞开或用飞弹打破普通宝箱，可获得全图炸弹或全图磁铁。首领宝箱必得对应的专属遗物，另随机强化一项未满级技能。遗物不占格、仅本局生效，重复时回复 18 点生命并增加 1 次重抽。</p>');
+}
+
+
+export function swordGuide(){
+  const list=(items,passive)=>Object.entries(items).map(([id,s])=>'<div class="armory-entry"><img alt="" src="'+(passive?passiveIcon(id):weaponIcon(id))+'"><span><strong>'+s.name+(passive?'':' · '+typeLabel(id))+'</strong><small>'+s.text+'</small></span></div>').join('');
+  return '<p>剑术和心法各有五格，每项最高五级。封锋和夺势取较强的减攻效果。</p><div class="armory">'+list(swordArts,false)+list(swordTraits,true)+'</div>'+
+    swordPairs.map(b=>'<p>'+b.name+' · '+swordArts[b.a].name+' ＋ '+swordArts[b.b].name+'<br>'+b.text+'</p>').join('');
+}
