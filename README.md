@@ -6,6 +6,20 @@
 
 ![月球首领战](docs/moon-duel.png)
 
+## 安卓横屏版
+
+[下载安卓 APK](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.1.0-frontiers.1/Dewfall-Slime-Android.apk) · [版本与校验文件](https://github.com/BuMingYuanLi/dewfall-slime/releases/tag/v0.1.0-frontiers.1)
+
+![安卓模拟器中的回声森林实战](docs/android-battle.jpg)
+
+安装后打开「露鸣之森」，横握手机即可游玩。游戏资源随安装包提供，不需要另外架设服务器。系统最低安装版本为 Android 8.0，建议保持 Android 系统 WebView 为较新版本。安卓应用和浏览器各自保留进度，卸载应用会清掉本机应用存档。
+
+- 左手轻推慢走，推到底全速。左侧摇杆边缘也能接住落指。
+- 右手点闪避，左手可以同时继续移动。轻推时也能闪避完整距离，圆环与倒计时显示还需等待多久。
+- 点右上角暂停或使用安卓返回键。切到后台会暂停游戏，回到前台后点「继续冒险」恢复。
+
+[查看安卓打包与验收方法](.packaging/android/README.md)
+
 ## 互动地形
 
 ![冒险中的八种地标与触发提示](docs/fields.jpg)

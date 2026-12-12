@@ -199,7 +199,10 @@ export class Run {
     const p=this.player;
     if(p.dashWait>0) return;
     leaveFrost(this);
-    if(input.x||input.y){p.dx=input.x;p.dy=input.y;}
+    // 轻推后松手也按上次朝向完整闪避，避免模拟摇杆的幅度缩短闪避距离。
+    const axis=input.x||input.y?input:{x:p.dx,y:p.dy};
+    const len=Math.hypot(axis.x,axis.y)||1;
+    p.dx=axis.x/len;p.dy=axis.y/len;
     p.dash=.21;p.dashWait=p.dashDuration=(1.9+this.buffs.dash-(this.passive.get('quickstep')||0)*.13)*(p.tailwind?.5:1);p.invuln=Math.max(p.invuln,.25);
     if(this.passive.has('rush'))p.rush=1.5;
     if(this.setup.hero==='pearl')p.surge=1;

@@ -1,0 +1,205 @@
+/* 横屏战斗只使用 WebView 的可见区域。系统边距由外层窗口处理，浏览器沿用安全区。 */
+@media (orientation:landscape){
+  .touch-layout #playfield{
+    --stick:clamp(90px,min(17vw,29dvh),156px);
+    --thumb-edge:calc(var(--edge) + clamp(13px,3.3vw,60px));
+    --thumb-base:calc(var(--bottom) + clamp(14px,5dvh,52px));
+    --dash-size:clamp(74px,calc(var(--stick)*.79),124px);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .touch-layout #hud{
+    --pad:clamp(5px,1.8dvh,16px);
+    --head:clamp(46px,min(8vw,12dvh),66px);
+    --subtop:calc(var(--pad) + var(--head) + 5px);
+    --gear:clamp(19px,min(4.2vw,8dvh),43px);
+    --rim:#edc884c4;
+    --glass:linear-gradient(165deg,#194661eb,#0a2239f5 52%,#061329eb);
+    --edge-light:inset 0 0 0 2px #031326ab,inset 0 0 0 3px #ffe09824,0 2px 5px #010a1970;
+    font-size:clamp(11px,min(1.87vw,3.15dvh),16px);
+    font-variant-numeric:tabular-nums;
+  }
+  .touch-layout #hud .hud-head{
+    padding:var(--pad) 0 0;gap:.5em;align-items:center;height:calc(var(--pad) + var(--head));
+    grid-template-columns:minmax(0,1fr) min(20em,37%) minmax(0,1fr);
+  }
+  .touch-layout #hud .hud-vital{
+    height:calc(var(--head) - 4px);max-width:min(16.8em,calc(100% - 1.13em));min-width:0;
+    padding:0 .86em 0 4.15em;border-radius:3em .68em 1.36em 3em;
+  }
+  .touch-layout #hud .hud-vital figure{width:4.65em;height:4.65em;left:-.38em}
+  .touch-layout #hud #hud-portrait{width:59%;height:59%;filter:none}
+  .touch-layout #hud .hud-vital>div{
+    min-width:0;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:.27em;white-space:nowrap;
+  }
+  .touch-layout #hud #level{font-size:1.04em;line-height:1.18}
+  .touch-layout #hud #health-text{font-size:1em;line-height:1.18;text-align:right;color:#effff4}
+  .touch-layout #hud .health,.touch-layout #hud .xp-strip{grid-column:1/-1}
+  .touch-layout #hud .health{height:.66em;margin:.25em 0 .29em}
+  .touch-layout #hud .xp-strip{height:.32em;margin:0 .22em 0 0}
+  .touch-layout #hud.low-life #health-text{color:#ffb394}
+  .touch-layout #hud .wave-panel{
+    width:100%;height:var(--head);align-content:center;padding:0 .65em;gap:.09em .4em;
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    border-radius:.6em .6em 1.44em 1.44em;
+  }
+  .touch-layout #hud .wave-panel:before,.touch-layout #hud .wave-panel:after{width:1.55em;top:.3em}
+  .touch-layout #hud #phase,.touch-layout #hud #boss-count{
+    font:600 .97em/1.12 var(--sans);text-wrap:balance;color:#daf8ee;
+  }
+  .touch-layout #hud #phase{grid-column:1;grid-row:1}
+  .touch-layout #hud #boss-count{grid-column:3;grid-row:1}
+  .touch-layout #hud #time{
+    grid-row:1;grid-column:2;font:750 1.71em/1 var(--sans);
+    font-variant-numeric:tabular-nums;letter-spacing:.015em;color:#ffebba;
+  }
+  .touch-layout #hud #next-alert{font-size:.96em;line-height:1.18;letter-spacing:.015em;margin:0}
+  .touch-layout #hud #next-alert:before,.touch-layout #hud #next-alert:after{padding:0 .49em}
+  .touch-layout #hud #next-alert.soon{color:#ffbb85;font-weight:800}
+  .touch-layout #hud .hud-tools{padding:0;gap:.42em}
+  .touch-layout #hud .hud-tools button{
+    width:var(--head);height:var(--head);touch-action:manipulation;
+    transform:none;filter:none;transition:none;color:#ffebba;
+  }
+  .touch-layout #hud .hud-tools svg{width:46%;height:46%;stroke-width:2}
+  .touch-layout #hud .hud-tools [data-action=pause] svg{stroke-width:3.4}
+  .touch-layout #hud .hud-tools button:active{background:#25646c;border-color:#a2fff4}
+  .touch-layout #hud #kill-count{font-size:1em;padding:.55em .77em;font-weight:650}
+
+  /* 状态与地形各占一侧，首领、预告和临时提示只使用中部。 */
+  .touch-layout #hud #condition,.touch-layout #hud #field-hint{
+    top:var(--subtop);margin:0;max-width:26%;font-size:1em;line-height:1.35;
+    padding:.34em .67em;font-weight:600;overflow-wrap:anywhere;text-wrap:balance;
+  }
+  .touch-layout #hud #condition{
+    left:0;background:linear-gradient(90deg,#041528f0,#082238ca);border-radius:0 .55em .55em 0;
+  }
+  .touch-layout #hud #field-hint{
+    right:0;background:linear-gradient(90deg,#082238ca,#041528f0);border-radius:.55em 0 0 .55em;
+  }
+  .touch-layout #hud #boss-bar{
+    width:min(46%,32em);padding:.2em 1.25em .47em;margin:.18em auto 0;line-height:1.2;
+    background:linear-gradient(90deg,transparent,#190d23eb 9% 91%,transparent);
+  }
+  .touch-layout #hud #boss-name{font:700 1em/1.26 var(--sans);text-wrap:balance}
+  .touch-layout #hud #boss-percent{margin-left:.46em;font-size:1em}
+  .touch-layout #hud #boss-bar div{height:.63em;margin-top:.32em}
+  .touch-layout #hud #boss-bar:before,.touch-layout #hud #boss-bar:after{width:.72em;height:.72em;bottom:.43em}
+  .touch-layout #hud #incoming:not([hidden]),.touch-layout #hud #notice{
+    top:var(--subtop);left:50%;transform:translateX(-50%);width:max-content;max-width:46%;
+    font-size:1em;line-height:1.3;animation:none;padding:.39em 1em;gap:.62em;text-wrap:balance;
+    background:linear-gradient(90deg,transparent,#04172bec 7% 93%,transparent);
+  }
+  .touch-layout #hud #incoming img{width:3.6em;height:3.6em}
+  .touch-layout #hud #incoming b{font-size:1.29em}
+  .touch-layout #hud #notice strong{color:#ffe2a4;font-size:1.08em}
+  .touch-layout #hud #notice small,.touch-layout #hud #incoming small{
+    font-size:.97em;line-height:1.34;margin-top:.14em;color:#ecf8fc;
+  }
+  .touch-layout #hud:has(#boss-bar:not([hidden])) #notice{
+    top:auto;bottom:calc(var(--bottom) + var(--gear) + 2em);
+    left:50%;transform:translateX(-50%);max-width:46%;padding:.39em 1em;
+  }
+
+  /* 武器与被动放在双拇指之间。徽标与等级留出各自的空间。 */
+  .touch-layout #hud .hud-foot{left:0;right:0;bottom:calc(var(--bottom) + var(--pad));justify-content:center}
+  .touch-layout #hud .loadout{
+    font-size:inherit;max-width:none;gap:.66em;padding:.36em .72em .48em;
+    border-radius:.64em 1.08em .64em 1.08em;background:linear-gradient(#13374bd9,#051428de);
+  }
+  .touch-layout #hud #skill-slots,.touch-layout #hud #passive-slots{gap:.38em}
+  .touch-layout #hud .slot{width:var(--gear);height:var(--gear);border-radius:.55em .24em}
+  .touch-layout #hud .passive-loadout{padding:0 0 0 .66em}
+  .touch-layout #hud #passive-count{display:none}
+  .touch-layout #hud .passive-slot{width:calc(var(--gear)*.78);height:calc(var(--gear)*.78)}
+  .touch-layout #hud .slot img,.touch-layout #hud .passive-slot img{filter:none;width:88%;height:88%}
+  .touch-layout #hud .slot[data-tier]:after,.touch-layout #hud .passive-slot[data-tier]:after{
+    font:750 max(9px,.78em)/1.21 var(--sans);min-width:1.27em;bottom:-.3em;right:-.32em;
+  }
+  .touch-layout #hud .slot[data-tier="✦"]:after{background:#f8d188;color:#11203a;text-shadow:none}
+  .touch-layout #hud .slot:not([data-tier]),.touch-layout #hud .passive-slot:not([data-tier]){
+    color:#7a99a9;background:#0316256e;border-color:#739ab866;
+  }
+
+  /* 移动盘为青色罗盘，闪避键为琥珀色。按下时只改变内部亮度，热区和摇杆行程不变。 */
+  .touch-layout #playfield #joystick,.touch-layout #playfield #touch-dash{
+    pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;isolation:isolate;
+  }
+  .touch-layout #playfield #joystick{
+    left:var(--thumb-edge);bottom:var(--thumb-base);width:var(--stick);height:var(--stick);
+    background:radial-gradient(circle,#06203459 33%,#0c334c87 57%,#0a1c349c 58% 66%,#8deae75c 67% 68%,#0315288a 69%);
+    border:1px solid #baf4eee0;
+    box-shadow:0 2px 6px #00131f70,inset 0 0 0 2px #03182f59;
+  }
+  .touch-layout #playfield #joystick:before{
+    content:"";position:absolute;inset:3%;pointer-events:none;
+    background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23c9fffc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M44 10l6-4 6 4M44 90l6 4 6-4M10 44l-4 6 4 6M90 44l4 6-4 6'/%3E%3Cpath d='M19 19l3 3m56 56 3 3M81 19l-3 3M22 78l-3 3' stroke-opacity='.56'/%3E%3C/svg%3E");
+  }
+  .touch-layout #playfield #joystick i{
+    width:40%;height:40%;border:1.6px solid #d5fff7;
+    background:radial-gradient(ellipse at 37% 20%,#f0fff7 0%,#81e9de 20%,#2397a1 56%,#0e516e 86%);
+    box-shadow:0 2px 6px #021428ad,inset 0 0 0 2px #0d546c5c;
+  }
+  .touch-layout #playfield #joystick.is-pressed i{box-shadow:0 0 0 4px #61fff34a,0 2px 7px #021428d9}
+  .touch-layout #playfield #touch-dash{
+    right:calc(var(--thumb-edge) + 1vw);bottom:calc(var(--thumb-base) + 1.9dvh);
+    width:var(--dash-size);height:var(--dash-size);padding:0;opacity:1;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:clamp(12px,calc(var(--dash-size)*.16),18px);font-weight:750;
+    border:1.6px solid #ffe5a7;color:#fff0c0;text-shadow:0 1px 3px #2a1404;
+    background:radial-gradient(circle at 50% 38%,#c379309e,transparent 65%),linear-gradient(#603a29eb,#341e26ef);
+    box-shadow:0 2px 8px #160c22a1,inset 0 0 0 2px #562c2e;
+  }
+  .touch-layout #playfield #touch-dash:before{
+    content:"";position:absolute;inset:3px;border-radius:50%;pointer-events:none;
+    background:conic-gradient(#ffde84 var(--ready,100%),#101a2d9e 0);
+    -webkit-mask:radial-gradient(circle,transparent 61%,#000 63%);
+    mask:radial-gradient(circle,transparent 61%,#000 63%);
+  }
+  .touch-layout #playfield #touch-dash svg{
+    width:41%;height:41%;stroke-width:1.3;fill:#ffd36a;stroke:#fff1b9;
+  }
+  .touch-layout #playfield #touch-dash small{font-size:1em;line-height:1.18;font-variant-numeric:tabular-nums}
+  .touch-layout #playfield #touch-dash.cooldown{
+    color:#f5f6fc;background:linear-gradient(#2a3e50e6,#091b30f0);
+    box-shadow:0 2px 4px #06152580;border-color:#94aeb6;
+  }
+  .touch-layout #playfield #touch-dash.cooldown svg{fill:#93b1bc;stroke:#d0e3e9}
+  .touch-layout #playfield #touch-dash.is-pressed{
+    border-color:#fff9cf;box-shadow:0 0 0 4px #ffdc805e,inset 0 0 12px #ffdc8061;
+  }
+}
+
+@media (orientation:landscape) and (max-width:780px){
+  .touch-layout #hud .wave-panel:before,.touch-layout #hud .wave-panel:after,
+  .touch-layout #hud .hud-tools span:before{display:none}
+  .touch-layout #hud .hud-vital{max-width:100%}
+  .touch-layout #hud .hud-tools{gap:.32em}
+  .touch-layout #hud #kill-count{padding:.43em .54em}
+}
+@media (orientation:landscape) and (max-width:610px){
+  .touch-layout #hud{--head:44px;--gear:clamp(18px,3.95vw,24px);font-size:11px}
+  .touch-layout #hud .hud-vital{padding:0 .55em 0 3.26em}
+  .touch-layout #hud .hud-vital figure{width:3.94em;height:3.94em;left:-.5em}
+  .touch-layout #hud #level,.touch-layout #hud #health-text{font-size:.95em}
+  .touch-layout #hud #kill-count{padding:.45em;font-size:.93em}
+  .touch-layout #hud .wave-panel{padding-inline:.22em;column-gap:.16em}
+  .touch-layout #hud #time{font-size:1.53em}
+  .touch-layout #hud #phase,.touch-layout #hud #boss-count,.touch-layout #hud #next-alert{font-size:.92em}
+  .touch-layout #hud #next-alert:before,.touch-layout #hud #next-alert:after{display:none}
+  .touch-layout #hud .loadout{padding:.3em .48em .46em;gap:.48em}
+  .touch-layout #hud .passive-loadout{padding-left:.48em}
+  .touch-layout #hud #skill-slots,.touch-layout #hud #passive-slots{gap:.27em}
+}
+@media (orientation:landscape) and (max-width:550px){
+  .touch-layout #hud .hud-tools .sound-toggle{display:none}
+}
+@media (orientation:landscape) and (max-width:470px){
+  .touch-layout #hud .hud-vital{padding:0 .57em;border-radius:.65em}
+  .touch-layout #hud .hud-vital figure{display:none}
+  .touch-layout #hud #time{font-size:1.32em}
+  .touch-layout #hud .loadout{flex-direction:column;padding:.23em .45em .4em;gap:.45em}
+  .touch-layout #hud .passive-loadout{padding:0;border:0}
+  .touch-layout #hud .passive-slot{width:var(--gear);height:var(--gear)}
+  .touch-layout #hud:has(#boss-bar:not([hidden])) #notice{bottom:calc(var(--bottom) + var(--gear)*2 + 2em)}
+}
