@@ -1,3 +1,4 @@
+import {waveHp} from './threat.js';
 import {copyPoise,stepPoise} from './poise.js';
 import {newWhirl} from './whirl-chance.js';
 import { Run } from './run.js';
@@ -57,10 +58,11 @@ function formation(g,s){
     const def=enemies[type],[x,y]=offsets[i];
     // 主要靶按相同血线从当前血量进入斩杀期，避免高伤方案提前清场。
     // 群战保留一只按本关生命生成的小怪，供击杀、羽爆与遗物结算。
-    const expendable=count>1&&i===1;
-    const maxHp=expendable?Math.round(def.hp*phase.hp):1e8;
+    const elite=boss?null:s.eliteStates?.[i];
+    const expendable=count>1&&i===1&&!elite;
+    const maxHp=expendable?waveHp(Math.round(def.hp*phase.hp*(1+(s.round||0)*.44)),g.clock):1e8;
     g.targets.push({type,boss,poise:boss?copyPoise(s.poise):null,damage:def.damage,size:def.size,float:def.float,x:range+x,y,maxHp,hp:maxHp,
-      expendable,start:clamp(s.enemyHpRatio??1,.05,1)});
+      ...elite,expendable,start:clamp(s.enemyHpRatio??1,.05,1)});
   }
   return Math.min(110,range*.6);
 }

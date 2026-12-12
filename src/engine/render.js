@@ -1,3 +1,4 @@
+import {drawEliteLinks} from './elite-art.js';
 import {paintRoyalDew} from './royal-dew.js';
 import {drawDoll} from './bunny-doll.js';
 import {bondArt} from './bond-art.js';
@@ -381,6 +382,7 @@ export class Renderer {
     }
     // Near the slime, articulate the closest attack windups. All enemies
     // still play the lightweight gait and attack phases wherever visible.
+    drawEliteLinks(this,game);
     const morphs=new Set(game.targets.filter(e=>e.monsterAction&&this.visible(e.x,e.y,35))
       .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).slice(0,6));
     for(const e of game.targets){

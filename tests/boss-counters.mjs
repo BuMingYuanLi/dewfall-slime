@@ -13,7 +13,7 @@ for(const stage of Object.values(stages))for(const type of [...stage.bosses,stag
     const g=new Run(stage,{},{notice(){},sound(){}});
     beginDuel(g);g.bossIndex=type===stage.finalBoss?5:3;
     const e=g.spawn(type,-177,22,true);
-    assert.equal(e.damage,enemies[type].damage);
+    assert(e.damage>enemies[type].damage&&e.damage<=41);
     e.enraged=rage;
     let hit=0;g.hurt=d=>{assert(d>0);hit++;};
     assert(startSignature(g,e));

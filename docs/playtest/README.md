@@ -1,3 +1,28 @@
+# 试玩 7 · 四十一战
+
+[横屏触控流程](https://github.com/BuMingYuanLi/dewfall-slime/actions/runs/49030456250)覆盖章节通关邀请、无尽满级入口、战败重试、依次打通 41 间、退出结算和原局恢复。为检查所有房间，浏览器脚本指定了配装、场景和击杀时刻。截图中的用时仅用于核对界面，实际战斗模拟见[试玩平衡](../试玩平衡.md)。
+
+![连战前说明](v7-intro.jpg)
+![第一战](v7-battle.jpg)
+![绯伞王专属殿堂](v7-room.jpg)
+![640 × 295 短屏](v7-small.jpg)
+![第 40 室的下一战按钮](v7-room40.jpg)
+![第 41 战蚀星宫主](v7-palace.jpg)
+![击败宫主后解锁返回](v7-final.jpg)
+
+## 精英机制
+
+![双生契合体](v7-fused.jpg)
+![分裂后互补双抗](v7-split.jpg)
+![决斗狂与护阵者](v7-pair.jpg)
+
+## Android 横屏
+
+![试玩 7 选角](phoneSetup7.jpg)
+![试玩 7 战斗](phoneBattle7.jpg)
+
+---
+
 # 试玩 6 · 赤冠统领和首领闪避
 
 ![两档精英、王权与倒木断枝](elites6.webp)

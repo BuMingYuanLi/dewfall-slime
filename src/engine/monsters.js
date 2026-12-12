@@ -28,7 +28,7 @@ function strike(game,enemy,action,move,barriers){
       const aim=angle+FAN_ANGLE*i;
       game.minionShots++;
       game.shots.push({x:enemy.x,y:enemy.y,vx:Math.cos(aim)*move.speed,vy:Math.sin(aim)*move.speed,
-        r:move.radius,damage:enemyPower(game,enemy)*(i?.64:.80),life:1.9,color:move.color,art:move.art||'fxEmber',hostile:true,minion:true});
+        r:move.radius,damage:enemyPower(game,enemy)*(enemy.isElite?(i?.88:1):.80),life:1.9,color:move.color,art:move.art||'fxEmber',hostile:true,minion:true});
     }
     burst(game,enemy.x,enemy.y-11,19,move.color,.28,move.art||'fxEmber',angle);
     return;
@@ -47,11 +47,11 @@ function strike(game,enemy,action,move,barriers){
         anticipate(enemy,p,dist(enemy,p),.55,103,barriers);
       if(!blockedBy(enemy,to,barriers))game.zones.push({x:to.x,y:to.y,r:heavy?78:69,
         wait:1.41,max:1.41,color:'#ff7765',style:heavy?'mine':'leaf',owner:enemy,
-        aftershock:true,physical:move.mode!=='pulse',damage:enemyPower(game,enemy)*.85});
+        aftershock:true,physical:move.mode!=='pulse',damage:enemyPower(game,enemy)*.90});
     }
     if(!blockedBy(enemy,pt,barriers))game.zones.push({...pt,r:heavy?move.radius+23:42,
       wait:.85,max:.85,color,style:heavy?'mine':'leaf',owner:enemy,aftershock:true,
-      physical:move.mode!=='pulse',damage:enemyPower(game,enemy)*.85});
+      physical:move.mode!=='pulse',damage:enemyPower(game,enemy)*.90});
   }
   if(dist(p,aim)<move.radius+9&&dist(enemy,p)<move.range+move.lunge+move.radius&&
      !blockedBy(enemy,p,barriers)&&!blockedBy(aim,p,barriers))game.hurt(enemyPower(game,enemy),move.mode==='pulse'?'magic':'physical');

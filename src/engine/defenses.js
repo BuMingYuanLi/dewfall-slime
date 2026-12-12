@@ -49,6 +49,7 @@ register({
 },true);
 
 export function defenseOf(type,enemy){
+  if(enemy?.eliteDefense)return enemy.eliteDefense;
   const profile=profiles.get(type);
   if(!profile)return undefended;
   const {base}=profile;

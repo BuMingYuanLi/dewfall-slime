@@ -1,3 +1,4 @@
+import {retireElites} from './wave-elites.js';
 import {enemyPower} from './sword-arts.js';
 import {collectRoyalDew} from './royal-dew.js';
 import {resetFields} from './fields.js';
@@ -57,6 +58,7 @@ export function visit(g,chunk){
 }
 
 function arrive(g,x,y){
+  retireElites(g);
   if(g.royalDew?.length)collectRoyalDew(g);
   g.player.whirlReturn=null;g.player.whirlArcs=null;
   resetFields(g);
@@ -96,23 +98,27 @@ export function resolvePortal(g,enter){
   g.offer();
 }
 
+export function spawnGuardian(g){
+  const boss=g.spawn('selene',g.player.x<0?205:-205,85,true);
+  boss.name=throneName;boss.guardian=true;boss.drawSize=365;
+  boss.hp=boss.maxHp=6*Math.round(boss.maxHp/6*(3.2+Math.min(3,g.level*.105))*1.20);
+  boss.damage*=1.26;boss.speed*=1.25;boss.arrival=.9;boss.attackWait=.16;
+  g.hooks.sound('boss');
+  return boss;
+}
+
 export function palaceStep(g,dt){
   const hall=g.palace;
   if(g.incoming){
     if((g.incoming.age+=dt)<4.6)return;
     g.incoming=null;
-    const p=g.player;
-    const boss=g.spawn('selene',p.x<0?205:-205,85,true);
-    boss.name=throneName;boss.guardian=true;boss.drawSize=365;
-    boss.hp=boss.maxHp=6*Math.round(boss.maxHp/6*(3.2+Math.min(3,g.level*.105))*1.20);
-    boss.damage*=1.4;boss.speed*=1.25;boss.arrival=.9;boss.attackWait=.65;
-    g.hooks.sound('boss');
+    spawnGuardian(g);
   }
   const boss=g.targets.find(e=>e.guardian&&!e.dead);
   if(!boss||boss.arrival>0||boss.poise?.left>0)return;
   if(!boss.action)boss.attackWait-=dt*.55;
   if((hall.beat-=dt)>0)return;
-  hall.beat=boss.enraged?3.6:5;
+  hall.beat=boss.enraged?3.15:4.1;
   const p=g.player,a=Math.atan2(p.y-boss.y,p.x-boss.x)+Math.PI/2;
   // 蚀星宫主没有常规围栏，改用王宫自身的落星系统。先压脚下，再用两侧金星夹出空隙。
   hall.orbit=!hall.orbit;

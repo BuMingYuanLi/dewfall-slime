@@ -53,11 +53,12 @@ export function startAttack(g,e,skill=nextMode(e),leg=0){
   }
   // 把连招末段之后的一部分走位时间移到收招，保留躲完再反击的时间。
   if(g.world.duelWalls&&!(leg+1<a.repeats)){
-    a.opening=e.enraged?.17:.31;
-    a.recovery+=a.opening;
+    a.opening=e.enraged?.09:.16;
+    a.recovery=e.pressure?Math.max(.32,recovery*(e.enraged?.61:.75)):recovery+a.opening;
   }
+  if(e.guardian)a.recovery=Math.max(.31,a.recovery*.70);
   if(skill==='summon'){
-    if(g.world.duelWalls)a.label='封印爆裂';
+    if(g.world.duelWalls||g.rush)a.label='封印爆裂';
     const n=e.enraged?4:3;
     a.gates=Array.from({length:n},(_,i)=>{
       const q=point(e,angle+(i-(n-1)/2)*1.04,164);
@@ -116,7 +117,7 @@ function fire(g,e,a){
   const cue={twin:'laser',trample:'rush',doubleLeap:'leap',nova:'pulse',fan:'spark',spiral:'pulse'}[skill]||skill;
   g.hooks?.sound?.(cue,e,skill==='twin'?.95:skill==='trample'?1.23:1);
   if(skill==='fan'||skill==='nova')bossAttack(g,e,a);
-  if(a.gates&&g.world.duelWalls){
+  if(a.gates&&(g.world.duelWalls||g.rush)){
     // 封场期间保留原召唤动作与节奏，改为延时爆裂，绝不生成援军。
     for(const q of a.gates)g.zones.push({...q,r:78,wait:1,max:1,color:spec.color,style:'meteor',damage:enemyPower(g,e),owner:e});
   }else if(a.gates){
@@ -184,7 +185,8 @@ export function stepAttack(g,e,dt){
     e.attackWait=e.phasePending?.39:
       g.world.duelWalls?(e.pattern==='cycle'?.94:1.27)*(e.enraged?.57:1)-(a.opening||0):
       (e.pattern==='cycle'?1.46:1.88)*(e.enraged?.63:1);
-    // 缩短不同招式间的空等，不缩短预警和收招破绽。
-    if(e.pressure&&!e.phasePending)e.attackWait=Math.max(.22,e.attackWait*(.90-.035*e.pressure));
+    // 每轮攻击后只留短暂移位，用下一招自己的前摇提示玩家。
+    if(e.pressure)e.attackWait=e.enraged?.08:.22-.02*e.pressure;
+    else if(e.guardian)e.attackWait=e.enraged?.16:.28;
   }
 }

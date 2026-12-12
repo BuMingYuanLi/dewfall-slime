@@ -1,3 +1,4 @@
+import {retireElites} from './wave-elites.js';
 import {arenaArt,arenaLands} from './arena-art.js';
 import {resetFields} from './fields.js';
 import {obstacle} from './low-poly.js';
@@ -24,6 +25,7 @@ export function clearSite(chunk,site,debris){
 }
 
 export function beginDuel(g){
+  retireElites(g);
   g.player.whirlReturn=null;g.player.whirlArcs=null;
   resetFields(g);
   const w=g.world,{x,y}=g.player;
@@ -82,9 +84,15 @@ export function duelFloor(v,d,asset){
   const c=v.ctx,z=v.zoom,x=v.x(d.left),y=v.y(d.top),w=1120*z,h=960*z*Y;
   const alpha=clamp(d.age/.85)*(1-clamp((d.exit||0)/.85));
   c.save();c.globalAlpha=alpha;
-  c.fillStyle='#03081486';c.fillRect(0,0,v.w,v.h);
   const drawn=arenaLands.includes(d.land),tile=drawn?arenaArt(d.land)?.floor:asset('floor_'+d.land);
-  if(drawn?tile?.width:tile.naturalWidth)c.drawImage(tile,x,y,w,h);
+  const ready=drawn?tile?.width:tile.naturalWidth;
+  if(d.standalone&&ready){
+    // 沿用本章竞技场纹理铺满超宽屏两翼，降低亮度使围栏仍是明确边界。
+    const scale=Math.max(v.w/w,v.h/h)*1.09;
+    c.drawImage(tile,(v.w-w*scale)/2,(v.h-h*scale)/2,w*scale,h*scale);
+  }
+  c.fillStyle=d.standalone?'#030814b9':'#03081486';c.fillRect(0,0,v.w,v.h);
+  if(ready)c.drawImage(tile,x,y,w,h);
   else{c.fillStyle='#163340';c.fillRect(x,y,w,h);}
   c.strokeStyle='#ffe4a0';c.lineWidth=2*z;c.strokeRect(x,y,w,h);c.restore();
 }

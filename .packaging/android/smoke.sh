@@ -29,7 +29,10 @@ if [[ -e preview1.apk ]]; then
   adb install preview1.apk
   adb shell dumpsys package "$pkg" | grep versionName=0.2.0-preview.1
 fi
-if [[ -e preview5.apk ]]; then
+if [[ -e preview6.apk ]]; then
+  adb install -r preview6.apk
+  adb shell dumpsys package "$pkg" | grep versionName=0.2.0-preview.6
+elif [[ -e preview5.apk ]]; then
   adb install -r preview5.apk
   adb shell dumpsys package "$pkg" | grep versionName=0.2.0-preview.5
 elif [[ -e preview4.apk ]]; then
@@ -43,7 +46,7 @@ elif [[ -e preview2.apk ]]; then
   adb shell dumpsys package "$pkg" | grep versionName=0.2.0-preview.2
 fi
 adb install -r -t "$apk"
-adb shell dumpsys package "$pkg" | grep versionName=0.2.0-preview.6
+adb shell dumpsys package "$pkg" | grep versionName=0.2.0-preview.7
 if [[ -e previous.apk ]]; then
   adb shell pm path com.bumingyuanli.dewfall.frontiers
   adb shell pm path "$pkg"

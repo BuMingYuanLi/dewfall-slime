@@ -51,7 +51,7 @@ export function hazards(g,dt){
     g.fx.push({kind:'signature',style:z.style,x:z.x,y:z.y,angle:0,r:z.r,life:.45,max:.45});
     // 炉火不触发武器被动，也不计入武器秒伤。
     if(z.vent)for(const mob of g.targets){
-      if(!mob.boss&&!mob.dead&&Math.hypot(mob.x-z.x,mob.y-z.y)<z.r)hit(g,mob,mob.maxHp*.65,z,null);
+      if(!mob.boss&&!mob.dead&&Math.hypot(mob.x-z.x,mob.y-z.y)<z.r)hit(g,mob,mob.maxHp*(mob.isElite?.15:.65),z,null);
     }
     if(Math.hypot(z.x-g.player.x,z.y-g.player.y)<z.r&&
        (!z.aftershock||!blockedBy(z,g.player,g.world.barriers)))g.hurt(z.damage,z.physical?'physical':'magic');

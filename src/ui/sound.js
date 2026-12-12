@@ -77,7 +77,7 @@ export class Sound {
     if(!this.ctx)return;
     const t=this.ctx.currentTime;
     fade(this.master,this.enabled?1:0,t,.015);
-    const quiet=this.mode==='paused'||this.mode==='choice'||this.mode==='finished';
+    const quiet=this.mode==='room'||this.mode==='paused'||this.mode==='choice'||this.mode==='finished';
     fade(this.music,this.levels.music*.008*(quiet?.34:1),t,.15);
     fade(this.ambient,this.levels.ambient*.01*(quiet?.22:1),t,.12);
     fade(this.effects,this.levels.effects*.01,t);
@@ -124,7 +124,7 @@ export class Sound {
     const track=mode==='finished'?scene:boss?.enraged?'rage':boss||g?.incoming?'boss':scene;
     const storm=Math.round((g?.event.intensity||0)*10)/10;
     if(mode!==this.mode){this.mode=mode;this.mix();
-      if(mode==='paused'||mode==='finished')for(const voice of this.live)voice.stop();}
+      if(mode==='room'||mode==='paused'||mode==='finished')for(const voice of this.live)voice.stop();}
     if(track!==this.track){this.track=track;this.score();}
     if(scene!==this.scene||storm!==this.storm){this.scene=scene;this.storm=storm;this.landscape();}
     if(g&&mode==='running'&&this.ctx&&this.enabled){

@@ -4,7 +4,17 @@
 
 使用 Node.js 24，在项目根目录执行 `node server.mjs` 后打开 [本地游戏](http://127.0.0.1:8765/)。Windows 也可双击 `启动游戏.cmd`。运行 `node tools/test.mjs` 检查代码。接手开发请先阅读 [AGENTS.md](./AGENTS.md)。
 
-[安装安卓试玩版](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.2.0-art-preview.6/Dewfall-Slime-Art-Preview.apk) · [羁绊与首领图鉴](docs/羁绊和首领图鉴.md) · [平衡实测](docs/试玩平衡.md) · [原版贴图、工程与安装包备份](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.1.0-frontiers.1/Dewfall-Slime-v0.1.0-Backup.zip)
+[安装安卓试玩版](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.2.0-art-preview.7/Dewfall-Slime-Art-Preview.apk) · [羁绊与首领图鉴](docs/羁绊和首领图鉴.md) · [平衡实测](docs/试玩平衡.md) · [原版贴图、工程与安装包备份](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.1.0-frontiers.1/Dewfall-Slime-v0.1.0-Backup.zip)
+
+## 试玩 7 · 首领连战与双生精英
+
+- **首领连战**共 41 战。依次挑战八章的 40 位首领，最后进入蚀星王宫。章节通关自动弹出邀请，无尽模式装满五项主动和五项被动、全部升到五级后，在暂停菜单进入。
+- 连战保留原局配装。每战满血起步、技能就绪，战后进入该首领的殿堂。赠礼只在下一战生效。战败可以重试本室，放弃会结束本局。击败宫主后才能返回原无尽进度或章节结算。
+- **精英**以即将登场的首领为基准。金冠类生命为三分之一，赤冠类为一半。双生契分裂为铁魄与灵魄，两者各有半个首领的生命。击破一方会清空另一方的物抗和法抗。
+- **首领**提高基础攻击并缩短招式间歇，保留预警和失衡反击窗口。普通怪的生命随战斗进程提高。
+- [查看连战房间与手机画面](docs/playtest/README.md) · [精英机制与连战奖励](docs/羁绊和首领图鉴.md) · [模拟条件和结果](docs/试玩平衡.md)
+
+![首领连战的绯伞王殿堂](docs/playtest/v7-room.jpg)
 
 ## 试玩 6 · 首领新招与赤冠统领
 

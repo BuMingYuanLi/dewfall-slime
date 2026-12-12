@@ -1,4 +1,4 @@
-import {crackPlate} from './wave-elites.js';
+import {crackPlate,rerollDuelist,protects} from './wave-elites.js';
 import {bossScale,strikePoise} from './poise.js';
 import { defenseOf, damageClass } from './defenses.js';
 import { blockedBy } from './barriers.js';
@@ -57,6 +57,7 @@ export function hit(game,target,amount,source=game.player,origin=true){
   else amount*=1-(kind==='physical'?def.armor:def.resist);
   // 先结算本次命中的有效伤害，再用剩余生命计算霜裂，避免过量伤害或重复归属。
   amount*=scale;
+  if(kind!=='true'&&protects(game,target))amount*=.65;
   if(target.plates>0)amount=crackPlate(game,target,amount);
   const effective=Math.min(target.hp,amount);
   game.damageLog?.record(origin,effective);
@@ -84,6 +85,7 @@ export function hit(game,target,amount,source=game.player,origin=true){
     x:target.x,y:target.y-15,text:Math.ceil(amount)+(critical?'!':''),
     color:farInk?'#c6b4ff':critical?'#ffab62':resonance?'#ecacff':target.boss?'#f1cc84':'#daf8e9',life:.55,max:.55});
   if(target.hp>0){
+    if(target.variant==='duelist'&&effective>0)rerollDuelist(target);
     if(target.boss)strikePoise(game,target,origin,pressure);
     return;
   }

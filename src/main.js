@@ -1,3 +1,4 @@
+import {rushUI} from './ui/gauntlet.js';
 import {showGuide,swordGuide} from './ui/guide.js';
 import {showReveal,hideReveal} from './ui/reveal.js';
 import {prepareSwordFX} from './engine/sword-prewarm.js';
@@ -209,14 +210,21 @@ function notice(title,text){
   noticeTimer=setTimeout(()=>{panel.hidden=true;},3000);
 }
 function result(won,run,seeds){
+  if(run.settled)return;
+  run.settled={won,seeds};
   sound.sync(run);sound.play(won?'win':'lose');
   input.clear();
   save.seeds+=seeds;saveUi();
+  if(won&&!run.endless)rush.intro();
+  else showResult(run);
+}
+function showResult(run){
+  const {won,seeds}=run.settled;
   const chapterIds=Object.keys(stages);
   const next=chapterIds[chapterIds.indexOf(run.stageId)+1];
   modal('result',run.endless?'无尽生存 · '+run.stage.name:won?run.stage.name+' · 通关':heroes[run.setup.hero].name+'回到了营地','<p>'+(
     run.endless?recordSurvival(run):won?'已击败本章全部首领。':'林种已经带回营地，可用来强化下一次冒险。')+
-    '</p><div class="results"><div><b>'+timeText(run.clock)+'</b><span>探索时长</span></div><div><b>'+run.kills+'</b><span>击败敌人</span></div><div><b>+'+seeds+'</b><span>获得林种'+(run.seedBonus?'（含丰收 +'+run.seedBonus+'）':'')+'</span></div></div>'+bondPanel(run)+relicPanel(run)+damageReport(run)+'<div class="modal-actions">'+
+    '</p><div class="results"><div><b>'+timeText(run.clock)+'</b><span>探索时长</span></div><div><b>'+run.kills+'</b><span>击败敌人</span></div><div><b>+'+seeds+'</b><span>获得林种'+(run.seedBonus?'（含丰收 +'+run.seedBonus+'）':'')+'</span></div></div>'+(won?rush.panel(run):'')+bondPanel(run)+relicPanel(run)+damageReport(run)+'<div class="modal-actions">'+
     action('leave','回到营地','secondary')+action('retry','重新挑战',won&&next?'secondary':'primary')+
     (won&&next?'<button class="primary" data-stage="'+next+'">进入下一章</button>':'')+'</div>',false);
 }
@@ -230,7 +238,7 @@ function hud(){
   get('health-fill').style.width=Math.max(0,p.hp/p.maxHp)*100+'%';
   get('hud').classList.toggle('low-life',p.hp/p.maxHp<=.25);
   get('xp-fill').style.width=game.xp/game.threshold*100+'%';
-  get('phase').textContent=game.palace?'蚀星王宫':game.bio==='marsh'?'雾沼 · '+(game.setup.hero==='gale'?'免疫':'减速'):game.endless?'无尽 · 第 '+(game.round+1)+' 轮':game.phase.name;
+  get('phase').textContent=game.rush?'连战':game.palace?'蚀星王宫':game.bio==='marsh'?'雾沼 · '+(game.setup.hero==='gale'?'免疫':'减速'):game.endless?'无尽 · 第 '+(game.round+1)+' 轮':game.phase.name;
   const alert=get('incoming'),inc=game.incoming;
   alert.hidden=!inc;
   if(inc){
@@ -252,7 +260,7 @@ function hud(){
   const condition=get('condition');
   condition.hidden=!game.event.active;
   if(!condition.hidden)condition.textContent=game.stage.event.name+frontierLabel(game)+' · '+Math.ceil(game.event.end-game.clock)+' 秒';
-  get('boss-count').textContent='首领 '+game.bossCleared+(game.endless?'':' / '+game.bosses.length);
+  get('boss-count').textContent=game.rush?(game.rush.index+1)+' / '+game.rush.total:'首领 '+game.bossCleared+(game.endless?'':' / '+game.bosses.length);
   get('kill-count').textContent='击败 '+game.kills;
   get('touch-dash').classList.toggle('cooldown',p.dashWait>0);
   const cooldown=p.dashWait>0?Math.max(.1,p.dashWait).toFixed(1)+'s':'闪避';
@@ -266,7 +274,8 @@ function hud(){
   if(!next.hidden)next.textContent=game.prize?'拾取首领宝箱':Number.isFinite(remaining)?'首领预警倒计时  '+timeText(Math.max(0,remaining)):'挑战完成';
   get('boss-bar').hidden=!boss;
   if(boss){
-    if(document.documentElement.classList.contains('touch-layout'))get('kill-count').textContent=timeText(game.clock);
+    if(game.rush)get('kill-count').textContent=(game.rush.index+1)+' / '+game.rush.total;
+    else if(document.documentElement.classList.contains('touch-layout'))get('kill-count').textContent=timeText(game.clock);
     get('boss-name').textContent=boss.name+(boss.enraged?' · Ⅱ ':' · Ⅰ ')+(boss.poise?.left>0?'失衡 '+(Math.ceil(boss.poise.left*10)/10).toFixed(1)+'s':boss.maneuver?.label||boss.action?.label||(boss.enraged?intel(boss.type).second:intel(boss.type).first));
     const ratio=Math.max(0,boss.hp/boss.maxHp)*100;
     get('boss-fill').style.width=ratio+'%';
@@ -317,7 +326,7 @@ function requestFrame(){
 }
 function resetField(){
   stopRoyalDraft();hideReveal(true);
-  game?.palace?.world.dispose();
+  game?.palace?.world?.dispose();
   game?.world.dispose();
   game=null;renderer=null;
   cancelAnimationFrame(raf);raf=0;previous=0;
@@ -364,7 +373,7 @@ function pausedPanel(){
       (made?' · 已融合':ready?' · 可抽取':'')+'<br>'+parts.join(' ＋ ')+'</span></div>';
   }).join('');
   const target=game.targets.find(e=>e.boss&&!e.dead);
-  modal('pause','冒险暂停',(target?'<p>'+target.name+'　'+resistance(target.type,target)+'</p>':'')+giftList(heroes[game.setup.hero],true,game.level)+bondPanel(game)+relicPanel(game)+damageReport(game)+(game.setup.hero==='yuzu'?'<details class="pause-recipes"><summary>剑术与心法</summary>'+swordGuide()+'</details>':'<details class="pause-recipes"><summary>融合进度</summary>'+routes+'<p>双武器达到五级后，升级时有机会融合。</p></details>')+'<details class="pause-recipes"><summary>声音设置</summary>'+mixer()+'</details><div class="modal-actions">'+action('confirm-leave','结束冒险','secondary')+stickUI.button+action('resume','继续冒险')+'</div>');
+  modal('pause','冒险暂停',rush.panel(game)+(target?'<p>'+target.name+'　'+resistance(target.type,target)+'</p>':'')+giftList(heroes[game.setup.hero],true,game.level)+bondPanel(game)+relicPanel(game)+damageReport(game)+(game.setup.hero==='yuzu'?'<details class="pause-recipes"><summary>剑术与心法</summary>'+swordGuide()+'</details>':'<details class="pause-recipes"><summary>融合进度</summary>'+routes+'<p>双武器达到五级后，升级时有机会融合。</p></details>')+'<details class="pause-recipes"><summary>声音设置</summary>'+mixer()+'</details><div class="modal-actions">'+action('confirm-leave',game.rush?'放弃连战':'结束冒险','secondary')+stickUI.button+action('resume','继续冒险')+'</div>');
 }
 function resume(){
   if(!game||game.status!=='paused')return;
@@ -372,6 +381,7 @@ function resume(){
 }
 
 function dismiss(){
+  if(dialogType==='rush-intro'){rush.back();return;}
   if(dialogType==='stick'){stickUI.cancel();return;}
   if(dialogType==='portal'){takePortal(false);return;}
   if(dialogType==='setup'){selectStages();return;}
@@ -424,7 +434,23 @@ async function takePortal(enter){
   resolvePortal(run,enter);hud();requestFrame();
 }
 
+const rush=rushUI({
+  current:()=>game,modal,action,leave,play:cue=>sound.play(cue),
+  showSource:()=>game.endless?pausedPanel():showResult(game),
+  swap(run,startFight){
+    cancelAnimationFrame(raf);raf=0;previous=0;slotKey='';
+    closeModal();input.clear();hideReveal(true);
+    get('notice').hidden=true;
+    game=run;
+    renderer.draw(game);hud();
+    if(startFight){
+      if(rotate.open||document.hidden)pause();
+      else requestFrame();
+    }
+  }
+});
 const actions={
+  ...rush.actions,
   'move-stick':stickUI.open,'save-stick':stickUI.save,'reset-stick':stickUI.reset,
   travel:()=>takePortal(true),stay:()=>takePortal(false),
   mixer:()=>{modal('mixer','声音设置',mixer());soundUi();},
@@ -438,8 +464,8 @@ const actions={
     (btn?.disabled?dialogBody.querySelector('[data-option="'+index+'"]'):btn)?.focus({preventScroll:true});
   },
   launch:()=>start(setupStage,{...setupDraft,endless}),
-  'confirm-leave':()=>modal('quit','结束本次冒险？','<p>已捡到的林种会计入营地，本局技能和进度将结算。</p><div class="modal-actions">'+action('close','返回','secondary')+action('settle','结算冒险')+'</div>'),
-  settle:()=>game.finish(false),
+  'confirm-leave':()=>game.rush?modal('quit','放弃首领连战？','<p>这会结束本局，无法回到入场前的进度。</p><div class="modal-actions">'+action('close','继续挑战','primary')+action('settle','确认放弃','secondary')+'</div>'):modal('quit','结束本次冒险？','<p>已捡到的林种会计入营地，本局技能和进度将结算。</p><div class="modal-actions">'+action('close','返回','secondary')+action('settle','结算冒险')+'</div>'),
+  settle:()=>game.rush?rush.abandon():game.finish(false),
   sound:()=>{
     sound.toggle();
     soundUi();

@@ -18,11 +18,15 @@ export function snapshotOf(g){
     if(e.dead)continue;
     const d=Math.hypot(e.x-p.x,e.y-p.y);
     if(e.boss&&!boss){boss=true;range=Infinity;}
-    if(d<=440){near++;if(!e.boss)pack.push({type:e.type,d});}
+    if(d<=440){near++;if(!e.boss)pack.push({type:e.type,d,e});}
     if((e.boss||!boss)&&d<range){range=d;nearest=e;}
   }
+  const sample=pack.sort((a,b)=>a.d-b.d).slice(0,8);
   return {stageId:Object.keys(stages).find(key=>stages[key]===g.stage)||g.stageId,
-    enemyTypes:pack.sort((a,b)=>a.d-b.d).slice(0,8).map(e=>e.type),
+    enemyTypes:sample.map(v=>v.type),round:g.round||0,
+    // 只传入纯数值。每张牌都以相同的决斗狂抗性序列起算。
+    eliteStates:sample.map(({e})=>e.isElite?{isElite:true,variant:e.variant,damage:e.damage,
+      guardSeed:e.guardSeed,eliteDefense:e.eliteDefense?{...e.eliteDefense}:undefined}:null),
     drainLeft:Math.max(0,(p.drainUntil||0)-g.time),drainPower:p.drainPower,swordWait:p.swordWait,swordStep:p.swordStep,swordSpent:p.swordSpent,
     whirl:p.whirl&&{...p.whirl},
     whirlReturn:p.whirlReturn&&{...p.whirlReturn,at:p.whirlReturn.at-g.time},

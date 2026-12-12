@@ -1,4 +1,4 @@
-import {eliteAura,eliteMark} from './elite-art.js';
+import {eliteAura,eliteMark,pairedBody} from './elite-art.js';
 import {stages} from '../data/stages.js';
 import {monsterTypes} from '../data/monsters.js';
 import {intel} from './encounters.js';
@@ -139,7 +139,8 @@ export function drawCreature(view,e,x,y,size,defeat=0){
   c.translate(x,foot);if(e.flip)c.scale(-1,1);
   if(slack)c.rotate(-.21*slack);
   if(defeat&&!calm)c.rotate(.62*defeat*defeat);
-  c.drawImage(model,-width*.5,-width*.813,width,width);
+  if(e.variant==='fused')pairedBody(c,model,width,e.age,calm);
+  else c.drawImage(model,-width*.5,-width*.813,width,width);
   c.restore();
   if(e.isElite&&!defeat)eliteMark(view,e,x,foot,width);
   if(slack){

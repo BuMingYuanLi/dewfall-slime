@@ -73,7 +73,7 @@ for(const id of ['wisp','mushroom','golem']){
 console.log('精英护甲、死亡奖励、生成上限、射击预算、余震与复起招式检查通过');
 
 for(const stage of Object.values(stages))for(const id of stage.mobs){
-  const g=make(stage);g.clock=68;
+  const g=make(stage);g.clock=56;g.nextBoss=220;
   const e=wave(g,id),hp=e.hp;
   assert(e.chief&&e.isElite&&e.plates===4&&e.plateCount===4);
   assert.equal(e.xp,enemies[id].xp*4);
@@ -89,7 +89,7 @@ for(const stage of Object.values(stages))for(const id of stage.mobs){
   g.world.dispose();
 }
 for(const id of ['wisp','mushroom','golem']){
-  const g=make();g.clock=68;const e=wave(g,id,32);
+  const g=make();g.clock=56;g.nextBoss=220;const e=wave(g,id,32);
   e.attackWait=0;g.stepEnemies(.02);
   const {move}=monsterTypes[id];
   g.stepEnemies(move.tell+move.hit+.01);
@@ -101,3 +101,57 @@ for(const id of ['wisp','mushroom','golem']){
   g.world.dispose();
 }
 console.log('24 种赤冠统领，四格护甲、双段追击、五向散射和四倍经验检查通过');
+
+import {makeElite,protects} from '../src/engine/wave-elites.js';
+import {bossHp,bossPower} from '../src/engine/threat.js';
+import {defenseOf} from '../src/engine/defenses.js';
+for(const stage of Object.values(stages))for(const round of [0,3])for(let j=0;j<5;j++){
+  const g=make(stage);
+  g.bossIndex=j;g.round=round;
+  const ref=g.bosses[j],hp=bossHp(ref,j+1,round),power=bossPower(stage,ref,round);
+  for(const id of stage.mobs){
+    for(const kind of ['red','duelist','gold','guard','fused','iron','spirit']){
+      const e=g.spawn(id,51,12);makeElite(g,e,kind);
+      near(e.maxHp,hp/(['gold','guard','fused'].includes(kind)?3:2));
+      near(e.damage,power*(['red','duelist'].includes(kind)?.93:.8));
+      assert(e.damage>enemies[id].damage*(1+.12*round));
+      if(kind==='duelist'){
+        for(let i=0;i<8;i++){
+          const seed=e.guardSeed;hit(g,e,1,g.player,'citrus');
+          assert.notEqual(seed,e.guardSeed);
+          assert([e.eliteDefense.armor,e.eliteDefense.resist].every(x=>x>=0&&x<=.90));
+        }
+      }
+      if(kind==='guard'){
+        const mob=g.spawn(id,52,12);assert(protects(g,mob));assert(!protects(g,e));
+        e.plates=0;assert(!protects(g,mob));
+      }
+    }
+  }
+  g.world.dispose();
+}
+{
+  const g=make();g.clock=98;g.nextBoss=166;g.bossIndex=1;
+  const fused=wave(g,'golem');assert.equal(fused.variant,'fused');
+  const kill=e=>{for(let i=0;i<3;i++)hit(g,e,1e7,g.player,'citrus');};
+  kill(fused);assert(g.splitPending);
+  g.stepEnemies(.40);assert(!g.targets.some(e=>!e.dead));
+  g.stepEnemies(.03);const [a,b]=g.targets.filter(e=>!e.dead);
+  assert.equal(a.hp,fused.maxHp*1.5);assert.equal(b.hp,a.hp);
+  const stats=e=>{const d=defenseOf(e.type,e);return [d.armor,d.resist];};
+  assert.deepEqual(stats(a),[.9,0]);assert.deepEqual(stats(b),[0,.9]);
+  g.nextElite=0;assert(!wave(g,'wisp').isElite);
+  kill(a);assert(b.broken);assert.deepEqual(stats(b),[0,0]);
+  beginDuel(g);g.stepEnemies(.5);assert.equal(g.targets.length,0);
+  g.world.dispose();
+}
+{
+  const g=make();g.clock=70;
+  assert(!wave(g,'wisp').isElite);
+  g.clock=98;g.nextBoss=130;
+  const e=wave(g,'golem');
+  for(let k=0;k<3;k++)hit(g,e,1e7,g.player,'citrus');
+  assert(g.splitPending);beginDuel(g);g.stepEnemies(1);assert(!g.splitPending&&!g.targets.length);
+  g.world.dispose();
+}
+console.log('八图精英生命与攻击比例、决斗狂换抗、双生契延时分裂与护阵检查通过');
