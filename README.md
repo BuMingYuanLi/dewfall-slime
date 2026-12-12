@@ -8,7 +8,7 @@
 
 ## 安卓横屏版
 
-[下载安卓 APK](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.1.0-frontiers.1/Dewfall-Slime-Android.apk) · [版本与校验文件](https://github.com/BuMingYuanLi/dewfall-slime/releases/tag/v0.1.0-frontiers.1)
+[下载安卓 APK](https://github.com/BuMingYuanLi/dewfall-slime/releases/download/v0.1.0-frontiers.1/Dewfall-Slime-Android.apk) · [手机界面截图](docs/android.md) · [版本与校验文件](https://github.com/BuMingYuanLi/dewfall-slime/releases/tag/v0.1.0-frontiers.1)
 
 ![安卓模拟器中的回声森林实战](docs/android-battle.jpg)
 
