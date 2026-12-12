@@ -99,3 +99,12 @@
   #hud .hud-vital{max-width:13em}
 }
 
+
+#hud #field-hint{
+  position:absolute;right:1.4em;top:5.45em;max-width:27vw;
+  padding:.3em .8em;border-right:2px solid currentColor;text-align:right;
+  font-size:.98em;line-height:1.45;background:linear-gradient(90deg,transparent,#051731d9 15%,#051731ed);
+}
+@media(max-height:580px),(max-width:940px){
+  #hud #field-hint{right:.4em;top:max(4.8em,50px);max-width:27vw;font-size:1em}
+}

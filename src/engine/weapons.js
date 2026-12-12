@@ -555,11 +555,18 @@ export function stepDeployments(game,dt){
         sentry.angle=aimAt(sentry,target);
         const style=sentry.id==='flock'?'flock':'fern';
         signature(game,style,sentry,sentry.enhanced?50:35,sentry.angle,sentry.id);
-        const volleyHits=new Set();
-        for(let i=0;i<count;i++){
-          missile(game,sentry,sentry.angle+(i-(count-1)/2)*.18,{weaponId:sentry.id,speed:460,size:5.5,
+        // 先分配不同目标，再由同轮火弹共享命中记录。前排中弹后不会挡住射向后排的火弹。
+        const locked=sentry.enhanced?new Set():null;
+        const group=sentry.enhanced?{seen:new Set()}:null;
+        let next=target;
+        for(let i=0;i<count&&next;i++){
+          missile(game,sentry,aimAt(sentry,next),{weaponId:sentry.id,speed:460,size:5.5,
             damage:sentry.damage,life:Math.max(.64,(sentry.range||236)/460+.09),color:'#ffc069',art:'fxEmber',style,
-            special:{volleyHits,repeatScale:.28}});
+            special:group});
+          if(i+1<count){
+            locked.add(next);
+            next=targetNear(game,sentry,sentry.range||236,locked);
+          }
         }
         sentry.pulse=.17;sentry.wait=sentry.enhanced?.63:.82;
       }else sentry.wait=.14;

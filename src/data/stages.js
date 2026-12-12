@@ -101,7 +101,8 @@ export const stages = {
     subtitle:'月海晶簇之间，陨石雨会追踪你的足迹。',
     regions:['moon'],foreign:[],bosses:['amethyst','orbit','luna','eclipse'],finalBoss:'selene',
     mobs:['moonRock','moonEye','moonJelly'],
-    phases:phases(['着陆点','静海盆地','月背','晶脉裂谷','月神殿']),bossTimes,
+    // 着陆区给较轻的月灵留出位置，40 秒后恢复常规波次，保留重甲傀儡的地图特色。
+    phases:phases(['着陆点','静海盆地','月背','晶脉裂谷','月神殿']).map((v,i)=>i===0?{...v,weights:[5,1,4]}:v),bossTimes,
     event:{kind:'meteor',name:'月海陨雨',warning:'陨石即将坠落。',description:'观察落点，离开紫色星标。',first:[20,32],duration:[10,14],repeat:[48,72]}
   },
   reef:{

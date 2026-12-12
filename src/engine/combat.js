@@ -18,6 +18,17 @@ function shotContact(a,b,target,radius){
   return rx*rx+ry*ry<radius*radius?t:null;
 }
 
+// 按线段第一次入圆的时刻比较护盾和玩家，避免高速敌弹隔着玩家被身后的闸拦截。
+function entryTime(a,b,center,radius){
+  const x=a.x-center.x,y=a.y-center.y,dx=b.x-a.x,dy=b.y-a.y;
+  const c=x*x+y*y-radius*radius;
+  if(c<=0)return 0;
+  const dot=x*dx+y*dy,den=dx*dx+dy*dy,det=dot*dot-c*den;
+  if(dot>=0||det<0)return Infinity;
+  const time=(-dot-Math.sqrt(det))/den;
+  return time<=1?time:Infinity;
+}
+
 function stepShots(game,dt){
   const barriers=game.world.barriers;
   game.shots=game.shots.filter(shot=>{
@@ -54,6 +65,15 @@ function stepShots(game,dt){
 
     }
     if(shot.hostile){
+      if(shot.minion&&game.shields?.length){
+        const targetTime=entryTime(from,shot,game.player,shot.r+13);
+        for(const shield of game.shields){
+          const t=entryTime(from,shot,shield,shield.r+shot.r);
+          if(t===Infinity||t>targetTime)continue;
+          burst(game,from.x+(shot.x-from.x)*t,from.y+(shot.y-from.y)*t,20,'#79edff',.22,'fxWater');
+          return false;
+        }
+      }
       if(shotContact(from,shot,game.player,shot.r+13)!==null&&(!wall||!blockedBy(shot,game.player,barriers))){
         burst(game,shot.x,shot.y,17,shot.color,.23,'fxEmber',Math.atan2(shot.vy,shot.vx));
         game.hurt(shot.damage);return false;
@@ -95,7 +115,8 @@ export function stepSkills(game,dt){
   // 闪柠的加速只覆盖增益窗口内的冷却时间，与永久天赋、冲刺被动叠加。
   const charged=Math.min(dt,p.fizz||0);
   if(charged)p.fizz-=charged;
-  const cooldownStep=(dt+charged*.4)*(1+(game.buffs?.tempo||0)+(p.rush>0?(game.passive.get('rush')||0)*.18:0));
+  const hot=Math.min(dt,Math.max(0,(game.heatUntil||0)-(game.clock||0)));
+  const cooldownStep=(dt+charged*.4+hot*.15)*(1+(game.buffs?.tempo||0)+(p.rush>0?(game.passive.get('rush')||0)*.18:0));
   for(const [id,skill] of game.active){
     skill.wait-=cooldownStep*(game.setup?.hero==='gale'?(p.moving?1.24:.8):1);
     if(skill.deployWait>0)skill.deployWait-=cooldownStep;

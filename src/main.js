@@ -1,3 +1,5 @@
+import {fieldStatus} from './engine/fields.js';
+import {fieldTypes} from './data/fields.js';
 import {frontierLabel} from './engine/frontiers.js';
 import {warmBoss} from './engine/boss-frames.js';
 import {landscapeSkins} from './data/scenery.js';
@@ -110,6 +112,8 @@ function guide(){
   modal('guide','冒险图鉴','<h3>移动与战斗</h3><p>使用 WASD、方向键或触屏摇杆移动，按空格或闪避键加速避开攻击。法术自动施放。收集经验结晶，在三项随机强化中选择一项。</p>'+
     '<p>每张卡下方可单独重抽，每局共享两次基础机会，命运书签可增加次数。升级时更容易遇到已有武器的融合搭档。暂停后可查看当前配方进度。</p>'+
     '<p>连锁第一跳找不到邻近敌人时，伤害会部分回流到首个目标。同一轮齐射对同一敌人的后续弹体伤害降低，回镖返程重新计算。</p>'+
+    '<h3>地形互动</h3><p>踏入亮起的地标，跃潮带需顺箭头移动。暗下后需等待恢复并重新进入。进入首领单挑或王宫时清除地标效果。</p>'+
+    Object.values(fieldTypes).map(d=>'<p><strong style="color:'+d.color+'">'+d.name+'</strong>　'+d.text+' 每处间隔 '+d.recharge+' 秒。</p>').join('')+
     '<h3>地图事件</h3>'+Object.values(stages).map(s=>'<p><strong>'+s.name+' · '+s.event.name+'</strong>　'+s.event.description+'</p>').join('')+
     '<h3>旅舍与星门</h3><p>旅舍外观与奖励无关。从下方进入，走到中央揭晓随机事件。挑战模式只会遇到本地事件。无尽模式还可跨图或进入蚀星王宫，首领警报、战斗与领奖期间星门关闭。露滴身边出现三颗水珠时，下次闪避触发浪返。</p>'+
     '<h3>武器</h3><p>射击升级增加弹数和穿透，范围升级扩大半径并加快施放，连锁升级增加起始路数和每路跳跃，召唤升级增加绕身伙伴，放置升级延长存在时间、扩大射程并加快布设。</p>'+
@@ -253,6 +257,12 @@ function hud(){
     }
   }
   get('time').textContent=timeText(game.clock);
+  const hint=get('field-hint'),label=fieldStatus(game);
+  hint.hidden=!label;
+  if(label){
+    hint.textContent=label;
+    hint.style.color=fieldTypes[game.fieldHint.kind].color;
+  }
   const condition=get('condition');
   condition.hidden=!game.event.active;
   if(!condition.hidden)condition.textContent=game.stage.event.name+frontierLabel(game)+' · '+Math.ceil(game.event.end-game.clock)+' 秒';

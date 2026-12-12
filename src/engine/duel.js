@@ -1,3 +1,4 @@
+import {resetFields} from './fields.js';
 import {obstacle} from './low-poly.js';
 import {propSizes} from '../data/art.js';
 
@@ -22,6 +23,7 @@ export function clearSite(chunk,site,debris){
 }
 
 export function beginDuel(g){
+  resetFields(g);
   const w=g.world,{x,y}=g.player;
   const left=x-560,right=x+560,top=y-480,bottom=y+480;
   const site={left,right,top,bottom};

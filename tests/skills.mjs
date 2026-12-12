@@ -10,6 +10,24 @@ import {stepSkills,hit} from '../src/engine/combat.js';
 import {levelPool,upgradesFor} from '../src/engine/progression.js';
 
 const noop=()=>{};
+for(const id of ['bloom','flock']){
+  const g=run(id,5,true);
+  g.active.get(id).wait=99;
+  g.world.barriers=[{left:-40,top:-38,right:40,bottom:-28}];
+  const front=dummy(g,45),back=dummy(g,89),side=dummy(g,0,129),hidden=dummy(g,0,-52);
+  g.sentries.push({id,x:0,y:0,wait:0,pulse:0,life:3,damage:19,range:220,enhanced:true});
+  stepDeployments(g,.01);
+  assert.equal(g.shots.length,3);
+  advance(g,20);
+  // 前后排共线时，每人只中一发，第三发仍能覆盖侧翼。墙后的敌人不参与锁定。
+  for(const e of [front,back,side])assert.equal(5000-e.hp,19,id);
+  assert.equal(hidden.hp,5000);
+  g.targets=[front,hidden];
+  g.sentries[0].wait=0;
+  stepDeployments(g,.01);assert.equal(g.shots.length,1);
+  advance(g,10);assert.equal(5000-front.hp,38,id);
+  g.world.dispose();
+}
 {
   const g=run('shard',5),near=dummy(g,42,0),side=dummy(g,42,81),hidden=dummy(g,42,-85);
   g.world.barriers=[{left:-60,top:-55,right:140,bottom:-40}];

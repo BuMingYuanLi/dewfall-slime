@@ -1,3 +1,4 @@
+import {resetFields} from './fields.js';
 import {stages} from '../data/stages.js';
 import {World} from './world.js';
 import {shuffled} from './progression.js';
@@ -54,6 +55,7 @@ export function visit(g,chunk){
 }
 
 function arrive(g,x,y){
+  resetFields(g);
   for(const key of ['targets','shots','traps','sentries','dives','fx','zones','specials'])g[key]=[];
   for(const s of g.active.values())delete s.prey;
   g.spawnWait=2;g.skipRoom=null;g.incoming=null;

@@ -1,4 +1,5 @@
 import {obstacle} from './low-poly.js';
+import {drawFields} from './field-art.js';
 import {drawFrontier} from './frontiers.js';
 import {bakedPose} from './boss-frames.js';
 import {duelFloor,rails} from './duel.js';
@@ -263,6 +264,7 @@ export class Renderer {
     const tint={forest:'#76edba',desert:'#ffc465',city:'#65cee8',moon:'#d4adff',reef:'#2efcfa',frost:'#bef9ff',forge:'#ff8050',grove:'#ffbfdb'}[game.stageId]||'#85eadb';
     light(c,tint,this.x(p.x),this.y(p.y),525*z,349*z,.125);
     drawFrontier(this,game);
+    drawFields(this,game,chunks);
     // Every tile must be down before shadows that cross a chunk boundary.
     for(const chunk of chunks){
       for(const prop of chunk.props){
@@ -433,6 +435,10 @@ export class Renderer {
       this.oval(x,y,31*z,28*z,'#ffe08ea6',1.4*z);
     }
     for(const e of game.targets){
+      if((e.freezeUntil>game.clock||e.rootUntil>game.clock)&&this.visible(e.x,e.y,60)){
+        const ice=e.freezeUntil>game.clock;
+        this.oval(this.x(e.x),this.y(e.y),e.size*.43*z,e.size*.23*z,ice?'#b6edff':'#93ed90',2*z);
+      }
       if((!e.burn&&!(e.markUntil>t))||!this.visible(e.x,e.y,100))continue;
       const x=this.x(e.x),y=this.y(e.y)-z*e.size*.67;
       if(e.burn)decal(c,asset('fxEmber'),x+11*z,y,21*z,17*z,.94,Math.sin(t*10)*.4);

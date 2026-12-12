@@ -13,6 +13,7 @@ for(const [id,stage] of Object.entries(stages)){
     const c=makeChunk(728381+i*390571,x,y,stage);
     const high=c.props.filter(p=>p.rise>1);
     add('区块');
+    if(c.feature){add('互动地形');add('地形·'+c.feature.kind);}
     if(c.room||high.length)add('旅舍、秘室或高楼');
     if(c.room){
       add('全部可进入建筑');
@@ -41,7 +42,8 @@ const names={
   lodgeMoon:'观测站',lodgeMoonBase:'科研舱',lodgeMoonSpire:'晶簇尖殿',
   tower:'高楼·tower',apartment:'高楼·apartment',monolith:'高楼·monolith',spire:'高楼·spire',crown:'高楼·crown'
 };
-const events={relic:'技能秘藏',spring:'月露泉',cache:'旅人储藏室',wind:'风精灵',travel:'异域星门',palace:'星宫试炼'};
+const events={roots:'缚足藤',mirage:'蜃影沙盘',relay:'电磁闸',gravity:'引力井',
+  current:'跃潮带',mirror:'霜镜',bellows:'地火风箱',nectar:'蜜露泉',relic:'技能秘藏',spring:'月露泉',cache:'旅人储藏室',wind:'风精灵',travel:'异域星门',palace:'星宫试炼'};
 const labels=['类别','森林','沙漠','城市','月球','礁湾','冰原','锻场','花谷','八图等权'];
 const percent=(a,b)=>((a||0)*100/b).toFixed(3)+'%';
 console.log(labels.join(','));

@@ -1,3 +1,4 @@
+import {byLand} from '../data/fields.js';
 import {houseStyles,treeStyles} from '../data/scenery.js';
 import {wreckPools,wreckChance,wreckSpacing} from '../data/wrecks.js';
 import { surfaces,details } from '../data/landscape.js';
@@ -122,6 +123,27 @@ function addWreck(seed,cx,cy,stage,region,props,item){
   props.push(car);
 }
 
+// 独立种子避免改变原有掉落、车辆、障碍及战斗随机序列。出生块优先提供可见的教学地标。
+export const FIELD_CHANCE=.32;
+function fieldAt(seed,cx,cy,region,barriers,props){
+  const roll=random(coordinateSeed(seed^0x587da08b,cx,cy)),origin=!cx&&!cy;
+  if(!origin&&roll()>=FIELD_CHANCE)return null;
+  const r=64+Math.floor(roll()*9);
+  for(let i=0;i<16;i++){
+    const px=90+roll()*(origin&&i<8?150:280),py=90+roll()*(origin&&i<8?150:280);
+    const x=cx*SIZE+px,y=cy*SIZE+py;
+    if(Math.hypot(x,y)<155)continue;
+    const pad=r+16;
+    if(barriers.some(b=>x>b.left-pad&&x<b.right+pad&&y>b.top-pad&&y<b.bottom+pad))continue;
+    if(props.some(o=>Math.abs(o.x-x)<r+20&&o.y>=y&&o.y-y<r+(o.rise>1?310:o.type==='pine'?168:46)))continue;
+    const land=blendAt(region,cx,cy,px/SIZE,py/SIZE)>.5?region.patch:region.base;
+    const kind=byLand[land];
+    const angle=kind==='current'&&origin?Math.PI/4:Math.floor(roll()*8)*Math.PI/4;
+    return {kind,x,y,r,angle};
+  }
+  return null;
+}
+
 export function makeChunk(seed, cx, cy, stage) {
   const rng = random(coordinateSeed(seed,cx,cy));
   const region=regionForChunk(seed,cx,cy,stage,random);
@@ -198,5 +220,7 @@ export function makeChunk(seed, cx, cy, stage) {
     if(type==='cone'&&(curb>98||decor.some(d=>d.type==='cone')))continue;
     decor.push({type,x,y,width:details[type]*1.26*(.41+.64*scatter()),flip:scatter()<.5});
   }
-  return {key:key(cx,cy),cx,cy,room,biome:name,region,decor,props,item,barriers};
+  const feature=room||item?null:fieldAt(seed,cx,cy,region,barriers,props);
+  const visibleDecor=feature?decor.filter(o=>Math.hypot(o.x-feature.x,o.y-feature.y)>feature.r+5):decor;
+  return {key:key(cx,cy),cx,cy,room,biome:name,region,decor:visibleDecor,props,item,barriers,feature};
 }

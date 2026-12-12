@@ -9,6 +9,7 @@ import { World } from './world.js';
 import { SIZE, cell, key } from './terrain.js';
 import { blendAt } from './regions.js';
 import { dist, hit, burst, stepSkills } from './combat.js';
+import {resetFields,stepFields} from './fields.js';
 import {travel,leaveFrost,stepFrontier} from './frontiers.js';
 import { blockedBy, standOutside } from './barriers.js';
 import { startAttack,stepAttack } from './boss-combat.js';
@@ -33,6 +34,8 @@ export class Run {
     this.meta={...meta};this.buffs=bonuses(meta);
     this.hooks=hooks;
     this.world=new World(Math.floor(Math.random()*2147483647),stage);
+    this.terrainEnabled=setup?.terrain!==false;this.terrainUses=0;
+    resetFields(this);
     this.bosses=[...shuffled(stage.bosses),stage.finalBoss];
     this.bossIndex=0;this.bossCleared=0;this.prize=null;
     const heroId=Object.hasOwn(heroes,setup?.hero)?setup.hero:DEFAULT_HERO;
@@ -374,7 +377,7 @@ export class Run {
       if(!items?.length)this.world.pickups.delete(id);
       this.claimBossChest(chest);
     }
-    const radius=84*(1+this.buffs.magnet+(this.passive.get('reach')||0)*.28)+(p.surge>0?168:0);
+    const radius=84*(1+this.buffs.magnet+(this.passive.get('reach')||0)*.28)+(p.surge>0?168:0)+(this.dewUntil>this.clock?110:0);
     if(p.surge>0)p.surge=Math.max(0,p.surge-dt);
     const moves=[];
     for(const [id,bucket] of this.world.nearbyPickups(p.x-radius,p.y-radius,p.x+radius,p.y+radius)){
@@ -454,6 +457,7 @@ export class Run {
     if(this.palace)palaceStep(this,dt);
     else this.stepDirector(dt,Math.max(350,Math.min(590,Math.hypot(size.width,size.height)*.39)));
     if(!this.palace&&!this.world.duelWalls)this.stepEvent(dt);
+    stepFields(this,chunks,dt,input);
     this.stepEnemies(dt);
     hazards(this,dt);
     if(this.status==='finished') return;

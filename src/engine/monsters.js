@@ -35,12 +35,18 @@ function strike(game,enemy,action,move,barriers){
 }
 
 export function stepMonster(game,enemy,dt,barriers,radius,speed,gap){
-  const profile=monsterTypes[enemy.type], move=profile.move,p=game.player;
+  const profile=monsterTypes[enemy.type],move=profile.move;
+  if(enemy.freezeUntil>game.clock){enemy.moving=false;return;}
   const action=enemy.monsterAction;
+  // 已经发出的预警不重定向。蜃影吸引敌人，但玩家仍可能被流弹或范围攻击命中。
+  const bait=game.lure;
+  const p=bait&&dist(enemy,bait)<265&&!blockedBy(enemy,bait,barriers)?bait:game.player;
+  if(p!==game.player)gap=dist(enemy,p);
+  if(enemy.rootUntil>game.clock)speed=0;
   if(action){
     const impact=move.tell+move.hit, previous=action.time;
     action.time+=dt;
-    if(move.lunge&&previous<impact&&action.time>move.tell){
+    if(!(enemy.rootUntil>game.clock)&&move.lunge&&previous<impact&&action.time>move.tell){
       const travel=move.lunge*(unit((action.time-move.tell)/move.hit)-unit((previous-move.tell)/move.hit));
       moveBody(enemy,Math.cos(action.angle)*travel,Math.sin(action.angle)*travel,barriers,radius);
     }
