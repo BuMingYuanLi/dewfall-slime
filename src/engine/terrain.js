@@ -1,13 +1,13 @@
 import {byLand} from '../data/fields.js';
 import {houseStyles,treeStyles} from '../data/scenery.js';
-import {wreckPools,wreckChance,wreckSpacing} from '../data/wrecks.js';
+import {obstaclePools,wreckChance,wreckSpacing} from '../data/wrecks.js';
 import { surfaces,details } from '../data/landscape.js';
 import { biomes } from '../data/stages.js';
 import { propSizes, propFootprints } from '../data/art.js';
 import { regionForChunk, blendAt } from './regions.js';
 
 export const SIZE = 460;
-export const HOUSE_CHANCE=.006;
+export const HOUSE_CHANCE=.004;
 export const CHEST_CHANCE=.012;
 export const key = (x,y) => x + ',' + y;
 export const cell = n => Math.floor(n / SIZE);
@@ -92,7 +92,7 @@ function scenery(biome,ox,oy,rng,density,origin){
   return naturalProps(biome,ox,oy,rng).filter(p=>!p.block||rng()<(biome.ground==='sand'?.39:biome===biomes.moon?.50:.61));
 }
 
-// 车独立抽取，每个区块只给一个候选位。城市沿水平车道停放，混合地形按实际落点选皮肤。
+// 大型障碍独立抽取，每区块至多一处。街区沿车道停放，其余按实际落点选择地貌模型。
 function wreckCandidate(seed,cx,cy,stage,region){
   const rng=random((seed^0x673f23ab)+Math.imul(cx,1597334677)+Math.imul(cy,3812015801));
   const roll=rng();
@@ -106,28 +106,33 @@ function wreckCandidate(seed,cx,cy,stage,region){
   const x=(cx+u)*SIZE,y=(cy+v)*SIZE;
   if(Math.hypot(x,y)<165)return null;
   const priority=rng();
-  return {...makeProp(pick(wreckPools[id],rng),x,y,.94+rng()*.10,rng),priority};
+  return {...makeProp(pick(obstaclePools[id],rng),x,y,.94+rng()*.10,rng),priority};
 }
 
 function addWreck(seed,cx,cy,stage,region,props,item){
-  const car=wreckCandidate(seed,cx,cy,stage,region);
-  if(!car||!clearLot(car,props))return;
-  if(item&&Math.abs(item.x-car.x)<105&&Math.abs(item.y-car.y)<86)return;
-  if(props.some(p=>Math.abs(car.x-p.x)<92&&Math.abs(car.y-p.y)<63))return;
+  const candidate=wreckCandidate(seed,cx,cy,stage,region);
+  if(!candidate||!clearLot(candidate,props))return;
+  if(item&&Math.abs(item.x-candidate.x)<105&&Math.abs(item.y-candidate.y)<86)return;
+  if(props.some(p=>Math.abs(candidate.x-p.x)<92&&Math.abs(candidate.y-p.y)<63))return;
   // 邻格在不同线程或先后加载时也要得到相同结果。只比较候选，不递归生成整个区块。
   for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
     if(!i&&!j)continue;
     const other=wreckCandidate(seed,cx+i,cy+j,stage);
-    if(other&&other.priority<car.priority&&Math.hypot(other.x-car.x,other.y-car.y)<wreckSpacing)return;
+    if(other&&other.priority<candidate.priority&&Math.hypot(other.x-candidate.x,other.y-candidate.y)<wreckSpacing)return;
   }
-  props.push(car);
+  props.push(candidate);
 }
 
-// 独立种子避免改变原有掉落、车辆、障碍及战斗随机序列。出生块优先提供可见的教学地标。
-export const FIELD_CHANCE=.32;
+// 相邻九宫格只保留最小候选值，加载顺序和跨区块走位不会改变分布。
+export const FIELD_CHANCE=.15;
+function fieldRoll(seed,x,y){return random(coordinateSeed(seed^0x587da08b,x,y))()}
 function fieldAt(seed,cx,cy,region,barriers,props){
   const roll=random(coordinateSeed(seed^0x587da08b,cx,cy)),origin=!cx&&!cy;
-  if(!origin&&roll()>=FIELD_CHANCE)return null;
+  const priority=roll();
+  if(priority>=FIELD_CHANCE)return null;
+  for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
+    if((x||y)&&fieldRoll(seed,cx+x,cy+y)<=priority)return null;
+  }
   const r=64+Math.floor(roll()*9);
   for(let i=0;i<16;i++){
     const px=90+roll()*(origin&&i<8?150:280),py=90+roll()*(origin&&i<8?150:280);
@@ -211,11 +216,11 @@ export function makeChunk(seed, cx, cy, stage) {
       ||decor.some(d=>Math.hypot(x-d.x,y-d.y)<53))continue;
     const weight=blendAt(region,cx,cy,u,v);
     const land=scatter()<weight?region.patch:region.base;
-    const edge=weight>.13&&weight<.87;
+
     const street=biomes[land].ground==='street';
     const curb=Math.min(u,v,1-u,1-v)*SIZE;
     if(street&&curb<42&&scatter()<.88)continue;
-    const type=edge&&scatter()<.44?pick(['flint','straw','weed'],scatter):pick(surfaces[land].decor,scatter);
+    const type=pick(surfaces[land].decor,scatter);
     if(decor.some(d=>d.type===type&&Math.hypot(x-d.x,y-d.y)<148))continue;
     if(type==='cone'&&(curb>98||decor.some(d=>d.type==='cone')))continue;
     decor.push({type,x,y,width:details[type]*1.26*(.41+.64*scatter()),flip:scatter()<.5});

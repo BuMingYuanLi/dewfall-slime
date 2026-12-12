@@ -125,5 +125,5 @@ export function returnFromPalace(g){
   arrive(g,hall.x,hall.y);
   g.nextBoss=g.clock+Math.max(24,hall.remaining);
   g.modal.push('relic','relic');
-  g.hooks.notice('星宫试炼完成','返回原地图，连续选择两次强化。');
+  g.hooks.notice('星宫试炼完成 · 蚀星王印',g.latestRelic?.duplicate?'重复补偿，回复 18 点生命并增加 1 次重抽。':'升级时额外获得 1 次重抽，全武器冷却推进 1 秒。');
 }

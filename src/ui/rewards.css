@@ -53,3 +53,15 @@
 }
 
 
+
+.relic-card{display:flex;align-items:center;justify-content:center;gap:.65em;padding:.62em .8em;margin:0 auto .65em;line-height:1.4;color:#eaf4ee;background:linear-gradient(115deg,#65432760,#30244a74);border:1px solid #c8a06680;border-radius:.75em}
+.relic-card b{color:#ffde8c;flex:none}
+.relic-card span{font-size:.92em;text-align:left}
+@media(max-height:430px){.rewards .slot-window{--step:min(14vw,20dvh,6em)}.relic-card{font-size:clamp(12px,3.5dvh,16px);padding:.4em .6em}}
+
+.bond-info{display:flex;align-items:center;gap:.8em;border-top:1px solid #66b99742;padding:.52em 0}
+.bond-info img{width:2.2em;height:2.2em;object-fit:contain;background:#133535;border:1px solid #81dbb891;border-radius:.55em}
+.bond-info>div{display:flex;gap:.2em}
+.bond-info b,.option .route.bond.ready{color:#89f5d1}
+.bond-info small{display:block;color:#d2e0c2;font-size:.93em;line-height:1.5}
+.bond-info p{margin:0}

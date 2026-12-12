@@ -31,13 +31,14 @@ export function interior(view,chunk,game,layers){
   const distance=Math.max(Math.abs(p.x-x)-140*layout,Math.abs(p.y-y)-115*layout);
   const opacity=inside?.07:Math.min(1,.07+Math.max(0,distance)/65);
   const sand=type==='pyramid'||type.startsWith('lodgeDesert');
-  const stone=sand?'#ac7844':type.startsWith('lodgeMoon')?'#746888':type.startsWith('lodgeCity')?'#596879':'#586251';
+  const trim=type.startsWith('lodgeReef')?['#62948c','#133c47']:type.startsWith('lodgeFrost')?['#9ebdd3','#2a4260']:type.startsWith('lodgeForge')?['#bc7353','#432733']:null;
+  const stone=trim?trim[0]:sand?'#ac7844':type.startsWith('lodgeMoon')?'#746888':type.startsWith('lodgeCity')?'#596879':'#586251';
   c.save();c.translate(px,py);c.scale(z,z*.71);
   const shade=c.createRadialGradient(0,54,22,0,54,174);
   shade.addColorStop(0,'#080911cb');shade.addColorStop(1,'#08091100');
   c.fillStyle=shade;c.fillRect(-180,-120,360,340);
   c.globalAlpha=Math.min(1,(1-opacity)/.93);
-  c.fillStyle=sand?'#503829':type.startsWith('lodgeMoon')?'#28213c':'#203834';c.fillRect(-145,-104,290,216);
+  c.fillStyle=trim?trim[1]:sand?'#503829':type.startsWith('lodgeMoon')?'#28213c':'#203834';c.fillRect(-145,-104,290,216);
   c.strokeStyle=stone;c.lineWidth=2;
   for(let row=0;row<5;row++)for(let col=0;col<7;col++){
     c.strokeRect(col*36-126,-86+row*36,35,35);

@@ -21,7 +21,7 @@ const close=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' != '+b);
   b.hp=17;g.triggerItem('bomb');g.stepSpecials(.6);
   assert.equal(g.damageLog.snapshot(10).bomb,17);
   const report=damageReport(g);
-  assert(report.includes('角色特性 14')&&report.includes('全图炸弹 17'));
+  assert(report.includes('角色特性与遗物 14')&&report.includes('全图炸弹 17'));
   assert.equal(boss.rows[0].share,1);
   g.world.dispose();
 }

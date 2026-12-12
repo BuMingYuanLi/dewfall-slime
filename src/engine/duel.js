@@ -1,3 +1,4 @@
+import {arenaArt,arenaLands} from './arena-art.js';
 import {resetFields} from './fields.js';
 import {obstacle} from './low-poly.js';
 import {propSizes} from '../data/art.js';
@@ -81,41 +82,17 @@ export function duelFloor(v,d,asset){
   const alpha=clamp(d.age/.85)*(1-clamp((d.exit||0)/.85));
   c.save();c.globalAlpha=alpha;
   c.fillStyle='#03081486';c.fillRect(0,0,v.w,v.h);
-  const tile=asset('floor_'+d.land);
-  if(tile.naturalWidth)c.drawImage(tile,x,y,w,h);
+  const drawn=arenaLands.includes(d.land),tile=drawn?arenaArt(d.land)?.floor:asset('floor_'+d.land);
+  if(drawn?tile?.width:tile.naturalWidth)c.drawImage(tile,x,y,w,h);
   else{c.fillStyle='#163340';c.fillRect(x,y,w,h);}
-  const wash={reef:'#00688170',frost:'#8ccdff55',forge:'#a9371355',grove:'#85923340'}[d.land];
-  if(wash){
-    c.fillStyle=wash;c.fillRect(x,y,w,h);
-    // 沿场边重复章节徽纹，中央留给预警和玩家脚下的判定圈。
-    c.strokeStyle={reef:'#6cecdc90',frost:'#e7ffff8a',forge:'#ffbf7899',grove:'#ffd4dd88'}[d.land];
-    c.lineWidth=2*z;
-    for(let i=0;i<10;i++)for(const row of [0,1]){
-      c.save();c.translate(x+w*(i+.5)/10,y+(row?h-27*z:27*z));
-      c.scale(z,row?-.71:.71);
-      c.beginPath();
-      if(d.land==='reef'){
-        c.moveTo(-32,0);c.bezierCurveTo(-18,-22,8,21,32,0);
-        c.moveTo(-32,9);c.bezierCurveTo(-18,-13,8,30,32,9);
-      }else if(d.land==='forge'){
-        for(const a of [-19,0,19]){c.moveTo(a-8,8);c.lineTo(a,-7);c.lineTo(a+8,8);}
-      }else{
-        for(let n=0;n<6;n++){
-          c.rotate(Math.PI/3);c.moveTo(0,0);
-          if(d.land==='grove')c.bezierCurveTo(-15,23,15,23,0,0);
-          else{c.lineTo(0,20);c.moveTo(-6,15);c.lineTo(0,9);c.lineTo(6,15);}
-        }
-      }
-      c.stroke();c.restore();
-    }
-  }
   c.strokeStyle='#ffe4a0';c.lineWidth=2*z;c.strokeRect(x,y,w,h);c.restore();
 }
 export function rails(v,d,asset){
-  const c=v.ctx,z=v.zoom,img=asset('rail_'+d.land),x=v.x(d.left),y=v.y(d.top),w=1120*z,h=960*z*Y;
+  const drawn=arenaLands.includes(d.land),img=drawn?arenaArt(d.land)?.rail:asset('rail_'+d.land);
+  const c=v.ctx,z=v.zoom,x=v.x(d.left),y=v.y(d.top),w=1120*z,h=960*z*Y;
   const t=clamp(d.age/.68)*(1-clamp((d.exit||0)/.68));
   c.save();c.globalAlpha=t;
-  if(img.naturalWidth){
+  if(drawn?img?.width:img.naturalWidth){
     for(const side of [-1,1]){
       const px=side<0?x:x+w;
       for(let i=0;i<6;i++){

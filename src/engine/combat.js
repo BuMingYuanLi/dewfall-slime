@@ -1,3 +1,4 @@
+import { stepBonds } from './bonds.js';
 import {intel} from './encounters.js';
 import { actives, passives } from '../data/skills.js';
 import { bossMoves } from '../data/boss-actions.js';
@@ -93,7 +94,10 @@ function stepShots(game,dt){
     for(const {target} of contacts){
       const hits=shot.returning?shot.returnHits:shot.volleyHits;
       const repeat=hits?.has(target)?(shot.repeatScale??.51):1;
-      hit(game,target,shot.damage*repeat,from,shot.weaponId);
+      // 水弹和星箭按实际抵达时的状态结算，途中敌人可能已经解冻或失去标记。
+      const bonus=shot.bond?.vsSlow&&target.slow>0?shot.bond.vsSlow:
+        shot.bond?.vsMark&&target.markUntil>game.time?shot.bond.vsMark:1;
+      hit(game,target,shot.damage*repeat*bonus,from,shot.weaponId);
       hits?.add(target);
       onMissileHit(game,shot,target);
       if(shot.style)signature(game,shot.style,target,22,Math.atan2(shot.vy,shot.vx),shot.weaponId);
@@ -110,6 +114,28 @@ function stepShots(game,dt){
   });
 }
 
+function weaponDamage(game,id,skill){
+  const p=game.player;
+  const def=actives[id],branches=def.branches||[def.school];
+  let bonus=1+(game.buffs?.power||0);
+  for(const [passive,tier] of game.passive){
+    const effect=passives[passive];
+    if(effect.damage&&(effect.universal||effect.schools?.some(school=>branches.includes(school))))bonus+=tier*effect.damage;
+  }
+  const hero=game.setup?.hero;
+  if(hero==='ruby')bonus*=1+.75*(1-p.hp/p.maxHp);
+  if(hero==='moon')bonus*=Math.max(.8,2-.3*(game.active.size-1));
+  if(hero==='blossom')bonus*=branches.some(v=>v==='summon'||v==='trap')?1.4:.85;
+  const growth=def.school==='fusion'?1:(1+(skill.level-1)*.11)*(skill.ultimate?1.38:1);
+  return def.damage*growth*bonus;
+}
+
+function bondCast(game,id,bond){
+  const skill={...game.active.get(id),weaponId:id,bond};
+  const damage=weaponDamage(game,id,skill)*(bond?.power||1);
+  return casts[id](game,game.player,skill,damage);
+}
+
 export function stepSkills(game,dt){
   const p=game.player;
   // 闪柠的加速只覆盖增益窗口内的冷却时间，与永久天赋、冲刺被动叠加。
@@ -121,18 +147,7 @@ export function stepSkills(game,dt){
     skill.wait-=cooldownStep*(game.setup?.hero==='gale'?(p.moving?1.24:.8):1);
     if(skill.deployWait>0)skill.deployWait-=cooldownStep;
     if(skill.wait>0)continue;
-    const def=actives[id],branches=def.branches||[def.school];
-    let bonus=1+(game.buffs?.power||0);
-    for(const [passive,tier] of game.passive){
-      const effect=passives[passive];
-      if(effect.damage&&(effect.universal||effect.schools?.some(school=>branches.includes(school))))bonus+=tier*effect.damage;
-    }
-    const hero=game.setup?.hero;
-    if(hero==='ruby')bonus*=1+.75*(1-p.hp/p.maxHp);
-    if(hero==='moon')bonus*=Math.max(.8,2-.3*(game.active.size-1));
-    if(hero==='blossom')bonus*=branches.some(v=>v==='summon'||v==='trap')?1.4:.85;
-    const growth=def.school==='fusion'?1:(1+(skill.level-1)*.11)*(skill.ultimate?1.38:1);
-    const damage=def.damage*growth*bonus;
+    const def=actives[id],damage=weaponDamage(game,id,skill);
     // 伤害来源跟随施法者，不能按共用的贴图或特效名称推断。
     skill.weaponId=id;
     const used=casts[id](game,p,skill,damage);
@@ -144,6 +159,7 @@ export function stepSkills(game,dt){
       game.hooks?.cast?.(id,skill.angle);
     }
   }
+  stepBonds(game,bondCast);
   stepDeployments(game,dt);
   stepShots(game,dt);
 }

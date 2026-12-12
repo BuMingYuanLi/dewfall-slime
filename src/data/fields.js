@@ -11,6 +11,7 @@ export const fieldTypes={
 };
 
 export const byLand={
-  forest:'roots',marsh:'roots',ember:'bellows',desert:'mirage',oasis:'nectar',city:'relay',
-  ruins:'relay',moon:'gravity',reef:'current',frost:'mirror',forge:'bellows',grove:'nectar'
+  forest:'roots',marsh:'roots',ember:'roots',desert:'mirage',oasis:'nectar',city:'relay',
+  ruins:'relay',moon:'gravity',reef:'current',tidepool:'current',frost:'mirror',rime:'mirror',
+  forge:'bellows',slag:'bellows',grove:'nectar'
 };

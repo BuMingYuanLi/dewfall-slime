@@ -1,4 +1,4 @@
-package com.bumingyuanli.dewfall.frontiers;
+package com.bumingyuanli.dewfall.preview;
 
 import android.app.Activity;
 import android.os.*;
@@ -14,22 +14,42 @@ public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String ORIGIN = "https://" + HOST;
     private WebView game;
+    private final int[] safe = new int[4];
+    private boolean documentReady;
+
+    // 画布始终使用整个窗口。系统边距由网页转为 CSS 像素，只给操作区留白。
+    private void sendCutout() {
+        if (!documentReady || game == null) return;
+        String js="(()=>{const px=["+safe[0]+","+safe[1]+","+safe[2]+","+safe[3]+"];"
+            +"const root=document.documentElement.style;"
+            +"['left','top','right','bottom'].forEach((s,i)=>root.setProperty('--native-'+s,"
+            +"Math.ceil(px[i]/(window.devicePixelRatio||1))+'px'));})()";
+        game.evaluateJavascript(js,null);
+    }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams params = getWindow().getAttributes();
+            params.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(params);
+        }
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
 
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(0xff071820);
         if (Build.VERSION.SDK_INT >= 28) frame.setOnApplyWindowInsetsListener((v, insets) -> {
             DisplayCutout cut = insets.getDisplayCutout();
-            int left = cut == null ? 0 : cut.getSafeInsetLeft();
-            int right = cut == null ? 0 : cut.getSafeInsetRight();
-            int top = cut == null ? 0 : cut.getSafeInsetTop();
-            int bottom = cut == null ? 0 : cut.getSafeInsetBottom();
-            frame.setPadding(left, top, right, bottom);
+            // 横屏翻转也会改变开孔方向，即使窗口宽高没有变化。
+            safe[0] = cut == null ? 0 : cut.getSafeInsetLeft();
+            safe[1] = cut == null ? 0 : cut.getSafeInsetTop();
+            safe[2] = cut == null ? 0 : cut.getSafeInsetRight();
+            safe[3] = cut == null ? 0 : cut.getSafeInsetBottom();
+            sendCutout();
             return insets;
         });
         // 只有自动化验收所用的 Android 模拟器开放 WebView 检查。
@@ -51,6 +71,11 @@ public final class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         game.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView v, String url) {
+                documentReady = true;
+                sendCutout();
+                v.requestApplyInsets();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 return true;
             }

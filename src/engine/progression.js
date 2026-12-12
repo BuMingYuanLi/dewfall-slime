@@ -1,3 +1,4 @@
+import {bonds} from './bonds.js';
 import { actives, passives, recipes, MAX_LEVEL, ACTIVE_SLOTS, PASSIVE_SLOTS } from '../data/skills.js';
 import { upgrades } from '../data/stages.js';
 
@@ -74,7 +75,10 @@ export function rollLevelOptions(pool,rng=Math.random,active=new Map()){
   // 每次保留发现新武器与投入已有技能的机会。只有未成对的武器参与配方倾斜。
   const fresh=o=>o.kind==='active'&&o.level===1;
   const paired=o=>o.kind==='active'&&active.has(partnerOf(o.id)?.id);
-  if(!(rng()<.36&&take(o=>fresh(o)&&paired(o))))take(fresh);
+  // 一个发现位。保留原先的融合配方机会，再给未凑齐的羁绊少量倾斜。
+  const bondMate=o=>fresh(o)&&bonds.some(b=>o.id===b.a&&active.has(b.b)||o.id===b.b&&active.has(b.a));
+  const draw=rng();
+  if(!(draw<.36&&take(o=>fresh(o)&&paired(o)))&&!(draw>=.36&&draw<.54&&take(bondMate)))take(fresh);
   const fusion=rng()<.72&&take(o=>o.kind==='fusion');
   const evolved=!fusion&&rng()<.5&&take(o=>o.kind==='ultimate');
   if(!fusion&&!evolved){

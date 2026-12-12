@@ -1,3 +1,5 @@
+import {drawSignatures} from './signature-art.js';
+import {drawCreature} from './creature-models.js';
 import {obstacle} from './low-poly.js';
 import {drawFields} from './field-art.js';
 import {drawFrontier} from './frontiers.js';
@@ -10,7 +12,7 @@ import {atmosphere,light} from './atmosphere.js';
 import {mantle,telegraph} from './boss-visuals.js';
 import {drawZones} from './encounters.js';
 import {ribbon} from './particles.js';
-import { artUrl, url, animations, propSizes, weaponModels, weaponMounts } from '../data/art.js';
+import { art, artUrl, url, animations, propSizes, weaponModels, weaponMounts } from '../data/art.js';
 import { biomes } from '../data/stages.js';
 import { SIZE } from './terrain.js';
 import { paintGround,GROUND_W,GROUND_H } from './ground.js';
@@ -35,7 +37,7 @@ function load(path){
   return images.get(path);
 }
 export function preload(ids){
-  return Promise.allSettled(ids.map(id=>load(artUrl(id)).decode()));
+  return Promise.allSettled(ids.filter(id=>art[id]).map(id=>load(artUrl(id)).decode()));
 }
 const asset=id=>load(artUrl(id));
 
@@ -104,6 +106,10 @@ export class Renderer {
     const x=this.x(entry.x), y=this.y(entry.y), z=this.zoom;
     const id=entry.art||'slime';
     const base=isPlayer?(id==='slimeGale'?63:52):entry.drawSize||entry.size;
+    if(!isPlayer){
+      const width=entry.boss?Math.min(base*(entry.enraged?1.06:1),this.w*.57/z,this.h*.392/z):base;
+      if(drawCreature(this,entry,x,y,width,defeat))return;
+    }
     const portrait=entry.boss?asset(id):null;
     const ratio=portrait?.naturalHeight/portrait?.naturalWidth||1;
     const size=entry.boss?Math.min(base*(entry.enraged?1.09:1),this.w*.61/z,this.h*.53/z/ratio):base;
@@ -228,11 +234,15 @@ export class Renderer {
     this.camera=game.camera;this.hero=game.player;
     if(game.duel){
       const f=Math.min(1,game.duel.age/.8)*(1-Math.min(1,(game.duel.exit||0)/.85));
-      const target=Math.min(this.zoom,Math.max(.44,Math.min(this.w/1280,this.h/890)));
+      const target=Math.min(this.zoom,Math.max(.334,Math.min(this.w/1280,this.h/935)));
       this.zoom+=(target-this.zoom)*f;
       const d=game.duel,dx=Math.max(0,610-this.w/(2*this.zoom)),dy=Math.max(0,555-this.h/(2*this.zoom*Y));
       const axis=(k,r)=>game.camera[k]+(d[k]+Math.min(r,Math.max(-r,game.camera[k]-d[k]))-game.camera[k])*f;
-      this.camera={x:axis('x',dx),y:axis('y',dy)};
+      // 靠墙时跟随玩家，在状态栏下留出能看到角色头部的空间。
+      const limit=(n,min,max)=>Math.max(min,Math.min(max,n));
+      const top=Math.min(90,Math.max(53,this.h*.142))+this.zoom*60,bottom=Math.max(47,this.h*.12);
+      const cy=axis('y',dy),py=(game.player.y-cy)*this.zoom*Y+this.h/2;
+      this.camera={x:axis('x',dx),y:cy+(py-limit(py,top,this.h-bottom))*f/(this.zoom*Y)};
     }
     const c=this.ctx,z=this.zoom,t=game.time,size=this.size,p=game.player;
     c.setTransform(this.dpr,0,0,this.dpr,0,0);
@@ -310,7 +320,7 @@ export class Renderer {
       if(chunk.room&&this.visible(chunk.room.x,chunk.room.y,390))interior(this,chunk,game,depth);
       if(chunk.item && !game.world.opened.has(chunk.key) && this.visible(chunk.item.x,chunk.item.y,40)){
         const box=chunk.item;
-        const boxArt=({reef:'desertBox',frost:'moonBox',forge:'cityBox',city:'cityBox',ruins:'cityBox',moon:'moonBox',desert:'desertBox',oasis:'desertBox'})[chunk.biome]||'forestBox';
+        const boxArt=game.stage.regions[0]+'Box';
         light(c,'#ffc454',this.x(box.x),this.y(box.y)-8*z,87*z,49*z,.32);
         this.oval(this.x(box.x),this.y(box.y),19*z,6*z,'#0007');
         depth.push({supply:true,y:box.y,paint:()=>this.sprite(boxArt,this.x(box.x),this.y(box.y),48)});
@@ -471,6 +481,7 @@ export class Renderer {
     paintWeather(c,this.w,this.h,t,game.stage.event.kind,game.event.intensity,this.motion.matches,game.event.angle);
     // 天气、伤害数字、召唤物都不能盖住预警。先铺地面预告，再画射线和敌弹。
     drawZones(this,game);
+    drawSignatures(this,game);
     for(const e of game.targets){
       if(e.monsterAction&&this.visible(e.x,e.y,140))monsterWarning(this,e);
       if(!e.boss||!e.action)continue;

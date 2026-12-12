@@ -19,7 +19,7 @@ export function damageReport(run){
       '<td>'+amount(row.damage)+'</td><td>'+rate.format(row.dps)+'</td><td>'+share+'%'+
       '<i class="dmg-track" aria-hidden="true"><i style="width:'+percent+'%"></i></i></td></tr>';
   }).join('');
-  const other=[['角色特性',stats.trait],['全图炸弹',stats.bomb]].filter(([,n])=>n>0)
+  const other=[['角色特性与遗物',stats.trait],['全图炸弹',stats.bomb]].filter(([,n])=>n>0)
     .map(([label,n])=>label+' '+amount(n)).join('　·　');
   return '<section class="dmg-report"><header><h3>武器伤害统计</h3><span>按有效伤害排序</span></header>'+
     '<div class="dmg-summary"><span>武器总伤害 <b>'+amount(stats.total)+'</b></span><span>全局武器秒伤 <b>'+rate.format(stats.dps)+'</b></span></div>'+
@@ -27,5 +27,5 @@ export function damageReport(run){
     '<th scope="col">秒伤</th><th scope="col">占比</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     (stats.rows.length>5?'<small class="dmg-count">共 '+stats.rows.length+' 件武器，可滚动查看明细</small>':'')+
     (other?'<p class="dmg-other">其他伤害　'+other+'（单列）</p>':'')+
-    '<p class="dmg-note">秒伤按该武器的持有时间计算。占比以全局武器有效伤害为分母，排除溢出、角色特性和炸弹伤害。</p></section>';
+    '<p class="dmg-note">秒伤按该武器的持有时间计算。占比以全局武器有效伤害为分母，排除溢出、角色特性、遗物和炸弹伤害。</p></section>';
 }

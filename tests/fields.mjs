@@ -22,10 +22,12 @@ const projectile=(x,vx=0)=>({hostile:true,minion:true,damage:11,x,y:0,vx,vy:0,r:
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b);
 const found=new Set();
 for(const stage of Object.values(stages)){
-  let count=0;
+  let count=0;const occupied=new Set();
   for(let i=0;i<1800;i++){
     const x=i%60-30,y=Math.floor(i/60)-15,c=makeChunk(284,x,y,stage),f=c.feature;
     if(!f)continue;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)assert(!occupied.has([x+dx,y+dy].join(',')));
+    occupied.add([x,y].join(','));
     count++;found.add(f.kind);
     assert.deepEqual(makeChunk(284,x,y,stage).feature,f);
     assert(!c.room&&!c.item);
@@ -33,7 +35,7 @@ for(const stage of Object.values(stages)){
     const w=blendAt(c.region,x,y,f.x/SIZE-x,f.y/SIZE-y);
     assert.equal(f.kind,byLand[w>.5?c.region.patch:c.region.base]);
   }
-  assert(count>350&&count<720,stage.name+' '+count);
+  assert(count>85&&count<200,stage.name+' '+count);
 }
 assert.deepEqual([...found].sort(),Object.keys(fieldTypes).sort());
 {

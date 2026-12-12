@@ -1,7 +1,9 @@
+import {routeHint,bondGuide,bondPanel,bondPartner} from './ui/bonds.js';
+import {relicCard,relicPanel} from './ui/relics.js';
 import {fieldStatus} from './engine/fields.js';
 import {fieldTypes} from './data/fields.js';
 import {frontierLabel} from './engine/frontiers.js';
-import {warmBoss} from './engine/boss-frames.js';
+import {creaturePortrait} from './engine/creature-models.js';
 import {landscapeSkins} from './data/scenery.js';
 import {resolvePortal,throneName} from './engine/expeditions.js';
 import {wreckPools} from './data/wrecks.js';
@@ -15,7 +17,7 @@ import { Renderer, preload } from './engine/render.js';
 import { readSave, writeSave, partnerOf } from './engine/progression.js';
 import { stages, upgrades, biomes, enemies } from './data/stages.js';
 import { actives, passives, schools, recipes, ACTIVE_SLOTS, PASSIVE_SLOTS, MAX_LEVEL } from './data/skills.js';
-import { awakenedArt, url, artUrl, weaponIcon, passiveIcon, weaponModels, effectsArt } from './data/art.js';
+import { url, artUrl, weaponIcon, passiveIcon, weaponModels, effectsArt } from './data/art.js';
 import { heroes, DEFAULT_HERO } from './data/heroes.js';
 import { rankNotes } from './data/weapon-ranks.js';
 import { Input } from './ui/input.js';
@@ -68,7 +70,7 @@ function selectStages(){
 
 function starterDescription(id){
   const pair=partnerOf(id);
-  return actives[id].text+(pair?'　搭配'+actives[pair.id].name+'可融合为'+actives[pair.to].name+'。':'');
+  return actives[id].text+bondPartner(id)+(pair?'　搭配'+actives[pair.id].name+'可融合为'+actives[pair.to].name+'。':'');
 }
 
 function selectLoadout(stageId){
@@ -126,9 +128,9 @@ function guide(){
     '<h3>被动技能</h3><p>每局最多装备 '+PASSIVE_SLOTS+' 项被动，每项最高 '+MAX_LEVEL+' 级。格子满后，升级只会出现已装备的被动。</p>'+
     '<div class="armory">'+Object.entries(passives).map(([id,p])=>'<div class="armory-entry"><img src="'+passiveIcon(id)+
       '" alt=""><span><strong>'+p.name+'</strong><small>'+(p.universal?'通用 · ':'')+p.text+'</small></span></div>').join('')+'</div>'+
-    '<h3>终极与融合</h3><p>法术达到五级后，后续升级有机会出现终极状态。配方中的两门法术都达到五级后，有机会将它们融合为一个终极法术，占用一个装备槽。</p><ul>'+
+    bondGuide()+'<h3>终极与融合</h3><p>法术达到五级后，后续升级有机会出现终极状态。配方中的两门法术都达到五级后，有机会将它们融合为一个终极法术，占用一个装备槽。</p><ul>'+
     recipes.map(r=>'<li>'+r.from.map(id=>actives[id].name).join(' ＋ ')+' → '+actives[r.to].name+'</li>').join('')+
-    '</ul><h3>战场与宝箱</h3><p>森林雾沼降低步行速度。沙尘暴会减速并沿箭头推动角色，闪避可挣脱。月球陨雨要躲开星标。遗迹和金字塔可从下方进入，触碰紫箱直接选技能。高楼、车辆、岩石等障碍物会挡住移动和飞弹。撞开或用飞弹打破普通宝箱，可获得全图炸弹或全图磁铁。拾取首领宝箱后，横向滚轴自动抽取一项未满级的已有技能并升一级。</p>');
+    '</ul><h3>战场与宝箱</h3><p>森林雾沼降低步行速度。沙尘暴会减速并沿箭头推动角色，闪避可挣脱。月球陨雨要躲开星标。遗迹和金字塔可从下方进入，触碰紫箱直接选技能。高楼、车辆、岩石等障碍物会挡住移动和飞弹。撞开或用飞弹打破普通宝箱，可获得全图炸弹或全图磁铁。首领宝箱必得对应的专属遗物，另随机强化一项未满级技能。遗物不占格、仅本局生效，重复时回复 18 点生命并增加 1 次重抽。</p>');
 }
 
 function optionInfo(option){
@@ -145,17 +147,6 @@ function optionInfo(option){
 }
 
 const skillIcon=v=>v.image?'<img src="'+v.image+'" alt="">':v.icon;
-function routeHint(o){
-  if(o.kind==='passive')return '';
-  if(o.kind==='fusion')return '<small class="route ready">'+o.from.map(id=>actives[id].name).join(' ＋ ')+' · 腾出一格</small>';
-  const pair=partnerOf(o.id);
-  if(!pair)return '';
-  const other=game.active.get(pair.id);
-  const ready=other?.level===MAX_LEVEL&&o.level===MAX_LEVEL;
-  const detail=ready?'双满级':other?'搭档 Lv.'+other.level:'搭档';
-  return '<small class="route'+(other?' ready':'')+'"><img src="'+weaponIcon(pair.id)+'" alt="">'+
-    '<span>'+detail+' · '+actives[pair.id].name+'<br> → '+actives[pair.to].name+'</span></small>';
-}
 function choices(chest,pool,changed){
   options=pool;
   input.clear();
@@ -164,8 +155,8 @@ function choices(chest,pool,changed){
   if(chest){
     const run=game;
     if(!options.length){
-      modal('chest','首领宝箱','<div class="rewards"><p role="status">已掌握的主动和被动技能均已满级。</p></div>',false);
-      afterChestDelay(run,1050,()=>applyChoice());
+      modal('chest','首领宝箱','<div class="rewards">'+relicCard(run.latestRelic)+'<p role="status">已掌握的主动和被动技能均已满级。</p></div>',false);
+      afterChestDelay(run,2900,()=>applyChoice());
       return;
     }
     // 先从合格技能中等概率抽一次，滚轴重复图标只用于呈现。
@@ -175,7 +166,7 @@ function choices(chest,pool,changed){
       const item=items[(index+i-26+32*items.length)%items.length];
       return '<span style="--accent:'+item.accent+'">'+skillIcon(item)+'</span>';
     });
-    modal('chest','首领宝箱','<div class="rewards"><div class="slot-window" aria-hidden="true">'+
+    modal('chest','首领宝箱','<div class="rewards">'+relicCard(run.latestRelic)+'<div class="slot-window" aria-hidden="true">'+
       '<div id="reel">'+cells.join('')+'</div><i></i></div><p id="prize-result" role="status">正在抽取强化…</p></div>',false);
     afterChestDelay(run,110,()=>spin(run,winner));
     return;
@@ -183,7 +174,7 @@ function choices(chest,pool,changed){
   modal('choice',game.relic?'秘藏 · 选择一项技能':'选择一项强化','<div class="draft-head"><span>等级 '+game.level+' · 武器 '+game.active.size+'/'+ACTIVE_SLOTS+
     ' · 被动 '+game.passive.size+'/'+PASSIVE_SLOTS+'</span><span>剩余重抽 '+game.rerolls+' 次</span></div><div class="choices">'+options.map((o,i)=>{
     const v=optionInfo(o);
-    return '<div class="draft-slot'+(changed===i?' replaced':'')+'"><button class="option" data-option="'+i+'" style="--accent:'+v.accent+'"><span class="glyph">'+skillIcon(v)+'</span><strong>'+v.name+'</strong><span class="tier">'+v.tier+'</span><span class="option-desc">'+v.desc+'</span>'+routeHint(o)+'</button>'+
+    return '<div class="draft-slot'+(changed===i?' replaced':'')+'"><button class="option" data-option="'+i+'" style="--accent:'+v.accent+'"><span class="glyph">'+skillIcon(v)+'</span><strong>'+v.name+'</strong><span class="tier">'+v.tier+'</span><span class="option-desc">'+v.desc+'</span>'+routeHint(o,game)+'</button>'+
       '<button class="redraw" data-action="reroll" data-index="'+i+'" aria-label="重抽'+v.name+'" '+(game.canReroll?'':'disabled')+'>↻ 重抽</button></div>';
   }).join('')+'</div>',false);
 }
@@ -204,7 +195,7 @@ function spin(run,winner){
     const v=optionInfo(winner);
     get('prize-result').textContent='获得 '+v.name+' · 等级 '+winner.level;
     sound.play('prize');
-    afterChestDelay(run,1100,()=>applyChoice(winner));
+    afterChestDelay(run,1900,()=>applyChoice(winner));
   });
 }
 
@@ -231,7 +222,7 @@ function result(won,run,seeds){
   const next=chapterIds[chapterIds.indexOf(run.stageId)+1];
   modal('result',run.endless?'无尽生存 · '+run.stage.name:won?run.stage.name+' · 通关':'史莱姆回到了营地','<p>'+(
     run.endless?recordSurvival(run):won?'已击败本章全部首领。':'林种已经带回营地，可用来强化下一次冒险。')+
-    '</p><div class="results"><div><b>'+timeText(run.clock)+'</b><span>探索时长</span></div><div><b>'+run.kills+'</b><span>击败敌人</span></div><div><b>+'+seeds+'</b><span>获得林种'+(run.seedBonus?'（含丰收 +'+run.seedBonus+'）':'')+'</span></div></div>'+damageReport(run)+'<div class="modal-actions">'+
+    '</p><div class="results"><div><b>'+timeText(run.clock)+'</b><span>探索时长</span></div><div><b>'+run.kills+'</b><span>击败敌人</span></div><div><b>+'+seeds+'</b><span>获得林种'+(run.seedBonus?'（含丰收 +'+run.seedBonus+'）':'')+'</span></div></div>'+bondPanel(run)+relicPanel(run)+damageReport(run)+'<div class="modal-actions">'+
     action('leave','回到营地','secondary')+action('retry','重新挑战',won&&next?'secondary':'primary')+
     (won&&next?'<button class="primary" data-stage="'+next+'">进入下一章</button>':'')+'</div>',false);
 }
@@ -250,10 +241,10 @@ function hud(){
   if(inc){
     const info=inc.age>=1.75,stamp=inc.id+info+!!game.palace;
     if(alert.dataset.stamp!==stamp){
-      alert.dataset.stamp=stamp;warmBoss(enemies[inc.id].art);
+      alert.dataset.stamp=stamp;
       const def=enemies[inc.id],m=intel(inc.id);
       alert.style.setProperty('--accent',m.color);
-      alert.innerHTML=info?'<img src="'+artUrl(def.art)+'" alt=""><div><b>'+(game.palace?throneName:def.name)+'</b><small>'+m.first+'　◆　半血 · '+m.second+'</small></div>':'<b>⚠　首领即将入场　⚠</b>';
+      alert.innerHTML=info?'<img src="'+creaturePortrait(inc.id)+'" alt=""><div><b>'+(game.palace?throneName:def.name)+'</b><small>'+m.first+'　◆　半血 · '+m.second+'</small></div>':'<b>⚠　首领即将入场　⚠</b>';
     }
   }
   get('time').textContent=timeText(game.clock);
@@ -280,7 +271,8 @@ function hud(){
   if(!next.hidden)next.textContent=game.prize?'拾取首领宝箱':Number.isFinite(remaining)?'首领预警倒计时  '+timeText(Math.max(0,remaining)):'挑战完成';
   get('boss-bar').hidden=!boss;
   if(boss){
-    get('boss-name').textContent=boss.name+(boss.enraged?' · Ⅱ ':' · Ⅰ ')+(boss.action?.label||(boss.enraged?intel(boss.type).second:intel(boss.type).first));
+    if(document.documentElement.classList.contains('touch-layout'))get('kill-count').textContent=timeText(game.clock);
+    get('boss-name').textContent=boss.name+(boss.enraged?' · Ⅱ ':' · Ⅰ ')+(boss.maneuver?.label||boss.action?.label||(boss.enraged?intel(boss.type).second:intel(boss.type).first));
     const ratio=Math.max(0,boss.hp/boss.maxHp)*100;
     get('boss-fill').style.width=ratio+'%';
     get('boss-percent').textContent=Math.ceil(ratio)+'%';
@@ -334,11 +326,9 @@ async function start(stageId,setup=setupDraft){
   const startingBiome=biomes[stage.regions[0]];
   const unique=items=>[...new Set(items)];
   const landscape=biome=>[...biome.props,...(biome.structures||[])];
-  const mobArts=ids=>ids.map(id=>enemies[id].art);
-  const near=unique([heroes[setup.hero].art,'chest','gem',weaponModels[setup.weapon],'waterBolt','fxWater','fxSigil',...landscape(startingBiome),...mobArts(stage.mobs)]);
+  const near=unique([heroes[setup.hero].art,'chest','gem',weaponModels[setup.weapon],'waterBolt','fxWater','fxSigil',...landscape(startingBiome)]);
   await Promise.all([prepareGround(stage),Promise.race([preload(near),new Promise(resolve=>setTimeout(resolve,1600))])]);
-  void preload(unique(['floor_'+stageId,'rail_'+stageId,'temple','pyramid','relicBox','forestBox','desertBox','moonBox','cityBox','bomb','magnet','needleShot',...effectsArt,...Object.values(weaponModels),...stage.regions.flatMap(id=>[...landscape(biomes[id]),...wreckPools[id],...landscapeSkins(id)]),
-    ...mobArts([...stage.bosses,stage.finalBoss]).map(awakenedArt),...mobArts([...stage.bosses,stage.finalBoss])]));
+  void preload(unique(['floor_'+stageId,'rail_'+stageId,'temple','pyramid','relicBox','forestBox','desertBox','moonBox','cityBox','reefBox','frostBox','forgeBox','groveBox','bomb','magnet','needleShot',...effectsArt,...Object.values(weaponModels),...stage.regions.flatMap(id=>[...landscape(biomes[id]),...wreckPools[id],...landscapeSkins(id)])]));
   field.hidden=false;home.hidden=true;
   game=new Run(stage,save.skills,{notice,portal:portalDialog,choice:choices,finish:result,sound:(...args)=>sound.at(game,...args),cast:(id,angle)=>sound.cast(id,angle)},setup);
   game.startStageId=game.stageId=stageId;
@@ -362,7 +352,7 @@ function pause(){
     return '<div class="recipe-track"><img src="'+weaponIcon(r.to)+'" alt=""><span><strong>'+actives[r.to].name+'</strong>'+
       (made?' · 已融合':ready?' · 可抽取':'')+'<br>'+parts.join(' ＋ ')+'</span></div>';
   }).join('');
-  modal('pause','冒险暂停',damageReport(game)+'<details class="pause-recipes"><summary>融合进度</summary>'+routes+'<p>双武器达到五级后，升级时有机会融合。</p></details><details class="pause-recipes"><summary>声音设置</summary>'+mixer()+'</details><div class="modal-actions">'+action('confirm-leave','结束冒险','secondary')+action('resume','继续冒险')+'</div>');
+  modal('pause','冒险暂停',bondPanel(game)+relicPanel(game)+damageReport(game)+'<details class="pause-recipes"><summary>融合进度</summary>'+routes+'<p>双武器达到五级后，升级时有机会融合。</p></details><details class="pause-recipes"><summary>声音设置</summary>'+mixer()+'</details><div class="modal-actions">'+action('confirm-leave','结束冒险','secondary')+action('resume','继续冒险')+'</div>');
 }
 function resume(){
   if(!game||game.status!=='paused')return;
@@ -412,9 +402,9 @@ async function takePortal(enter){
   if(enter){
     const gate=run.portal,stage=stages[gate.to];
     modal('loading','星门开启','<p>正在穿过星门…</p>',false);
-    if(gate.kind==='palace')await preload(['palaceFloor','selene',awakenedArt('selene'),'moonEye']);
-    else await Promise.all([prepareGround(stage),preload([...stage.mobs,...stage.bosses,stage.finalBoss].map(k=>enemies[k].art)
-      .concat('floor_'+gate.to,'rail_'+gate.to,[...stage.bosses,stage.finalBoss].map(awakenedArt),stage.regions.flatMap(k=>[...biomes[k].props,...(biomes[k].structures||[]),...wreckPools[k],...landscapeSkins(k)])))]);
+    if(gate.kind==='palace')await preload(['palaceFloor']);
+    else await Promise.all([prepareGround(stage),preload(['floor_'+gate.to,'rail_'+gate.to,gate.to+'Box',
+      ...stage.regions.flatMap(k=>[...biomes[k].props,...(biomes[k].structures||[]),...wreckPools[k],...landscapeSkins(k)])])]);
     if(run!==game)return;
   }
   closeModal();input.clear();previous=0;
@@ -455,7 +445,7 @@ document.addEventListener('click',event=>{
     dialogBody.querySelectorAll('[data-school]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));
     dialogBody.querySelectorAll('[data-branch]').forEach(card=>card.hidden=card.dataset.branch!==data.school);
   }
-  if(data.stage)selectLoadout(data.stage);
+  if(data.stage){if(dialogType==='result')leave();selectLoadout(data.stage);}
   if(data.hero&&dialogType==='setup'){
     setupDraft={hero:data.hero,weapon:heroes[data.hero].weapon};
     const scroll=overlay.scrollTop;

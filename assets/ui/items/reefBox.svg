@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="112" viewBox="0 0 128 112">
+  <defs>
+    <linearGradient id="lid" x2="0" y2="1">
+      <stop stop-color="#abfff5"/><stop offset=".34" stop-color="#56dfd5"/><stop offset="1" stop-color="#2598a7"/>
+    </linearGradient>
+    <linearGradient id="metal" x2=".16" y2="1">
+      <stop stop-color="#fff2bb"/><stop offset=".45" stop-color="#f6b353"/><stop offset="1" stop-color="#955036"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="64" cy="100" rx="60" ry="9" fill="#102e46" opacity=".48"/>
+  <g stroke="#102e46" stroke-width="3" stroke-linejoin="round">
+    <path fill="#f67969" d="M20 34 9 26 6 15 11 13 15 23 21 24 17 7 23 5 27 17 35 10 38 15 28 26 32 37Z"/>
+    <path fill="#ffb38b" d="M80 23 88 15 91 6 96 8 95 16 106 11 108 16 97 23 97 32Z"/>
+    <path fill="#194860" d="M8 58 96 42 120 39V90L99 104 9 99Z"/>
+    <path fill="#2598a7" d="M9 59 97 61V101L9 98Z"/>
+    <path fill="#194860" d="M80 19Q113 6 121 42L121 47 96 58Z"/>
+    <path fill="url(#lid)" d="M7 52Q6 24 29 17L99 16Q86 26 97 54Z"/>
+    <path fill="url(#metal)" d="M9 49Q10 23 29 17H42Q25 21 24 50ZM71 50Q69 24 82 16H97Q83 25 87 51Z"/>
+    <path fill="url(#metal)" d="M13 58H25V96H13ZM78 59H90V100H78ZM109 49 118 44V90L109 95Z"/>
+    <path fill="url(#metal)" d="M5 48 97 50 122 41V54L98 66 5 63Z"/>
+    <path fill="#955036" d="M98 51 122 41V54L98 66Z"/>
+    <path stroke="#fff2bb" stroke-width="2" d="M10 52 93 54M32 22H70"/>
+    <path fill="url(#metal)" d="M7 89 98 93 120 81V92L98 104 7 100Z"/>
+    <g stroke="none">
+      <path d="M34 29q6-8 12-1t12-1 12 0M33 39q6-8 12-1t12-1 12 0M24 82q7-10 14-1t14-1 14 0 14 0" fill="none" stroke="#90fbed" stroke-width="3"/>
+    <path d="M19 94q5-13 15-9t16 5q11 4 28-4l4 10z" fill="#177a90"/>
+      <path fill="#fff2bb" d="M14 55h6v5h-6zM80 56h6v5h-6zM14 93h5v4h-5zM82 96h5v4h-5z"/>
+    </g>
+    <path fill="url(#metal)" d="M47 79 32 60Q29 48 39 48Q43 39 50 42Q56 35 63 42Q73 41 74 48Q84 49 80 60L65 79Z"/>
+    <path fill="#b66236" stroke="none" d="m38 53 14 14-9-17 14 14-1-20 5 19 11-14-6 18 10-12-12 21H49z"/>
+    <circle fill="#8ff5ef" cx="56" cy="63" r="12"/><path fill="#fffcdf" stroke="none" d="M46 63q1-14 15-9Q48 67 46 63"/>
+  </g>
+</svg>

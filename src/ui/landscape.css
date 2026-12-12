@@ -9,9 +9,12 @@
 @keyframes turn-device{0%,15%{transform:rotate(-90deg)}45%,100%{transform:none}}
 
 .touch-layout{
-  --edge:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));
-  --bottom:env(safe-area-inset-bottom,0px);
-  --top:env(safe-area-inset-top,0px);
+  /* 浏览器和原生窗口可能同时报告同一处开孔，取两者的最大值。 */
+  --safe-left:max(env(safe-area-inset-left,0px),var(--native-left,0px));
+  --safe-right:max(env(safe-area-inset-right,0px),var(--native-right,0px));
+  --edge:max(10px,calc(var(--safe-left) + 7px),calc(var(--safe-right) + 7px));
+  --bottom:max(env(safe-area-inset-bottom,0px),var(--native-bottom,0px));
+  --top:max(env(safe-area-inset-top,0px),var(--native-top,0px));
   --stick:clamp(88px,26dvh,144px);
   overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%
 }

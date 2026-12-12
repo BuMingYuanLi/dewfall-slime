@@ -1,4 +1,4 @@
-import {frontierBosses,frontierMobs} from './frontier-enemies.js';
+import {frontierBosses,frontierMobs,colors} from './frontier-enemies.js';
 
 export const enemies = {
   moonJelly:{name:'浮游月灵',art:'moonJelly',hp:39,speed:62,size:48,damage:12,xp:3,float:true},
@@ -35,9 +35,9 @@ export const enemies = {
   sentinel:{ name:'零号城市中枢', art:'sentinel', hp:830, speed:38, size:146, damage:29, pattern:'cycle' }
 };
 
-// 继承原画尺寸、悬浮及战斗类型，保留原关卡的数值。
-for(const [id,{model,name,hp,speed,damage,hue}] of Object.entries(frontierBosses)){
-  enemies[id]={...enemies[model],name,hp,speed,damage,tint:'hue-rotate('+hue+'deg)'};
+// 更换画稿时可单独锁定原有尺寸、悬浮与战斗类型，避免改变碰撞和出招间隔。
+for(const [id,{model,body,name,hp,speed,damage,palette}] of Object.entries(frontierBosses)){
+  enemies[id]={...(body||enemies[model]),art:model,name,hp,speed,damage,tint:colors[palette]};
 }
 for(const [id,{model,name,hp,speed,damage}] of Object.entries(frontierMobs)){
   enemies[id]={...enemies[model],model,name,hp,speed,damage};
@@ -45,8 +45,11 @@ for(const [id,{model,name,hp,speed,damage}] of Object.entries(frontierMobs)){
 
 export const biomes = {
   reef:{name:'潮汐礁湾',base:'#104653',density:[3,6],props:['coral','coral','fern','stone','fern']},
+  tidepool:{name:'珊瑚浅滩',base:'#2d746e',density:[2,4],props:['coral','stone','fern','fern']},
   frost:{name:'霜镜冰原',base:'#315172',density:[2,4],props:['iceShard','iceShard','moonStone','crystal']},
+  rime:{name:'雾凇冰脊',base:'#567d98',density:[2,4],props:['iceShard','iceShard','crystal','stone']},
   forge:{name:'熔心锻场',base:'#48262a',density:[2,4],props:['kiln','kiln','rubble','barricade']},
+  slag:{name:'炉渣矿坡',base:'#38202a',density:[2,4],props:['rubble','rubble','kiln','stone']},
   grove:{name:'回春花谷',base:'#304e3b',density:[3,6],props:['lotus','lotus','pine','mushrooms','fern']},
   moon:{name:'静海盆地',base:'#32374b',density:[2,4],props:['lander','crystal','moonStone','moonStone']},
   forest:{ name:'回声森林', base:'#182d24', shades:['#1f3527','#22382a','#263b2a','#172c23'], density:[3,6], props:['pine','fern','fern','stone','mushrooms','mushrooms'] },
@@ -75,7 +78,7 @@ export const stages = {
   forest:{
     chapter:'第一章', name:'回声森林', english:'ECHO WOODS', cover:'atlas-forest.webp',
     subtitle:'雾沼拖慢脚步，深林中藏有失落遗迹。',
-    regions:['forest','marsh','ember','desert'], foreign:['desert'], bosses:['scarlet','hollow','dusk','bramble'], finalBoss:'ancient',
+    regions:['forest','marsh','ember'], foreign:[], bosses:['scarlet','hollow','dusk','bramble'], finalBoss:'ancient',
     mobs:['mushroom','wisp','golem'],
     phases:phases(['林缘','菌径','暮雾','古木环','树心之夜']), bossTimes,
     event:{ kind:'rain', name:'林间暴雨', warning:'雷声从远处传来。', description:'雨幕遮住外围视野，留意近处来袭的怪物。', first:[11,20], duration:[13,19], repeat:[38,63] }
@@ -83,7 +86,7 @@ export const stages = {
   desert:{
     chapter:'第二章', name:'赤沙荒原', english:'RUST DUNES', cover:'atlas-desert.webp',
     subtitle:'风暴会把你吹偏，寻找埋入沙海的金字塔。',
-    regions:['desert','oasis','ruins'], foreign:['ruins'], bosses:['duneScorpion','sunWarden','mirageKing','sandOracle'], finalBoss:'sphinx',
+    regions:['desert','oasis'], foreign:[], bosses:['duneScorpion','sunWarden','mirageKing','sandOracle'], finalBoss:'sphinx',
     mobs:['scorpion','mirage','sandstone'],
     phases:phases(['沙脊','风蚀谷','流沙径','沉砂祭坛','日蚀']), bossTimes,
     event:{ kind:'sand', name:'沙尘暴', warning:'地平线卷起了黄沙。', description:'逆风移动抵消偏移，闪避可短暂摆脱风力。', first:[12,21], duration:[14,19], repeat:[39,59] }
@@ -91,7 +94,7 @@ export const stages = {
   city:{
     chapter:'第三章', name:'沉寂之城', english:'THE SILENT CITY', cover:'atlas-city.webp',
     subtitle:'废弃高楼挡住去路，沿街道与楼间巷道绕行。',
-    regions:['city','ruins','desert'], foreign:['desert'], bosses:['overseer','streetCrusher','runner','coil'], finalBoss:'sentinel',
+    regions:['city','ruins'], foreign:[], bosses:['overseer','streetCrusher','runner','coil'], finalBoss:'sentinel',
     mobs:['drone','static','wreck'],
     phases:phases(['外环街','立交下层','失电街区','市政广场','中枢区']), bossTimes,
     event:{ kind:'patrol', name:'巡逻警报', warning:'旧路灯发出断续的红光。', description:'一队巡逻哨机正在街口集结。', first:[14,24], duration:[8,12], repeat:[45,62] }
@@ -108,7 +111,7 @@ export const stages = {
   reef:{
     chapter:'第五章',name:'潮汐礁湾',english:'TIDE REACH',cover:'atlas-reef.svg',music:'moon',
     subtitle:'涨潮时相邻水道流向相反，借潮甩开追兵。',
-    regions:['reef','oasis','marsh'],foreign:[],bosses:['reefClaw','reefRay','reefOracle','reefSpire'],finalBoss:'reefQueen',
+    regions:['reef','tidepool'],foreign:[],bosses:['reefClaw','reefRay','reefOracle','reefSpire'],finalBoss:'reefQueen',
     mobs:['reefCrab','reefJelly','reefGuard'],
     phases:phases(['浅礁','落帆港','珊瑚长堤','漩流眼','海底王庭']),bossTimes,
     event:{kind:'tide',name:'双向潮',warning:'水位上涨，留意水道箭头。',description:'潮流会带动你和地面敌人。换道即可反向，闪避可脱离水流。',first:[12,18],duration:[16,20],repeat:[32,44]}
@@ -116,7 +119,7 @@ export const stages = {
   frost:{
     chapter:'第六章',name:'霜镜冰原',english:'MIRROR ICE',cover:'atlas-frost.svg',music:'moon',
     subtitle:'冰面加速但难刹车，闪避急转并留下减速冰痕。',
-    regions:['frost','moon'],foreign:[],bosses:['frostGiant','frostWolf','frostMoth','frostEye'],finalBoss:'frostKing',
+    regions:['frost','rime'],foreign:[],bosses:['frostGiant','frostWolf','frostMoth','frostEye'],finalBoss:'frostKing',
     mobs:['frostHound','frostWisp','frostRock'],
     phases:phases(['白桦隘口','镜湖','浮冰群','极光冰脊','长冬王座']),bossTimes,
     event:{kind:'glide',name:'镜湖封冻',warning:'霜雾凝成了光滑的冰面。',description:'滑行速度提高 32%。闪避可急转，起点的冰痕使敌人减速 60%。',first:[14,20],duration:[15,19],repeat:[34,48]}
@@ -124,7 +127,7 @@ export const stages = {
   forge:{
     chapter:'第七章',name:'熔心锻场',english:'EMBER FORGE',cover:'atlas-forge.svg',music:'city',
     subtitle:'将敌人引入炉口，趁喷发前冲出火圈。',
-    regions:['forge','ember','ruins'],foreign:[],bosses:['forgeHammer','forgeCart','forgeCoil','forgeWarden'],finalBoss:'forgeCore',
+    regions:['forge','slag'],foreign:[],bosses:['forgeHammer','forgeCart','forgeCoil','forgeWarden'],finalBoss:'forgeCore',
     mobs:['forgeDrone','forgeSpark','forgeGolem'],
     phases:phases(['运矿道','风箱间','浇铸台','焦铁长桥','炉心']),bossTimes,
     event:{kind:'vent',name:'地炉喷发',warning:'脚下的地炉即将泄压。',description:'火圈收拢时喷发，造成 15 点伤害，圈内小怪损失 65% 最大生命。',first:[16,22],duration:[14,18],repeat:[36,50]}

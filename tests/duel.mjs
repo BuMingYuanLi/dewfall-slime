@@ -1,3 +1,4 @@
+import {sheetTrack} from '../src/engine/boss-frames.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Run} from '../src/engine/run.js';
@@ -7,14 +8,14 @@ import {blockedBy} from '../src/engine/barriers.js';
 import {stepDuel} from '../src/engine/duel.js';
 import {intel} from '../src/engine/encounters.js';
 const noop=()=>{},hooks={notice:noop,finish:noop,choice:noop,sound:noop};
-assert.equal(CHEST_CHANCE,.012);assert.equal(HOUSE_CHANCE,.006);
+assert.equal(CHEST_CHANCE,.012);assert.equal(HOUSE_CHANCE,.004);
 let total=0;
 for(const stage of Object.values(stages)){
   for(const id of [...stage.bosses,stage.finalBoss]){
     const m=intel(id),skills=new Set((m.base+' '+m.awakened).split(' '));
     const tracks=['idle','move','hurt','spawn','rage','turn','defeat',...[...skills].flatMap(k=>['wind','strike','recover'].map(t=>k+'-'+t))];
     for(const track of tracks){
-      const img=readFileSync(new URL('../assets/actors/frames/'+enemies[id].art+'/'+track+'.webp',import.meta.url));
+      const img=readFileSync(new URL('../assets/actors/frames/'+enemies[id].art+'/'+sheetTrack(id,track)+'.webp',import.meta.url));
       assert.equal(img.toString('ascii',12,16),'VP8X');
       assert.equal(img.readUIntLE(24,3)+1,464*5);assert.equal(img.readUIntLE(27,3)+1,464);
       total++;

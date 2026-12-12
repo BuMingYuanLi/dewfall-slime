@@ -1,3 +1,4 @@
+import {stages} from '../data/stages.js';
 import {bossMoves} from '../data/boss-actions.js';
 import {crests} from '../data/spell-art.js';
 import {stamp} from './spell-paint.js';
@@ -101,30 +102,103 @@ function sweepGuide(c,a){
   }
   c.restore();
 }
-function receiver(c,a,live,p,progress,detail,emblem){
-  const {x,y}=a.emitter,ey=y/Y,color=a.spec.color;
-  if(a.skill==='flail'){
-    const tip=a.rays[0],d=(tip.start+tip.end)/2;
-    const tx=d*Math.cos(tip.angle),ty=d*Math.sin(tip.angle);
-    if(live&&tip.end>tip.start){
-      line(c,x,ey,tx,ty,7,'#262125');
-      c.setLineDash([7,5]);line(c,x,ey,tx,ty,3,'#c5ac8b');c.setLineDash([]);
+// 每位首领沿用本章材质。王宫的月海执政官也沿用月岩。
+const homeland=Object.fromEntries(Object.values(stages).flatMap(s=>
+  [...s.bosses,s.finalBoss].map(id=>[id,s.regions[0]])));
+const materials={
+  forest:['#493327','#8b6242','#be965f','#91bc61'],
+  desert:['#73432a','#bb7743','#efc37b','#e5a859'],
+  city:['#252c3a','#637487','#b7cad1','#e6aa59'],
+  moon:['#342c55','#74639c','#b9afcf','#b298d8'],
+  reef:['#114053','#168788','#68cec1','#caeee2'],
+  frost:['#294667','#6292b2','#b2d8ed','#edf3ef'],
+  forge:['#342225','#785041','#ac8463','#ec863f'],
+  grove:['#294435','#598345','#acc872','#f294ac']
+};
+function facet(c,ink,...pts){
+  c.fillStyle=ink;c.beginPath();c.moveTo(pts[0],pts[1]);
+  for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);
+  c.closePath();c.fill();
+}
+
+// 身体上的旧发射点仅作为链锤挂点，其他招式从脚下的碰撞平面发力。
+function tether(c,a){
+  const {x,y}=a.emitter,tip=a.rays[0],d=(tip.start+tip.end)/2;
+  if(tip.end<=tip.start)return;
+  const tx=d*Math.cos(tip.angle),ty=d*Math.sin(tip.angle);
+  line(c,x,y/Y,tx,ty,7,'#262125');
+  c.setLineDash([7,5]);line(c,x,y/Y,tx,ty,3,'#c5ac8b');c.setLineDash([]);
+}
+
+function sweep(c,ray,land,progress,detail){
+  const {start,end,width}=ray,r=width+8;
+  const [shade,body,top,accent]=materials[land];
+  // 只缩放整段分片，不把末段画到障碍物后方。暗底代表完整命中宽度。
+  c.fillStyle='#24192777';c.fillRect(start,-r,end-start,2*r);
+  const n=Math.ceil((end-start)/(detail?42:60)),len=(end-start)/n;
+  const wave=detail?progress*13:0;
+  for(let i=0;i<n;i++){
+    const l=start+i*len,h=i===n-1?end:l+len,x=l+len*.5;
+    const sign=i%2?1:-1,s=sign*r;
+    const v=detail?Math.sin(i*1.43-wave):0;
+    const peak=x+len*.16*v;
+    if(land==='city'||land==='forge'){
+      // 链节交错铰接，街区伸出切削刃，锻炉以烧红的销钉锁住厚链。
+      const high=r*(i%2 ? .32 : .61)+v*1.6;
+      const a=l+len*.19,b=h-len*.19;
+      facet(c,shade,l,0,a,-high,b,-high,h,0,b,high,a,high);
+      facet(c,body,l,0,a,-high,b,-high,h,0,b,high*.55,a,high*.55);
+      facet(c,top,l,0,a,-high,b,-high,x,-high*.51);
+      line(c,a,0,b,0,high*.69,shade);
+      if(land==='city'){
+        facet(c,body,a,0,h,s*.93,b,0);
+        facet(c,top,x,0,h,s*.93,b,0);
+      }else{
+        line(c,a,-high*.83,a,high*.83,4,accent);
+        if(detail)line(c,b,-high*.83,b,high*.83,3,top);
+      }
+    }else if(land==='reef'){
+      // 两层水裙包住卷起的浪头。浪沫只沿波峰出现。
+      facet(c,shade,l,r*.48,l,-r*.38,peak,-r*.77,h,-r*.38,h,r*.48,x,r*.88);
+      facet(c,body,l,r*.35,l,-r*.36,peak,-r*.85,h,-r*.36,h,r*.35,x,r*.63);
+      facet(c,top,l,-r*.11,peak,-r*.9,h,-r*.34,x,-r*.38,x,r*.07);
+      if(detail)facet(c,accent,peak,-r*.88,h,-r*.49,x,-r*.56);
+    }else if(land==='forest'||land==='grove'){
+      // 交织的双股枝条，共用关节，藤节上长出叶片或花萼。
+      const y=s*(.45+.11*v);
+      for(const side of [-1,1]){
+        const k=y*side;
+        facet(c,shade,l,-5,x,k-6,h,-5,h,5,x,k+7,l,5);
+        facet(c,body,l,-5,x,k-6,h,-5,h,1,x,k+3,l,1);
+        if(detail)facet(c,top,l,-4,x,k-5,h,-4,x,k-2);
+      }
+      facet(c,accent,l,0,peak,s*.94,x,y);
+      if(land==='grove'){
+        facet(c,accent,l,0,x,-s*.84,peak,-s*.42,h,0,x,-s*.2);
+        if(detail)facet(c,'#f8d398',x,-s*.27,peak,-s*.62,h,-s*.2);
+      }
+    }else{
+      // 沙岩是成列的钝齿，冰棱高且尖，月岩带凹坑和零碎陨石。
+      const ice=land==='frost',moon=land==='moon';
+      const a=l+len*.21,b=h-len*.17;
+      const q=r*(.79+.1*v),u=ice?h:peak;
+      facet(c,shade,l,0,a,-q*.5,b,-q*.7,h,0,b,q,x,q*.83,a,q*.7);
+      facet(c,body,l,0,a,-q*.68,u,-q,h,0,b,q*.61,x,q*.5);
+      facet(c,top,l,0,a,-q*.68,u,-q,x,-q*.12);
+      if(ice)facet(c,accent,x,-q*.12,h,-q,b,q*.53);
+      else if(moon){
+        facet(c,shade,x,-q*.28,b,-q*.36,b,0,x,q*.14);
+        if(detail)facet(c,accent,l,q*.45,a,q*.58,a,q*.89,l,q*.78);
+      }else{
+        facet(c,accent,l,0,x,q*.5,h,0,x,q*.72);
+        if(detail)facet(c,top,a,-q*.49,peak,-r*.99,b,-q*.78);
+      }
     }
-    return;
+    // 每个关节各留一对短刻线，横扫边缘可在不同地面上辨认。
+    const tick=Math.min(len*.23,9);
+    for(const k of [-r,r])line(c,x-tick,k,x+tick,k,2.1,'#efb678');
   }
-  const intensity=live?1:p,radius=12+intensity*15;
-  if(live)emblem(x,ey,82,.67,detail?progress*2:0);
-  if(detail){
-    const g=c.createRadialGradient(x,ey,0,x,ey,radius*2);
-    g.addColorStop(0,'#fffbdc');g.addColorStop(.36,color);g.addColorStop(1,color+'00');
-    c.fillStyle=g;c.fillRect(x-radius*2,ey-radius*2,radius*4,radius*4);
-  }
-  // 蓄力采用断线，真正发射时才接通眼部与足前棱镜。
-  if(!live)c.setLineDash([4,6]);
-  line(c,x,ey,0,0,3+11*intensity,color+'70');
-  line(c,x,ey,0,0,live?5:2,'#fff8da');
-  c.setLineDash([]);
-  shard(c,0,0,radius*1.24,color);shard(c,0,0,radius*.77,'#fffde9');
+  facet(c,shade,end-len*.23,-r*.59,end,0,end-len*.23,r*.59);
 }
 
 function rayGuide(c,a,ray,p,detail){
@@ -153,27 +227,6 @@ function rayGuide(c,a,ray,p,detail){
   }
   c.strokeStyle=color;c.lineWidth=3;c.stroke();
   line(c,to,-band,to,band,3,'#ffe3a9');
-}
-
-function beam(c,ray,color,progress,detail){
-  const {start,end,width}=ray,band=width+8;
-  const lead=detail?Math.max(0,1-progress*9):0;
-  line(c,start,0,end,0,2*band,'#461729c9');
-  line(c,start,0,end,0,2*width,color);
-  // 两股流纹都束缚在实际线段内，碰到墙时缩短采样并封口。
-  if(detail){
-    const count=Math.min(28,Math.ceil((end-start)/17));
-    c.beginPath();
-    for(const side of [-1,1]){
-      for(let i=0;i<=count;i++){
-        const k=i/count,y=side*width*(.74+.24*Math.sin(k*17-progress*26));
-        if(i)c.lineTo(start+k*(end-start),y);else c.moveTo(start,y);
-      }
-    }
-    c.strokeStyle='#fff4bdde';c.lineWidth=1.8;c.stroke();
-  }
-  line(c,start,0,end,0,(.56+lead*.44)*width,'#fffde5');
-  line(c,end,-band,end,band,3,'#ffedb2');
 }
 
 function hammer(c,ray,color,progress,detail){
@@ -272,14 +325,14 @@ export function telegraph(view,e,front,asset){
     stamp(c,asset,mark,x,y,r,r,alpha,rotation);
   };
   if(front){
-    if(a.emitter)receiver(c,a,live,p,progress,detail,emblem);
+    if(live&&a.emitter&&a.skill==='flail')tether(c,a);
     for(const ray of a.rays){
       if(ray.end<=ray.start)continue;
       c.save();c.rotate(ray.angle);
       if(!live)rayGuide(c,a,ray,p,detail);
       else if(a.skill==='flail')hammer(c,ray,color,progress,detail);
       else if(a.skill==='quake')fault(c,ray,color,asset,detail);
-      else beam(c,ray,color,progress,detail);
+      else sweep(c,ray,homeland[e.type]||'moon',progress,detail);
       c.restore();
     }
   }else if(a.skill==='fan'||a.skill==='nova'||a.skill==='spiral'){

@@ -1,13 +1,14 @@
-/* 横屏战斗只使用 WebView 的可见区域。系统边距由外层窗口处理，浏览器沿用安全区。 */
+/* 场景始终铺满屏幕。状态栏对称留空，两个拇指控件只避让各自一侧的开孔。 */
 @media (orientation:landscape){
   .touch-layout #playfield{
     --stick:clamp(90px,min(17vw,29dvh),156px);
-    --thumb-edge:calc(var(--edge) + clamp(13px,3.3vw,60px));
+    --thumb-edge:calc(10px + clamp(13px,3.3vw,60px));
     --thumb-base:calc(var(--bottom) + clamp(14px,5dvh,52px));
     --dash-size:clamp(74px,calc(var(--stick)*.79),124px);
     -webkit-tap-highlight-color:transparent;
   }
   .touch-layout #hud{
+    container-type:inline-size;
     --pad:clamp(5px,1.8dvh,16px);
     --head:clamp(46px,min(8vw,12dvh),66px);
     --subtop:calc(var(--pad) + var(--head) + 5px);
@@ -126,7 +127,7 @@
     -webkit-tap-highlight-color:transparent;isolation:isolate;
   }
   .touch-layout #playfield #joystick{
-    left:var(--thumb-edge);bottom:var(--thumb-base);width:var(--stick);height:var(--stick);
+    left:max(var(--thumb-edge),calc(var(--safe-left) + 10px));bottom:var(--thumb-base);width:var(--stick);height:var(--stick);
     background:radial-gradient(circle,#06203459 33%,#0c334c87 57%,#0a1c349c 58% 66%,#8deae75c 67% 68%,#0315288a 69%);
     border:1px solid #baf4eee0;
     box-shadow:0 2px 6px #00131f70,inset 0 0 0 2px #03182f59;
@@ -142,7 +143,7 @@
   }
   .touch-layout #playfield #joystick.is-pressed i{box-shadow:0 0 0 4px #61fff34a,0 2px 7px #021428d9}
   .touch-layout #playfield #touch-dash{
-    right:calc(var(--thumb-edge) + 1vw);bottom:calc(var(--thumb-base) + 1.9dvh);
+    right:max(calc(var(--thumb-edge) + 1vw),calc(var(--safe-right) + 10px));bottom:calc(var(--thumb-base) + 1.9dvh);
     width:var(--dash-size);height:var(--dash-size);padding:0;opacity:1;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     font-size:clamp(12px,calc(var(--dash-size)*.16),18px);font-weight:750;
@@ -202,4 +203,39 @@
   .touch-layout #hud .passive-loadout{padding:0;border:0}
   .touch-layout #hud .passive-slot{width:var(--gear);height:var(--gear)}
   .touch-layout #hud:has(#boss-bar:not([hidden])) #notice{bottom:calc(var(--bottom) + var(--gear)*2 + 2em)}
+}
+
+/* 按开孔两侧留白后的实际可用宽度收紧状态栏。 */
+@container (max-width:610px){
+  .touch-layout #hud .wave-panel{padding-inline:.22em;column-gap:.16em}
+  .touch-layout #hud #next-alert:before,.touch-layout #hud #next-alert:after{display:none}
+  .touch-layout #hud #time{font-size:1.5em}
+  .touch-layout #hud #phase,.touch-layout #hud #boss-count,.touch-layout #hud #next-alert{font-size:.92em}
+}
+@container (max-width:550px){
+  .touch-layout #hud .hud-tools .sound-toggle{display:none}
+}
+@container (max-width:470px){
+  .touch-layout #hud .hud-vital{padding:0 .57em;border-radius:.65em}
+  .touch-layout #hud .hud-vital figure{display:none}
+  .touch-layout #hud #time{font-size:1.32em}
+  .touch-layout #hud .loadout{flex-direction:column;gap:.3em}
+  .touch-layout #hud .passive-loadout{padding:0;border:0}
+}
+
+/* 单挑时首领状态占据原时间卡，给头顶和抬手动作腾出一行。 */
+@media(orientation:landscape){
+  .touch-layout #hud:has(#boss-bar:not([hidden])) .wave-panel{visibility:hidden}
+  .touch-layout #hud #boss-bar:not([hidden]){
+    position:absolute;top:var(--pad);left:50%;transform:translateX(-50%);width:min(38%,27em);
+    padding:.37em 1.25em .55em;margin:0;border-radius:.65em;
+    background:linear-gradient(180deg,#2b1934ee,#180c23f5);border:1px solid #d5a3699c
+  }
+  .touch-layout #hud #boss-bar:not([hidden]) #boss-name{font-size:clamp(10px,1.14em,2.2vw)}
+  .touch-layout #hud:has(#boss-bar:not([hidden])) #kill-count:before{content:none}
+}
+
+@media(orientation:landscape){
+  .touch-layout #hud:has(#boss-bar:not([hidden])):has(#notice:not([hidden])) .loadout{visibility:hidden}
+  .touch-layout #hud:has(#boss-bar:not([hidden])) #notice:not([hidden]){bottom:calc(var(--bottom) + var(--pad));max-width:47%;padding:.3em .9em}
 }

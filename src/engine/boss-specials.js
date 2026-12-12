@@ -1,0 +1,94 @@
+import {wildSpecials} from './wild-specials.js';
+import {frontierSpecials} from './frontier-specials.js';
+import {intel} from './encounters.js';
+export const signatures={...wildSpecials,...frontierSpecials};
+const copy=({x,y})=>({x,y}),clamp=t=>Math.min(1,Math.max(0,t));
+function inArena(d,p,pad=38){
+  return {x:Math.max(d.left+pad,Math.min(d.right-pad,p.x)),y:Math.max(d.top+pad,Math.min(d.bottom-pad,p.y))};
+}
+// 线段和端部共用胶囊判定。预警的外边界就是玩家脚底的判定边界。
+export function reaches(p,z){
+  const {a,b,r,hole}=z;
+  const x=b.x-a.x,y=b.y-a.y;
+  const t=clamp(((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1));
+  const d=Math.hypot(p.x-a.x-t*x,p.y-a.y-t*y);
+  return d<=r&&d>=hole;
+}
+export function startSignature(g,e){
+  const profile=signatures[e.type],d=g.duel;
+  if(!profile||!d||d.exit!==undefined||!g.world.duelWalls||e.action||e.maneuver||e.guardian)return false;
+  const [label,hint,mode,create]=profile;
+  const boss=copy(e),player=copy(g.player),center=copy(d);
+  const angle=Math.atan2(player.y-boss.y,player.x-boss.x),x=Math.cos(angle),y=Math.sin(angle);
+  const step=e.specialCount||0;
+  const m=e.maneuver={skill:e.type,mode,label,hint,time:0,wind:Infinity,duration:0,recovery:.79,
+    zones:[],motions:[],timers:[],last:0,color:intel(e.type).color,spent:false};
+  e.specialCount=step+1;
+  e.moving=false;e.flip=player.x<boss.x;
+  function zone(a,b,r,hole,time,kind){
+    const z={kind,a,b,r,hole,time,shown:Math.max(m.time,time-.89),spent:false};
+    m.zones.push(z);
+    m.wind=Math.min(m.wind,time);
+    m.last=Math.max(m.last,time);
+    m.duration=m.last-m.wind+.18;
+    return z;
+  }
+  function travel(kind,point,start,end,r){
+    const dst=inArena(d,point,Math.max(41,e.size*.22));
+    const src=m.motions.at(-1)?.dst||boss;
+    const z=kind==='jump'?zone(dst,dst,r,0,end,kind):zone(src,dst,r,0,start,kind);
+    z.end=end;z.shown=Math.max(m.time,Math.min(z.shown,start-.23));
+    m.motions.push({kind,start,end,src,dst,z});m.last=Math.max(m.last,end);
+    m.duration=m.last-m.wind+.18;
+  }
+  const s={boss,player,center,side:step%2?1:-1,rage:!!e.enraged,
+    at:(f,r,p=player)=>({x:p.x+x*f-y*r,y:p.y+y*f+x*r}),
+    radial:(p,r,t)=>({x:p.x+r*Math.cos(t),y:p.y+r*Math.sin(t)}),
+    disc:(p,r,t)=>zone(p,p,r,0,t,'disc'),
+    ring:(p,r,h,t)=>zone(p,p,r,h,t,'ring'),
+    lane:(a,b,r,t)=>zone(a,b,r,0,t,'lane'),
+    jump:(p,start,end,r)=>travel('jump',p,start,end,r),
+    rush:(p,start,end,r)=>travel('rush',p,start,end,r),
+    delay:(time,fn)=>m.timers.push({time,fn})
+  };
+  create(s);
+  g.hooks?.notice?.(e.name+' · '+label,hint);
+  g.hooks?.sound?.('windup',e,.92);
+  return true;
+}
+export function stepSignature(g,e,dt){
+  const m=e.maneuver;
+  if(!m)return;
+  if(!g.world.duelWalls||!g.duel||e.dead){e.lift=0;e.maneuver=null;return;}
+  const prev=m.time;
+  m.time+=dt;
+  for(const event of m.timers){
+    if(!event.done&&m.time>=event.time){event.done=true;event.fn(copy(g.player));}
+  }
+  e.lift=0;
+  const strike=z=>{
+    if(m.spent||!reaches(g.player,z))return;
+    // 一个完整专属连招最多吃一次伤害，预警密集处不叠伤。
+    g.hurt(e.damage*1.16);m.spent=true;
+  };
+  for(const move of m.motions){
+    const {kind,start,end,src,dst,z}=move;
+    if(m.time<start||prev>=end)continue;
+    const t=clamp((m.time-start)/(end-start)),last=copy(e);
+    e.x=src.x+(dst.x-src.x)*t;e.y=src.y+(dst.y-src.y)*t;
+    if(Math.abs(dst.x-src.x)>5)e.flip=dst.x<src.x;
+    if(kind==='jump')e.lift=148*Math.sin(t*Math.PI);
+    else strike({...z,a:last,b:copy(e)});
+  }
+  let sound=false;
+  for(const z of m.zones){
+    if(z.spent||z.time>m.time)continue;
+    z.spent=true;sound=true;
+    if(z.kind!=='rush')strike(z);
+  }
+  if(sound)g.hooks?.sound?.('boom',e,1.14);
+  if(m.time>m.last+m.recovery&&!m.timers.some(t=>!t.done)){
+    e.maneuver=null;e.lift=0;e.attackWait=e.enraged?1:1.36;
+    e.nextSignature=e.tactic+(e.enraged?2:3);
+  }
+}

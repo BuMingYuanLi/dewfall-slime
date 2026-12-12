@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {Run} from '../src/engine/run.js';
 import {stages,biomes} from '../src/data/stages.js';
+import {arenaLands} from '../src/engine/arena-art.js';
 import {artUrl,url} from '../src/data/art.js';
 import {surfaces} from '../src/data/landscape.js';
 import {beginDuel,endDuel} from '../src/engine/duel.js';
@@ -22,7 +23,7 @@ assert.equal(Object.keys(stages).length,8);
 assert.equal(new Set(Object.values(stages).map(s=>s.event.kind)).size,8);
 for(const [id,stage] of Object.entries(stages)){
   assert(existsSync(new URL(url('cover/'+stage.cover))),id);
-  for(const art of ['floor_'+id,'rail_'+id,...biomes[id].props])assert(existsSync(new URL(artUrl(art))),art);
+  for(const art of [...(arenaLands.includes(id)?[id+'Box']:['floor_'+id,'rail_'+id]),...biomes[id].props])assert(existsSync(new URL(artUrl(art))),art);
   assert(existsSync(new URL(url('world/ground/'+(surfaces[id].file||id)+'.webp'))),id);
 }
 {

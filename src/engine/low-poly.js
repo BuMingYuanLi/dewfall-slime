@@ -1,4 +1,5 @@
 import {landmark} from './landmark-models.js';
+import {wideModel,wideAspects} from './wide-models.js';
 import {frontierModel} from './frontier-models.js';
 
 // 原场景沿 Y 轴压缩到 71%。相机正交投影，深度缓冲负责交叉枝叶、矿簇和炉体的遮挡。
@@ -12,6 +13,9 @@ const colors={
   city:  '614137 547656 97b79c 636c76 232c45 ffc84c 7b91a3 c79674 6aeaff',
   ruins: '624843 808854 abbb76 84756e 352e3d e1883a 907d77 ad8458 57d6ce',
   moon:  '483978 625ba1 e3b6ff 695e91 242347 a881ff 7188a5 b9a5cf ba88ff',
+  tidepool:'785675 429d8b ffd5a2 5e98a0 205276 ff8569 80c3b9 edce91 9ffdeb',
+  rime:  '594765 7e9abd f7fcff 96b9d8 39477b e6faff a7cced deeaf3 8addff',
+  slag:  '542e2d 99422a ffd582 694555 24182b ff511d 734b49 b96738 e37524',
   reef:  '60365b 1e9289 ffb37c 437a89 163c60 ff6976 64abaf dfbf99 88fff2',
   frost: '433f65 6691b8 ecffff 7299bf 233665 b7edff 8abcda d0e8ec 7adaff',
   forge: '6b3630 9c4934 ffde91 74535a 342335 ff6924 966452 c97447 ffac35',
@@ -22,7 +26,7 @@ export const palette=Object.fromEntries(Object.entries(colors).map(([id,row])=>{
   return [id,Object.fromEntries(fields.map((key,i)=>[key,'#'+values[i]]))];
 }));
 const tau=Math.PI*2;
-const sizes={pine:1.36,stone:.77,sandstone:1.05,cactus:1.36,moonStone:.82,crystal:1.2,
+const sizes={...wideAspects,pine:1.36,stone:.77,sandstone:1.05,cactus:1.36,moonStone:.82,crystal:1.2,
   rubble:.69,barricade:.73,coral:1.1,iceShard:1.25,kiln:1.07,lotus:1.04};
 export const modelTypes=Object.keys(sizes);
 
@@ -58,7 +62,8 @@ function geometry(p){
 export function buildModel(type,skin,land){
   if(!Object.hasOwn(sizes,type))return null;
   const m=geometry(palette[land]||palette.forest);
-  if(['coral','iceShard','kiln','lotus'].includes(type))frontierModel(type,m);
+  if(Object.hasOwn(wideAspects,type))wideModel(type,m);
+  else if(['coral','iceShard','kiln','lotus'].includes(type))frontierModel(type,m);
   else landmark(type,skin||type,m);
   return m.faces;
 }

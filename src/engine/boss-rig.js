@@ -24,13 +24,14 @@ export function monsterPose(enemy,image,reduced){
 
 // 普通怪使用低分辨率网格。
 function poseSprite(enemy,image,reduced,action,anatomy,move,pose,fps,slices,resolution){
-  if(!action||!anatomy||!image.complete||!image.naturalWidth) return null;
+  const iw=image.naturalWidth??image.width,ih=image.naturalHeight??image.height;
+  if(!action||!anatomy||image.complete===false||!iw||!ih)return null;
   const [left,right,head,facing,tail]=anatomy;
   const tick=Math.floor(action.time*fps);
   let stored=cache.get(enemy);
   if(stored?.action!==action||stored?.tick!==tick||stored?.fps!==fps||stored?.image!==image){
-    const scale=Math.min(1,resolution/Math.max(image.naturalWidth,image.naturalHeight));
-    const width=Math.round(image.naturalWidth*scale),height=Math.round(image.naturalHeight*scale);
+    const scale=Math.min(1,resolution/Math.max(iw,ih));
+    const width=Math.round(iw*scale),height=Math.round(ih*scale);
     const xpad=Math.ceil(width*.30),ypad=Math.ceil(height*.30);
     const canvas=stored?.canvas||document.createElement('canvas');
     if(canvas.width!==width+xpad*2||canvas.height!==height+ypad*2){

@@ -57,7 +57,8 @@ async function load(id){
 }
 
 export function prepareGround(stage){
-  const ids=[...stage.regions,...Object.keys(details)];
+  // 同一主题的主副地貌共享解码后的纹理，保留各自的颜色、装饰和随机位置。
+  const ids=[...new Set(stage.regions.map(id=>surfaces[id].theme||id)),...Object.keys(details)];
   return Promise.all(ids.map(id=>{
     if(!pending.has(id))pending.set(id,load(id).catch(()=>pending.delete(id)));
     return pending.get(id);
@@ -133,7 +134,7 @@ function accents(c,id,cx,cy,w,h){
 
 function material(canvas,chunk,id){
   const {cx,cy}=chunk,ctx=canvas.getContext('2d'),{width:w,height:h}=canvas;
-  const b=biomes[id],map=maps.get(id),spec=surfaces[id];
+  const b=biomes[id],spec=surfaces[id],theme=spec.theme||id,map=maps.get(theme);
   ctx.fillStyle=b.base;ctx.fillRect(0,0,w,h);
   if(map){
     if(id==='city')ctx.drawImage(map,0,0,w,h);
@@ -145,7 +146,7 @@ function material(canvas,chunk,id){
     ctx.globalAlpha=spec.opacity;ctx.fillStyle=spec.tint;ctx.fillRect(0,0,w,h);
     ctx.globalAlpha=1;
   }
-  accents(ctx,id,cx,cy,w,h);
+  accents(ctx,theme,cx,cy,w,h);
   if(b.ground==='street'){
     streets(ctx,w,h,chunk);
     const wear=maps.get('ruins');

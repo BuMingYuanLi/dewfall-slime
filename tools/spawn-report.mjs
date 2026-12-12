@@ -2,7 +2,7 @@
 import {makeChunk} from '../src/engine/terrain.js';
 import {stages} from '../src/data/stages.js';
 import {encounter} from '../src/engine/expeditions.js';
-import {vehicles} from '../src/data/wrecks.js';
+import {vehicles,wildObstacles} from '../src/data/wrecks.js';
 import {houseStyles,treeStyles} from '../src/data/scenery.js';
 import assert from 'node:assert/strict';
 const all={},totals={};
@@ -27,6 +27,7 @@ for(const [id,stage] of Object.entries(stages)){
     if(high.length){add('高楼');add(high.length===1?'单栋':'多栋');for(const p of high)add(p.type);}
     if(c.item){add('普通补给箱');add(c.item.drop);}
     if(c.props.some(p=>vehicles[p.type]))add('报废车');
+    if(c.props.some(p=>wildObstacles[p.type]))add('大型地貌');
     const trees=c.props.filter(p=>p.type==='pine');
     if(trees.length)add('森林树木');
     for(const p of trees){assert(treeStyles.includes(p.skin));add(p.skin);}
@@ -36,6 +37,9 @@ all['八图等权']=totals;
 for(const style of [...new Set(Object.values(houseStyles).flat()),...treeStyles])assert(totals[style]>0);
 const names={
   pine:'松树',willow:'垂柳',maple:'枫树',oak:'橡树',jacaranda:'蓝花楹',bomb:'炸弹箱',magnet:'磁铁箱',
+  lodgeReefKelp:'海藻屋',lodgeReefNautilus:'鹦鹉螺屋',lodgeReefShell:'贝壳屋',
+  lodgeFrostSpire:'冰尖塔',lodgeFrostGable:'雪檐小屋',lodgeFrostDome:'圆顶雪屋',
+  lodgeForgeHearth:'炉火工坊',lodgeForgeCupola:'圆顶锻坊',lodgeForgeAnvil:'铁砧工坊',
   temple:'遗迹',pyramid:'金字塔',lodgeForest:'苔顶木屋',lodgeForestOak:'树洞屋',lodgeForestCap:'蘑菇屋',
   lodgeDesert:'穹顶驿站',lodgeDesertTent:'商队帐篷',lodgeDesertGate:'圣甲虫石殿',
   lodgeCity:'旧商铺',lodgeCityDepot:'红砖车库',lodgeCityBank:'旧银行',

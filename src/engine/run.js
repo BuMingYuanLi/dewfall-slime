@@ -1,3 +1,5 @@
+import {startSignature,stepSignature} from './boss-specials.js';
+import {grantRelic,triggerRelics,bossRelics} from './boss-relics.js';
 import {beginDuel,endDuel,stepDuel} from './duel.js';
 import {visit,palaceStep,returnFromPalace} from './expeditions.js';
 import {stepBounce} from './slime-motion.js';
@@ -37,7 +39,7 @@ export class Run {
     this.terrainEnabled=setup?.terrain!==false;this.terrainUses=0;
     resetFields(this);
     this.bosses=[...shuffled(stage.bosses),stage.finalBoss];
-    this.bossIndex=0;this.bossCleared=0;this.prize=null;
+    this.bossIndex=0;this.bossCleared=0;this.relics=new Set();this.prize=null;
     const heroId=Object.hasOwn(heroes,setup?.hero)?setup.hero:DEFAULT_HERO;
     const hero=heroes[heroId];
     const start=actives[setup?.weapon]?.school&&actives[setup.weapon].school!=='fusion'?setup.weapon:hero.weapon;
@@ -75,21 +77,22 @@ export class Run {
     this.hooks.sound(target.boss?'clear':'pop',target);
     burst(this,target.x,target.y,target.size*.68,target.boss?'#ffe5a1':'#7ccda1',.65,target.boss?'fxDust':'fxLeaves');
     const fade=target.boss?.62:target.float?.50:.42;
-    this.fx.push({kind:'corpse',target:{...target,action:null,monsterAction:null},x:target.x,y:target.y,life:fade,max:fade});
-    if(target.guardian){this.palace.won=true;return;}
+    this.fx.push({kind:'corpse',target:{...target,maneuver:null,action:null,monsterAction:null},x:target.x,y:target.y,life:fade,max:fade});
+    if(target.guardian){this.palace.won=true;this.latestRelic=grantRelic(this,'palace');return;}
     if(target.boss){
       endDuel(this);
       this.seeds+=12;
       this.bossCleared++;
       if(this.setup.hero==='blossom')this.player.hp=Math.min(this.player.maxHp,this.player.hp+20);
-      this.prize={x:target.x,y:target.y,kind:'chest',expires:this.clock+12,final:target.type===this.stage.finalBoss};
+      this.prize={bossId:target.type,x:target.x,y:target.y,kind:'chest',expires:this.clock+12,final:target.type===this.stage.finalBoss};
       this.world.addPickup(this.prize);
-      this.hooks.notice('首领已击败',this.endless?'靠近宝箱抽取强化，12 秒后自动领取。':'靠近金色宝箱即可自动抽取强化。');
+      this.hooks.notice('击败 '+target.name+' · '+(bossRelics[target.type]?.name||'首领宝箱'),this.endless?'遗物与随机强化，12 秒后自动领取。':'靠近金箱，领取专属遗物和随机强化。');
       return;
     }
     if(this.magnetTime>0) this.xp+=target.xp;
     else this.world.addPickup({x:target.x,y:target.y,kind:'xp',value:target.xp});
     if(this.kills%9===0) this.seeds++;
+    triggerRelics(this,'kill',target);
     // 角色特性只改变本局状态。林种奖励由通用击杀规则、首领与通关结算决定。
     if(this.setup.hero==='moss'&&++this.traitCount%12===0){
       const p=this.player,heal=Math.min(4,p.maxHp-p.hp);
@@ -124,6 +127,7 @@ export class Run {
         e.slow=Math.max(e.slow||0,2);e.slowPower=Math.max(e.slowPower||0,.35);
       }
     }
+    triggerRelics(this,'hurt');
     this.hooks.sound('hurt');
     if(p.hp<=0) this.finish(false);
   }
@@ -212,6 +216,7 @@ export class Run {
       this.fx.push({kind:'tide',x:p.x,y:p.y,angle:Math.atan2(p.dy,p.dx),r:105,life:.60,max:.60});
       for(const e of this.targets)if(!e.dead&&dist(e,p)<105&&!blockedBy(p,e,this.world.barriers))hit(this,e,24,p,'trait');
     }
+    triggerRelics(this,'dash');
     this.hooks.sound('dash');
   }
 
@@ -300,18 +305,24 @@ export class Run {
       }
       if(!e.enraged&&e.hp<=e.maxHp*.5){
         // 保留正在进行的落地或冲刺，避免转阶段时瞬移、取消已读出的预警。
-        this.hooks.sound('rage');e.enraged=true;e.awakenedAt=e.age;e.tactic=0;e.attackWait=Math.min(e.attackWait,.58);
+        this.hooks.sound('rage');e.enraged=true;e.awakenedAt=e.age;e.tactic=0;e.nextSignature=1;e.attackWait=Math.min(e.attackWait,.58);
         const spec=intel(e.type);
         this.hooks.notice(e.name+' · 二阶段',spec.second);
         burst(this,e.x,e.y,e.size,spec.color,.55,'fxImpact');
       }
+      if(e.maneuver){stepSignature(this,e,dt);continue;}
       if(e.action){
         stepAttack(this,e,dt);
       }else{
         if(Math.abs(dx)>5&&e.flip!==(dx<0)){e.turn=.22;e.flip=dx<0;}
-        if(gap>16)walkEnemy(e,p,barriers,radius,speed,dt);
+        if(this.world.duelWalls&&gap<268&&e.attackWait>.25){
+          // 近身时绕侧面寻找下次进攻位置，离得过近的远程首领会退一步。
+          const side=e.tactic%2?1:-1,back=gap<130&&['fan','nova'].includes(e.pattern)?-.58:.3;
+          walkEnemy(e,{x:e.x+dx*back-side*dy,y:e.y+dy*back+side*dx},barriers,radius,speed,dt);
+        }else if(gap>16)walkEnemy(e,p,barriers,radius,speed,dt);
         else e.moving=false;
         if((e.attackWait-=dt)<=0 && gap<450 && !blockedBy(e,p,barriers)){
+          if(e.tactic>=(e.nextSignature??0)&&startSignature(this,e))continue;
           startAttack(this,e);
         }
       }
@@ -408,6 +419,7 @@ export class Run {
   }
 
   claimBossChest(item){
+    this.latestRelic=grantRelic(this,item.bossId);
     endDuel(this);
     this.prize=null;this.modal.push('chest');
     if(item.final&&this.endless){
@@ -464,6 +476,7 @@ export class Run {
     this.stepEnemies(dt);
     hazards(this,dt);
     if(this.status==='finished') return;
+    triggerRelics(this,'tick',dt);
     stepSkills(this,dt);
     this.stepWorld(chunks,dt);
     this.stepSpecials(dt);
@@ -473,6 +486,7 @@ export class Run {
     while(this.xp>=this.threshold){
       this.xp-=this.threshold;this.level++;
       p.hp=Math.min(p.maxHp,p.hp+7+this.buffs.heal);
+      triggerRelics(this,'level');
       this.modal.push('level');
     }
     this.offer();

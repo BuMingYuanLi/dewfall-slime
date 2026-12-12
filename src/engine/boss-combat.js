@@ -9,7 +9,7 @@ const point=(p,a,d)=>({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d});
 
 // 动作和攻击独立配置。起手、持续和硬直均按战斗时钟推进。
 export const attacks={
-  laser:['扫射','fan',1.1,1.56,.65],twin:['交叉光束','fan',1.15,1.65,.72],
+  laser:['横扫','fan',1.1,1.56,.65],twin:['双向扫击','fan',1.15,1.65,.72],
   rush:['二连冲撞','charge',.85,.58,.39],trample:['三连冲撞','charge',.74,.54,.37],
   leap:['跃击','slam',.55,.82,.68],doubleLeap:['连续跃击','slam',.48,.75,.48],
   summon:['召唤援军','nova',1.21,.3,.68],spiral:['螺旋弹幕','nova',.84,1.7,.53],

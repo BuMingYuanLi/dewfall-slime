@@ -11,7 +11,7 @@ import time
 import urllib.request
 from urllib.parse import urlsplit
 
-PACKAGE = "com.bumingyuanli.dewfall.frontiers"
+PACKAGE = "com.bumingyuanli.dewfall.preview"
 OUT = Path("artifacts/android")
 
 
@@ -43,7 +43,7 @@ def shot(name):
 class WebView:
     """仅连接由本次 adb forward 绑定到本机的调试端口。"""
     def __init__(self, port, path):
-        self.sock = socket.create_connection(("127.0.0.1", port), timeout=12)
+        self.sock = socket.create_connection(("127.0.0.1", port), timeout=35)
         self.reader = self.sock.makefile("rb")
         self.serial = 0
         key = base64.b64encode(os.urandom(16)).decode()
@@ -115,7 +115,7 @@ def connect(port):
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=2) as res:
                 pages = json.load(res)
             for page in pages:
-                if page.get("type") != "page" or page.get("url") in ("", "about:blank"):
+                if page.get("type") != "page" or not page.get("url","").startswith("https://appassets.androidplatform.net/"):
                     continue
                 path = urlsplit(page["webSocketDebuggerUrl"]).path
                 browser = WebView(port, path)
@@ -147,7 +147,7 @@ def exercise(web, bounds):
         document.querySelector('#title img')?.naturalWidth &&
         document.documentElement.classList.contains('touch-layout') &&
         !document.querySelector('#rotate-screen[open]')""", "landscape home", 30)
-    time.sleep(.6)
+    time.sleep(3.4)
     width, height = shot("home")
     if width <= height:
         raise RuntimeError(f"Expected landscape, found {width}x{height}")
@@ -187,20 +187,54 @@ def exercise(web, bounds):
     target = web.evaluate("""document.querySelector('[data-hero][aria-pressed=false]').dataset.hero""")
     tap(f'[data-hero="{target}"]')
     wait(f"document.querySelector('[data-hero={target}]')?.getAttribute('aria-pressed') === 'true'", "hero choice")
-    time.sleep(.35)
+    time.sleep(2.4)
     shot("hero")
     tap('[data-action="launch"]')
     wait("""!document.querySelector('#overlay[open]') &&
       document.querySelector('#playfield:not([hidden]) #arena')?.width > 10 &&
       document.querySelector('#hud-portrait')?.naturalWidth &&
       document.querySelector('#time').textContent !== '00:00'""", "game clock", 45)
+    # 按屏幕实际像素校验游戏画布，避免把开孔安全区错误地当成窗口外边距。
+    layout = web.evaluate("""(() => {
+        const rect = sel => {
+          const r=document.querySelector(sel).getBoundingClientRect();
+          return [r.x,r.y,r.width,r.height].map(x=>Math.round(x*devicePixelRatio));
+        };
+        const style=getComputedStyle(document.documentElement);
+        return {canvas:rect('#arena'),clock:rect('.wave-panel'),stick:rect('#joystick'),
+          dash:rect('#touch-dash'),pause:rect('[data-action=pause]'),health:rect('.hud-vital'),
+          native:['left','right'].map(s=>parseFloat(style.getPropertyValue('--native-'+s))||0),
+          dpr:devicePixelRatio};
+    })()""")
+    print("Measured viewport",width,height,layout)
+    left,right=[n*layout['dpr'] for n in layout['native']]
+    tolerance=max(3,layout['dpr'])
+    if any(abs(a-b)>tolerance for a,b in zip(layout["canvas"],[0,0,width,height])):
+        raise RuntimeError("Canvas did not fill the screen")
+    if bounds.get("screenX",0)!=0 or abs(bounds.get("width",width)-width)>tolerance:
+        raise RuntimeError("WebView letterboxed")
+    if abs(layout['clock'][0]+layout['clock'][2]/2-width/2)>tolerance:
+        raise RuntimeError("Timer off centre")
+    for name in ["stick","dash","pause","health"]:
+        x,y,w,h=layout[name]
+        if x<left-tolerance or x+w>width-right+tolerance:
+            raise RuntimeError("Cutout overlaps "+name)
+    time.sleep(.95)
+    shot("edge")
     x, y = position("#joystick")
     adb("shell", "input", "swipe", x, y, x+round(width*.08), y-round(height*.04), 620)
     tap("#touch-dash")
     wait("document.querySelector('#touch-dash').classList.contains('cooldown')", "dash", 5)
     timer = web.evaluate("document.querySelector('#time').textContent")
     wait(f"document.querySelector('#time').textContent !== {json.dumps(timer)}", "running battle", 25)
-    shot("battle")
+    sw,sh=shot("battle")
+    # 取屏幕两侧四分之一高度处的窄条，旧版曾在这里留下统一色带。
+    from PIL import Image
+    with Image.open(OUT / "battle.png") as im:
+        for x in [3,sw-6]:
+            strip=im.crop((x,sh//8,x+3,7*sh//8)).convert("RGB")
+            if len(set(strip.tobytes()[::3])) < 2 and len(set(strip.tobytes()[1::3])) < 2 and len(set(strip.tobytes()[2::3])) < 2:
+                raise RuntimeError("Solid vertical margin at "+str(x))
     tap('[data-action="pause"]')
     wait("!!document.querySelector('#overlay[open][data-type=pause]')", "pause")
     tap('[data-action="resume"]')

@@ -1,5 +1,5 @@
 import {frontierBosses} from './frontier-enemies.js';
-import {vehicles} from './wrecks.js';
+import {vehicles,largeObstacles} from './wrecks.js';
 import {textures} from './spell-art.js';
 const root = new URL('../../assets/', import.meta.url);
 
@@ -18,6 +18,15 @@ export const art = {
   lander:'world/extra/lander.png',
   crystal:'world/extra/crystal.png',
   moonStone:'world/extra/moonStone.png',
+  lodgeReefShell:'world/houses/lodgeReefShell.svg',
+  lodgeReefNautilus:'world/houses/lodgeReefNautilus.svg',
+  lodgeReefKelp:'world/houses/lodgeReefKelp.svg',
+  lodgeFrostSpire:'world/houses/lodgeFrostSpire.svg',
+  lodgeFrostDome:'world/houses/lodgeFrostDome.svg',
+  lodgeFrostGable:'world/houses/lodgeFrostGable.svg',
+  lodgeForgeHearth:'world/houses/lodgeForgeHearth.svg',
+  lodgeForgeCupola:'world/houses/lodgeForgeCupola.svg',
+  lodgeForgeAnvil:'world/houses/lodgeForgeAnvil.svg',
   lodgeForestCap:'world/houses/cap.png',lodgeForestOak:'world/houses/hollow.png',
   lodgeDesertTent:'world/houses/tent.png',lodgeDesertGate:'world/houses/gate.png',
   lodgeCityBank:'world/houses/bank.png',lodgeCityDepot:'world/houses/depot.png',
@@ -115,8 +124,8 @@ export const propFootprints = {
   rubble:[.39,.44], car:[.39,.32], van:[.40,.35], shelter:[.37,.40], barricade:[.40,.33]
 };
 
-for(const [id,[width,depth]] of Object.entries(vehicles)){
-  art[id]='world/wrecks/'+id+'.png';
+for(const [id,[width,depth]] of Object.entries(largeObstacles)){
+  if(vehicles[id])art[id]='world/wrecks/'+id+'.png';
   propSizes[id]=width;
   propFootprints[id]=[.44,depth];
 }
@@ -150,8 +159,5 @@ for(const id of ['forest','desert','city','moon']){
   art['floor_'+id]='world/arena/'+id+'-floor.webp';
   art['rail_'+id]='world/arena/'+id+'-rail.png';
 }
-for(const [id,theme] of Object.entries({reef:'desert',frost:'moon',forge:'city',grove:'forest'})){
-  art['floor_'+id]=art['floor_'+theme];
-  art['rail_'+id]=art['rail_'+theme];
-}
+for(const id of ['reef','frost','forge','grove'])art[id+'Box']='ui/items/'+id+'Box.svg';
 export const effectsArt = Object.keys(art).filter(id=>id.startsWith('fx'));

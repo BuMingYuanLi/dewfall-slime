@@ -1,3 +1,6 @@
+import {drawMobDetails} from '../src/engine/mob-details.js';
+import {sheetTrack} from '../src/engine/boss-frames.js';
+import {colors} from '../src/data/frontier-enemies.js';
 import assert from 'node:assert/strict';
 import {stages,enemies} from '../src/data/stages.js';
 import {frontierBosses,frontierMobs} from '../src/data/frontier-enemies.js';
@@ -49,3 +52,27 @@ for(const stage of [stages.reef,stages.frost,stages.forge,stages.grove]){
 assert.deepEqual(bosses,new Set(Object.keys(frontierBosses)));
 assert.deepEqual(mobs,new Set(Object.keys(frontierMobs)));
 console.log('新增首领两阶段轮转、模板映射及小怪前摇、命中与收势通过。');
+
+// 画稿和姿态的替换不能改变攻击、碰撞、悬浮、生命、速度和掉落。
+for(const [id,size,hp,speed,damage,float,skill] of [
+  ['reefSpire',113,425,40,22,false,'fan'],['frostEye',112,370,50,21,true,'twin']
+]){
+  const d=enemies[id];
+  assert.deepEqual([d.size,d.hp,d.speed,d.damage,!!d.float,d.pattern,d.xp],[size,hp,speed,damage,float,'fan',undefined]);
+  for(const phase of ['wind','strike','recover'])assert.equal(sheetTrack(id,skill+'-'+phase),'laser-'+phase);
+}
+for(const def of [...Object.values(frontierMobs),...Object.values(frontierBosses)])assert(colors[def.palette]);
+for(const [type,profile] of Object.entries(monsterTypes)){
+  const snap=(moving,time)=>{
+    const points=[];
+    const ctx=new Proxy({},{get:(_,key)=>(...args)=>{
+      if(['moveTo','lineTo','arc'].includes(key))points.push(...args);
+    }});
+    const e={type,age:1,moving,gait:profile.stride/4,poseSeed:0,monsterAction:time?{time}:null};
+    drawMobDetails({ctx,zoom:1,motion:{matches:false}},e,0,0,48,1,false,1);
+    assert(points.length&&points.every(Number.isFinite),type);
+    return points;
+  };
+  assert.notDeepEqual(snap(true),snap(false),type+' 行走');
+  assert.notDeepEqual(snap(false,profile.move.tell),snap(false),type+' 前摇');
+}

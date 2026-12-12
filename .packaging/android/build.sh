@@ -9,7 +9,8 @@ trap 'rm -rf "$work"' EXIT
 sourceDir=.packaging/android
 out=Dewfall-Slime-Android.apk
 mkdir -p "$work"/{res/drawable-nodpi,www,classes,dex}
-cp -R index.html assets src "$work/www/"
+# 旧版首领序列帧归档仍在仓库。试玩版的动作直接用几何关节生成。
+tar --exclude=assets/actors/frames -cf - index.html assets src | tar -xf - -C "$work/www"
 cp assets/actors/player/slime.png "$work/res/drawable-nodpi/slime.png"
 "$b/aapt2" compile --dir "$work/res" -o "$work/res.zip"
 "$b/aapt2" link -o "$work/base.apk" --manifest "$sourceDir/AndroidManifest.xml" -I "$platform" -A "$work/www" -0 mp3 -0 wav -0 png -0 webp "$work/res.zip"
@@ -32,7 +33,7 @@ python3 - "$out" <<'PY'
 import pathlib,sys,zipfile
 apk=zipfile.ZipFile(sys.argv[1])
 entries={p for p in apk.namelist() if p.startswith('assets/') and not p.endswith('/')}
-web=[pathlib.Path('index.html')]+[p for d in ['src','assets'] for p in pathlib.Path(d).rglob('*') if p.is_file()]
+web=[pathlib.Path('index.html')]+[p for d in ['src','assets'] for p in pathlib.Path(d).rglob('*') if p.is_file() and not p.is_relative_to('assets/actors/frames')]
 for file in web:
     assert apk.read('assets/'+str(file))==file.read_bytes(),file
 assert len(web)==len(entries)

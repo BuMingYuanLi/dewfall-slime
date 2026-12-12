@@ -39,7 +39,7 @@ function volley(game,p,skill,damage,options){
   const target=options.target||targetNear(game,p,options.range||530);
   if(!target)return false;
   const angle=aimAt(p,target);
-  const pierce=options.pierce+rankValue('shot','pierce',skill.level)+Math.floor(TIER(game,'tailwind')/2);
+  const pierce=options.pierce+(skill.bond?.pierce||0)+rankValue('shot','pierce',skill.level)+Math.floor(TIER(game,'tailwind')/2);
   const count=options.count+rankValue('shot','shots',skill.level);
   // 同一轮首次命中全额结算，其余弹体仍可对不同目标打满伤害。
   const volleyHits=new Set(),returnHits=options.special?.turnAfter?new Set():null;
@@ -49,7 +49,7 @@ function volley(game,p,skill,damage,options){
     const spread=(i-(count-1)/2)*options.spread;
     // 偶数弹幕也保留一颗直击弹，避免远处小目标恰好站在两弹之间。
     missile(game,p,angle+(i===Math.floor(count/2)?0:spread),{...options,weaponId:skill.weaponId,pierce,damage,
-      special:{...options.special,volleyHits,returnHits}});
+      special:{...options.special,volleyHits,returnHits,bond:skill.bond}});
   }
   return true;
 }
@@ -67,7 +67,7 @@ function arc(game,p,skill,damage,count,range,freeze=false,style='spark',reach=31
   const seen=new Set();
   if(p!==game.player)seen.add(p);
   const forks=rankValue('chain','forks',skill.level)+(style==='chime'&&skill.ultimate?1:0);
-  const hops=count+rankValue('chain','jumps',skill.level);
+  const hops=count+(skill.bond?.jumps||0)+rankValue('chain','jumps',skill.level);
   let end=null;
   // Different branches of a single cast share the hit set.
   for(let branch=0;branch<forks;branch++){
@@ -93,7 +93,7 @@ function arc(game,p,skill,damage,count,range,freeze=false,style='spark',reach=31
         to.slowPower=Math.max(to.slowPower||0,skill.ultimate?.4:.25);
       }
       if(vines){
-        to.markUntil=game.time+(skill.ultimate?5:3);
+        to.markUntil=Math.max(to.markUntil||0,game.time+(skill.ultimate?5:3)+(skill.bond?.mark||0));
         to.markPower=skill.ultimate?.35:.20;
       }
       if(freeze)blast(game,skill.weaponId,to,43,damage*.24,frost,1.4);
@@ -180,7 +180,7 @@ function dive(game,p,skill,damage,enhanced,id){
     if(!target)continue;
     used=true;seen.add(target);
     game.dives.push({id,index,from,target,aim:{x:target.x,y:target.y},damage:damage/(1+(count-1)*.27),
-      age:0,landed:false,r:enhanced?68:53});
+      age:0,landed:false,r:(enhanced?68:53)*(skill.bond?.radius||1)});
   }
   return used;
 }
@@ -200,9 +200,9 @@ export function familiarDisplay(game,id,index){
 
 function crescent(g,p,s,d,echo=false){
   const base=echo?2:1;
-  return volley(g,p,s,d,{count:1+Number(s.ultimate),spread:.16,pierce:base,speed:590,range:375,
+  return volley(g,p,s,d,{count:s.ultimate?2:1,spread:.16,pierce:base,speed:590,range:375,
     life:2.05,size:7.3,art:echo?'weaponEcho':'weaponCrescent',style:echo?'echo':'crescent',
-    special:{turnAfter:.65,returnScale:s.ultimate?1.5:1,
+    special:{turnAfter:.65,returnScale:(s.ultimate?1.5:1)*(s.bond?.returnScale||1),
       capacity:base+rankValue('shot','pierce',s.level)+Math.floor(TIER(g,'tailwind')/2)}});
 }
 
@@ -212,7 +212,8 @@ export function onMissileHit(g,shot,target){
     const {weaponId:id,damage,crystal}=shot;
     crystal.spent=true;
     const seen=new Set([target]);
-    for(let i=0;i<(crystal.full?4:2);i++){
+    const fragments=(crystal.full?4:2)+(shot.bond?.fragments||0);
+    for(let i=0;i<fragments;i++){
       const e=targetNear(g,target,crystal.full?195:138,seen);
       if(!e)break;
       seen.add(e);
@@ -246,7 +247,7 @@ function wind(g,p,s,d,combined=false){
     volley(g,p,s,d*.63,{count:5,spread:.069,pierce:3,speed:550,range:360,
       size:5.5,art:'needleShot',style:'needle',target:eye});
   }
-  blast(g,s.weaponId,eye,radius,d,leaf,s.ultimate?1.2:0,.3,'vortex');
+  blast(g,s.weaponId,eye,radius,d,leaf,s.bond?.freeze||(s.ultimate?1.2:0),.3,'vortex');
   return true;
 }
 
@@ -254,7 +255,8 @@ function spring(g,p,s,d,id='spring'){
   const target=targetNear(g,p,scaled('trap','radius',s,290));
   if(!target)return false;
   return place(g,{id,x:target.x,y:target.y,damage:d,enhanced:s.ultimate,angle:0,wait:0,pulse:0,
-    range:scaled('trap','radius',s,s.ultimate?99:76),life:lifeOfTrap(g,scaled('trap','duration',s,4.2))});
+    range:scaled('trap','radius',s,s.ultimate?99:76)*(s.bond?.radius||1),
+    eruption:s.bond?.eruption,life:lifeOfTrap(g,scaled('trap','duration',s,4.2))});
 }
 
 function companions(g,p,s,d,id){
@@ -304,7 +306,8 @@ function moonTower(g,p,s,d){
   const target=targetNear(g,p,345);
   if(!target)return false;
   return place(g,{id:s.weaponId,x:target.x,y:target.y,damage:d,angle:0,wait:0,pulse:0,
-    range:scaled('trap','radius',s,s.ultimate?135:95),life:lifeOfTrap(g,scaled('trap','duration',s,s.ultimate?7:4.1))});
+    range:scaled('trap','radius',s,s.ultimate?135:95)*(s.bond?.radius||1),
+    life:lifeOfTrap(g,scaled('trap','duration',s,s.ultimate?7:4.1))});
 }
 
 function crystalVolley(g,p,s,d){
@@ -321,7 +324,7 @@ function gong(g,p,s,d){
   const r=scaled('area','radius',s,122);
   if(!targetNear(g,p,sizeOfArea(g,r)))return false;
   blast(g,s.weaponId,p,r,d,frost);
-  return echoAt(g,s.weaponId,p,s.ultimate?r*1.25:r,d*(s.ultimate?1.3:.65));
+  return echoAt(g,s.weaponId,p,s.ultimate?r*1.25:r,d*(s.ultimate?1.3:.65)*(s.bond?.echo||1));
 }
 
 function snowLotus(g,p,s,d){
@@ -533,7 +536,7 @@ export function stepDeployments(game,dt){
     if(sentry.id==='spring'||sentry.id==='glacier'){
       const final=sentry.life<=0,ice=sentry.id==='glacier';
       if(final||sentry.wait<=0){
-        const damage=sentry.damage*(final?(sentry.enhanced?3:2):1);
+        const damage=sentry.damage*(final?(sentry.enhanced?3:2)*(sentry.eruption||1):1);
         blast(game,sentry.id,sentry,sentry.range,damage,frost,ice?1.45:0,.32,ice?'winter':'spring');
         sentry.wait=1.12;sentry.pulse=.32;
       }

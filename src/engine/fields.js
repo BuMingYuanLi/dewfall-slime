@@ -47,7 +47,7 @@ export function stepFields(g,chunks,dt,input){
     const f=chunk.feature;
     if(!f||Math.abs(f.x-p.x)>200||Math.abs(f.y-p.y)>200)continue;
     const d=dist(f,p);
-    if(d>f.r+105||blockedBy(p,f,walls))continue;
+    if(d>f.r+47||blockedBy(p,f,walls))continue;
     if(d<nearest){near=chunk;nearest=d;}
     if(d>f.r)continue;
     // 跃潮带只响应主动顺向输入，原地站立、逆向走和闪避不会被强制推动。
