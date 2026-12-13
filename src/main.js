@@ -28,6 +28,7 @@ import { actives as normalArts, schools, recipes, ACTIVE_SLOTS, PASSIVE_SLOTS, M
 import { url, weaponIcon, passiveIcon, weaponModels, effectsArt } from './data/art.js';
 import { heroes, DEFAULT_HERO } from './data/heroes.js';
 import { rankNotes } from './data/weapon-ranks.js';
+import { desktopControls } from './ui/desktop.js';
 import { Input, battleKey } from './ui/input.js';
 import { Sound } from './ui/sound.js';
 import { damageReport } from './ui/damage-report.js';
@@ -40,7 +41,11 @@ const save=readSave();
 let setupDraft={hero:DEFAULT_HERO,weapon:heroes[DEFAULT_HERO].weapon},setupStage='';
 let game, renderer, raf=0, previous=0, dialogType='', options=[], chestTimer=0, noticeTimer=0, slotKey='';
 const rotate=get('rotate-screen'), coarse=matchMedia('(pointer: coarse)');
-const input=new Input(get('joystick'),get('touch-dash'),()=>game?.status==='running'&&!overlay.open&&!rotate.open);
+const battleActive=()=>game?.status==='running'&&!overlay.open&&!rotate.open;
+addEventListener('keydown',skipReveal,true);
+const input=new Input(get('joystick'),get('touch-dash'),battleActive);
+const desktop=desktopControls(get('arena'),get('battle-keys'),battleActive,input);
+input.resetDesktop=desktop.reset;
 const icon=id=>'<svg aria-hidden="true"><use href="#i-'+id+'"/></svg>';
 const action=(name,text,style='primary')=>'<button class="'+style+'" data-action="'+name+'">'+text+'</button>';
 const timeText=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(Math.floor(n%60)).padStart(2,'0');
@@ -63,20 +68,13 @@ function modal(type,title,content,dismiss=true){
   dialogBody.querySelector(type==='choice'?'[data-option]':'button:not(:disabled)')?.focus({preventScroll:true});
   if(type!=='upgrade'||!overlay.querySelector('.learned'))overlay.scrollTop=0;
 }
-const arena=get('arena');
-function focusBattle(){
-  if(!field.hidden&&!overlay.open&&!rotate.open&&game?.status==='running'){
-    arena.focus({preventScroll:true});
-  }
-}
-arena.addEventListener('pointerdown',focusBattle);
 function closeModal(){
   cancelDraft();
   clearTimeout(chestTimer);
   dialogType='';
   if(overlay.open)overlay.close();
   // 选牌、传送等会在关闭窗口后同步恢复战斗状态。
-  queueMicrotask(focusBattle);
+  queueMicrotask(desktop.focus);
 }
 function saveUi(){
   get('seeds').textContent=save.seeds;
@@ -313,7 +311,6 @@ function hud(){
 // 特写只冻结模拟，绝不从 15 秒真伤窗口或首领预警倒计时中扣除。
 function skipReveal(){hideReveal();if(game)game.crownReveal=null;}
 addEventListener('pointerdown',skipReveal,true);
-addEventListener('keydown',skipReveal,true);
 function loop(now){
   raf=0;
   if(!game||!renderer)return;
@@ -323,7 +320,7 @@ function loop(now){
   const reveal=game.crownReveal==null||renderer.motion.matches?1:Math.max(0,(now-game.crownReveal)/820);
   if(reveal>=1){
     game.crownReveal=null;
-    if(dt>0&&game.status==='running'&&!overlay.open)game.step(dt,input.read(),renderer.size);
+    if(dt>0&&battleActive())desktop.step(game,renderer,dt);
     hideReveal();
     renderer.draw(game);
   }else showReveal(renderer,reveal);
@@ -480,6 +477,7 @@ const actions={
   sound:()=>{
     sound.toggle();
     soundUi();
+    if(battleActive())desktop.focus();
   }
 };
 document.addEventListener('click',event=>{

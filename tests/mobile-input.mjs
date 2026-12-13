@@ -24,7 +24,7 @@ let active=true;
 const input=new Input(stick,dash,()=>active);
 function fire(target,type,pointerId=1,clientX=100,clientY=200,extra={}){
   const e={target,type,pointerId,clientX,clientY,pointerType:'touch',button:0,
-    preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;},...extra};
+    preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;},...extra};
   win.send(e);
   if(target!==win)target.send(e);
   if(type==='pointerdown'&&target!==field)field.send(e);
@@ -106,6 +106,10 @@ press({key:'a'});fire(win,'pagehide');still();
 for(const extra of [{altKey:true},{metaKey:true},{ctrlKey:true},{target:{tagName:'INPUT'}},{target:{isContentEditable:true}}]){
   assert(!press({key:'s',...extra}).prevented);still();
 }
+const keyboardTarget={tagName:'INPUT',id:'battle-keys'};
+assert(press({key:'d',target:keyboardTarget}).stopped);
+assert.equal(input.read().x,1);
+press({key:'d',target:keyboardTarget},'keyup');still();
 active=false;
 assert(!press({code:'KeyD'}).prevented);active=true;still();
 press({key:' '});assert(input.read().dash);still();

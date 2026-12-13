@@ -27,7 +27,8 @@ export function battleKey(e){
 }
 export function shortcutBlocked(e){
   const t=e.target;
-  return e.ctrlKey||e.altKey||e.metaKey||t?.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(t?.tagName);
+  return e.ctrlKey||e.altKey||e.metaKey||t?.isContentEditable||
+    (['INPUT','TEXTAREA','SELECT'].includes(t?.tagName)&&t.id!=='battle-keys');
 }
 
 export class Input {
@@ -43,7 +44,7 @@ export class Input {
       if(!code||code==='KeyE'||code==='Escape')return;
       event.preventDefault();
       // 在窗口捕获阶段消费战斗按键，避免文档层的媒体快捷键同时响应。
-      event.stopPropagation();
+      event.stopImmediatePropagation();
       if(code==='Space'){
         if(!event.repeat)this.dash=true;
         return;
@@ -53,7 +54,7 @@ export class Input {
       this.keys.add(code);
     },true);
     addEventListener('keyup',event=>{
-      if(this.keys.delete(battleKey(event))&&active()&&!shortcutBlocked(event))event.stopPropagation();
+      if(this.keys.delete(battleKey(event))&&active()&&!shortcutBlocked(event))event.stopImmediatePropagation();
     },true);
     for(const type of ['blur','pagehide'])addEventListener(type,()=>this.clear());
     document.addEventListener('visibilitychange',()=>{if(document.hidden)this.clear();});
@@ -124,6 +125,7 @@ export class Input {
     release(this.button,id);
   }
   clear(){
+    this.resetDesktop?.();
     this.keys.clear();this.taps.clear();this.resetStick();this.resetDash();
     this.dash=false;this.dashTap=false;
   }
