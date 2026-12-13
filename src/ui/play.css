@@ -816,6 +816,20 @@ dialog{background:radial-gradient(ellipse at 12% 0,#24506a80,transparent 58%),li
 #hud:has(#condition:not([hidden])) #royal-note{top:calc(var(--subtop,5.6em) + 2.3em)}
 @media(max-width:610px){#hud #royal-note{font-size:clamp(9px,1.88vw,10.5px);padding-inline:.38em}}
 
+/* 桌面键盘焦点和实际移动反馈。只让键盘控件接收点击，其余提示不遮挡战场。 */
+#hud .desktop-controls{white-space:nowrap;border-radius:1.3em}
+#battle-keys{
+  pointer-events:auto;cursor:pointer;appearance:none;user-select:none;caret-color:transparent;
+  font:700 .94em/1.4 system-ui;text-align:center;vertical-align:middle;
+  width:5.6em;padding:.22em .18em;border-radius:.55em;
+  color:#ffdc99;background:#102138;border:1px solid #dfa95e;outline:none;
+}
+#battle-keys:focus{background:#112d43;color:#c8f6ff;border-color:#75d5ea;box-shadow:0 0 0 2px #70d8fb23}
+#battle-keys[data-state=moving]{color:#062d2b;background:#81f2d1;border-color:#d0ffde}
+#battle-keys[data-state=blocked]{color:#3a2408;background:#ffc66b;border-color:#fff1bd}
+.desktop-controls .mouse-tip{display:block;font-size:.86em;letter-spacing:.055em;color:#b9d7e2;text-align:right;padding:.12em .4em 0}
+@media(max-height:480px),(max-width:800px){.desktop-controls .mouse-tip{display:none}}
+
 /* 触屏横屏菜单。短屏限制竖向占用，地图可滚动，整备时保留右侧操作区。 */
 @media (orientation:landscape){
   .touch-layout button,.touch-layout select{-webkit-tap-highlight-color:transparent;touch-action:manipulation}

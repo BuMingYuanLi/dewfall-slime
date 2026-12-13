@@ -16,7 +16,7 @@
   
   
   
-<link rel="stylesheet" href="./src/ui/play.css"><link rel="modulepreload" href="./src/engine/play.js?k=wasd1"></head>
+<link rel="stylesheet" href="./src/ui/play.css?k=focus2"><link rel="modulepreload" href="./src/engine/play.js?k=focus2"></head>
 <body>
   <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c1 5.5 4 8.4 9.5 9.5-5.5 1.1-8.5 4-9.5 9.5C11 16 8 13.1 2.5 12 8 10.9 11 8 12 2.5Z"/><path d="M12 8v8m-4-4h8"/></symbol>
@@ -76,7 +76,7 @@
           <div id="skill-slots" aria-label="武器装备槽"></div>
           <div class="passive-loadout"><span id="passive-count">被动 0/5</span><div id="passive-slots" aria-label="被动技能槽"></div></div>
         </div>
-        <span class="desktop-controls"><kbd>WASD</kbd> 移动 <kbd>Esc</kbd> 暂停 <span class="dash-status"><svg><use href="#i-dash"/></svg><kbd>空格</kbd> <b id="dash-text">闪避</b></span></span>
+        <span class="desktop-controls"><input type="text" readonly id="battle-keys" aria-label="键盘控制，WASD 或方向键移动" title="点击聚焦，按 WASD 或方向键移动" value="WASD" inputmode="none" autocomplete="off" spellcheck="false" tabindex="0"> 移动 <kbd>Esc</kbd> 暂停 <span class="dash-status"><svg><use href="#i-dash"/></svg><kbd>空格</kbd> <b id="dash-text">闪避</b></span><small class="mouse-tip">按住左键移动　右键闪避</small></span>
       </div>
     </div>
     <button type="button" id="crown-skill" hidden aria-label="开启王权，15 秒内造成 1.5 倍真伤" aria-keyshortcuts="E"><svg aria-hidden="true" viewBox="0 0 32 22"><path d="M2 3l8 6 6-9 6 9 8-6-3 14H5zM5 19h22v3H5z"/></svg><b>王权</b><small>15s</small></button>
@@ -94,6 +94,6 @@
     <p>将手机或平板转至横向</p>
     <small>若画面没有旋转，请关闭屏幕旋转锁定</small>
   </dialog>
-  <script type="module" src="./src/engine/play.js?k=wasd1"></script>
+  <script type="module" src="./src/engine/play.js?k=focus2"></script>
 </body>
 </html>
