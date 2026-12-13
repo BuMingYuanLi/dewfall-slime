@@ -1,3 +1,4 @@
+import {usingVoxels,switchModels} from './engine/voxel-core.js';
 import {rushUI} from './ui/gauntlet.js';
 import {showGuide,swordGuide} from './ui/guide.js';
 import {showReveal,hideReveal} from './ui/reveal.js';
@@ -372,6 +373,7 @@ function pause(){
   pausedPanel();
 }
 const stickUI=stickLayout(overlay,field,modal,pausedPanel);
+function modelLabel(){return '战斗模型 · '+(usingVoxels()?'体素':'经典')+'（点击切换）';}
 function pausedPanel(){
   const routes=recipes.filter(r=>game.active.has(r.to)||r.from.some(id=>game.active.has(id))).map(r=>{
     const made=game.active.has(r.to);
@@ -381,7 +383,7 @@ function pausedPanel(){
       (made?' · 已融合':ready?' · 可抽取':'')+'<br>'+parts.join(' ＋ ')+'</span></div>';
   }).join('');
   const target=game.targets.find(e=>e.boss&&!e.dead);
-  modal('pause','冒险暂停',rush.panel(game)+(target?'<p>'+target.name+'　'+resistance(target.type,target)+'</p>':'')+giftList(heroes[game.setup.hero],true,game.level)+bondPanel(game)+relicPanel(game)+damageReport(game)+(game.setup.hero==='yuzu'?'<details class="pause-recipes"><summary>剑术与心法</summary>'+swordGuide()+'</details>':'<details class="pause-recipes"><summary>融合进度</summary>'+routes+'<p>双武器达到五级后，升级时有机会融合。</p></details>')+'<details class="pause-recipes"><summary>声音设置</summary>'+mixer()+'</details><div class="modal-actions">'+action('confirm-leave',game.rush?'放弃连战':'结束冒险','secondary')+stickUI.button+action('resume','继续冒险')+'</div>');
+  modal('pause','冒险暂停',action('model-style',modelLabel(),'secondary')+rush.panel(game)+(target?'<p>'+target.name+'　'+resistance(target.type,target)+'</p>':'')+giftList(heroes[game.setup.hero],true,game.level)+bondPanel(game)+relicPanel(game)+damageReport(game)+(game.setup.hero==='yuzu'?'<details class="pause-recipes"><summary>剑术与心法</summary>'+swordGuide()+'</details>':'<details class="pause-recipes"><summary>融合进度</summary>'+routes+'<p>双武器达到五级后，升级时有机会融合。</p></details>')+'<details class="pause-recipes"><summary>声音设置</summary>'+mixer()+'</details><div class="modal-actions">'+action('confirm-leave',game.rush?'放弃连战':'结束冒险','secondary')+stickUI.button+action('resume','继续冒险')+'</div>');
 }
 function resume(){
   if(!game||game.status!=='paused')return;
@@ -459,6 +461,12 @@ const rush=rushUI({
 });
 const actions={
   ...rush.actions,
+  'model-style':()=>{
+    if(dialogType!=='pause'||game?.status!=='paused')return;
+    switchModels();
+    dialogBody.querySelector('[data-action="model-style"]').textContent=modelLabel();
+    renderer.draw(game);
+  },
   'move-stick':stickUI.open,'save-stick':stickUI.save,'reset-stick':stickUI.reset,
   travel:()=>takePortal(true),stay:()=>takePortal(false),
   mixer:()=>{modal('mixer','声音设置',mixer());soundUi();},

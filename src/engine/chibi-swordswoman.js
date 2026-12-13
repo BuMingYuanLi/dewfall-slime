@@ -1,3 +1,5 @@
+import {usingVoxels} from './voxel-core.js';
+import {drawVoxelDoll} from './voxel-doll.js';
 // 战斗用 Q 版。独立的脸、耳朵、发束和动作，不使用整备头像的图层。
 // 足底到发顶约 49，耳尖约 62，与暮绒等高。判定与刀光仍按世界坐标计算。
 import {shape as s, oval as o, bone as line, plate, ink, sky, gold, ivory, unit} from './figure-ink.js';
@@ -162,33 +164,35 @@ export function drawDoll(view,p,x,y,t,defeat=0){
   if(m.active)drawRoyalSlash(view,m,active);
   c.scale(m.face,1);
   if(defeat){c.globalAlpha*=1-defeat*.83;c.rotate(-defeat*.74);}
-  const hx=shift-.6,hy=-34+bob+breath;
-  const tilt=m.tilt+dash*.15;
-  c.save();c.translate(hx-10,hy-6);c.rotate(.05+wind+breath*.068);
-  plate(c,'chibiTail',-23,-8,30,34,hairKnot);c.restore();
-  c.save();c.translate(shift-5,-17+bob);c.rotate(-.1+wind+breath*.09);
-  plate(c,'chibiHem',-24,-6,34,20,hem);c.restore();
-  stepBoot(c,-1,walk,m);stepBoot(c,1,walk,m);
-  sleeve(c,shift-6,-19+bob,shift-10,-15+bob,m.offX,m.offY);hand(c,m.offX,m.offY);
-  c.save();c.translate(shift*.74,-13+bob);c.rotate(tilt*.77);
-  plate(c,'chibiCoat',-18,-14,36,27,coat);c.restore();
-  c.save();c.translate(hx,hy);c.rotate(.42*tilt+.035*walk-.07*m.wind);
-  for(const i of [-1,1]){
-    c.save();c.translate(i*8,-10);
-    c.rotate(i*(i===1?.46:.31)-wind*.71+.056*breath*i);
-    plate(c,'chibiEar',-7,-22,15,30,ear);c.restore();
-  }
   const blink=!!defeat||!!p.hurt&&p.hurt>.21||(!calm&&!m.active&&time%4.3>4.18);
-  plate(c,blink?'chibiBlink':active?'chibiRoyal':'chibiNormal',-22,-21,44,39,ctx=>face(ctx,active,blink));
-  c.restore();
-  // 剑柄与剑身在抬手时从头后掠过，下压后转到身前，避免劈到自己的眼睛。
-  sleeve(c,7+shift,-19+bob,m.elbowX,m.elbowY,m.gripX,m.gripY);
-  const tx=m.tipX*m.face,ty=m.tipY;
-  if(ty<hy+13&&(m.active||rings?.length)){
-    c.save();c.beginPath();c.rect(-100,-100,200,200);
-    c.moveTo(hx+13,hy+2);c.ellipse(hx,hy+2,13,10,0,0,Math.PI*2);c.clip('evenodd');
-    sword(c,m.gripX,m.gripY,tx,ty,active);c.restore();
-  }else sword(c,m.gripX,m.gripY,tx,ty,active);
+  if(!usingVoxels()||!drawVoxelDoll(c,m,{active,blink,walk,dash,bob,shift,wind,breath},t,!detail)){
+    const hx=shift-.6,hy=-34+bob+breath;
+    const tilt=m.tilt+dash*.15;
+    c.save();c.translate(hx-10,hy-6);c.rotate(.05+wind+breath*.068);
+    plate(c,'chibiTail',-23,-8,30,34,hairKnot);c.restore();
+    c.save();c.translate(shift-5,-17+bob);c.rotate(-.1+wind+breath*.09);
+    plate(c,'chibiHem',-24,-6,34,20,hem);c.restore();
+    stepBoot(c,-1,walk,m);stepBoot(c,1,walk,m);
+    sleeve(c,shift-6,-19+bob,shift-10,-15+bob,m.offX,m.offY);hand(c,m.offX,m.offY);
+    c.save();c.translate(shift*.74,-13+bob);c.rotate(tilt*.77);
+    plate(c,'chibiCoat',-18,-14,36,27,coat);c.restore();
+    c.save();c.translate(hx,hy);c.rotate(.42*tilt+.035*walk-.07*m.wind);
+    for(const i of [-1,1]){
+      c.save();c.translate(i*8,-10);
+      c.rotate(i*(i===1?.46:.31)-wind*.71+.056*breath*i);
+      plate(c,'chibiEar',-7,-22,15,30,ear);c.restore();
+    }
+    plate(c,blink?'chibiBlink':active?'chibiRoyal':'chibiNormal',-22,-21,44,39,ctx=>face(ctx,active,blink));
+    c.restore();
+    // 剑柄与剑身在抬手时从头后掠过，下压后转到身前，避免劈到自己的眼睛。
+    sleeve(c,7+shift,-19+bob,m.elbowX,m.elbowY,m.gripX,m.gripY);
+    const tx=m.tipX*m.face,ty=m.tipY;
+    if(ty<hy+13&&(m.active||rings?.length)){
+      c.save();c.beginPath();c.rect(-100,-100,200,200);
+      c.moveTo(hx+13,hy+2);c.ellipse(hx,hy+2,13,10,0,0,Math.PI*2);c.clip('evenodd');
+      sword(c,m.gripX,m.gripY,tx,ty,active);c.restore();
+    }else sword(c,m.gripX,m.gripY,tx,ty,active);
+  }
   if(active){c.scale(.57,.53);emberFeet(c,time,calm);}
   c.restore();
   if(active&&age<1.04){
