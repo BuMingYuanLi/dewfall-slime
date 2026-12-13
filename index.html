@@ -16,7 +16,7 @@
   
   
   
-<link rel="stylesheet" href="./src/ui/play.css"><link rel="modulepreload" href="./src/engine/play.js"></head>
+<link rel="stylesheet" href="./src/ui/play.css"><link rel="modulepreload" href="./src/engine/play.js?k=wasd1"></head>
 <body>
   <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c1 5.5 4 8.4 9.5 9.5-5.5 1.1-8.5 4-9.5 9.5C11 16 8 13.1 2.5 12 8 10.9 11 8 12 2.5Z"/><path d="M12 8v8m-4-4h8"/></symbol>
@@ -58,7 +58,7 @@
     </section>
   </main>
   <section id="playfield" hidden aria-label="战斗区域">
-    <canvas id="arena" aria-label="战斗画面"></canvas>
+    <canvas id="arena" tabindex="-1" aria-label="战斗画面，WASD 或方向键移动，空格闪避"></canvas>
     <div id="hud">
       <div class="hud-head">
         <div class="hud-vital"><figure><img id="hud-portrait" src="./assets/actors/player/slime.png" alt=""></figure><div><b id="level">Lv. 1</b><span id="health-text">125 / 125</span><div class="health"><div id="health-fill"></div></div><div class="xp-strip" aria-label="经验"><div id="xp-fill"></div></div></div></div>
@@ -94,6 +94,6 @@
     <p>将手机或平板转至横向</p>
     <small>若画面没有旋转，请关闭屏幕旋转锁定</small>
   </dialog>
-  <script type="module" src="./src/engine/play.js"></script>
+  <script type="module" src="./src/engine/play.js?k=wasd1"></script>
 </body>
 </html>

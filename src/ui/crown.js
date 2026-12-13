@@ -1,3 +1,4 @@
+import {battleKey,shortcutBlocked} from './input.js';
 import {BREAK_AT,STAGGER} from '../engine/poise.js';
 import {whirlPercent} from '../data/whirl.js';
 import {awakenSword,SWORD_COOLDOWN,SWORD_DURATION} from '../engine/citrus.js';
@@ -83,7 +84,7 @@ export function crownSkill(button,active,sound){
   });
   button.addEventListener('click',e=>{e.stopPropagation();if(!e.detail)use();});
   window.addEventListener('keydown',e=>{
-    if(e.code!=='KeyE'||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(battleKey(e)!=='KeyE'||e.repeat||shortcutBlocked(e))return;
     if(active()?.setup.hero==='yuzu'){e.preventDefault();use();}
   });
   return update;
