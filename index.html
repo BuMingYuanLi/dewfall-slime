@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c1512">
+  <meta name="description" content="一只蓝色史莱姆闯入回声森林。移动、闪避，带着自动施放的法术活到黎明。">
+  <title>露鸣之森 · DEWDROP WILD</title>
+  <link rel="icon" href="./assets/actors/player/slime.png">
+  <link rel="stylesheet" href="./src/ui/style.css">
+  <link rel="stylesheet" href="./src/ui/moon.css">
+  <link rel="stylesheet" href="./src/ui/rewards.css">
+  <link rel="stylesheet" href="./src/ui/landscape.css">
+  <link rel="stylesheet" href="./src/ui/firefly.css">
+  <link rel="stylesheet" href="./src/ui/battle.css">
+  <link rel="stylesheet" href="./src/ui/mobile-menu.css">
+  <link rel="stylesheet" href="./src/ui/mobile-battle.css">
+  <link rel="stylesheet" href="./src/ui/gauntlet.css">
+</head>
+<body>
+  <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c1 5.5 4 8.4 9.5 9.5-5.5 1.1-8.5 4-9.5 9.5C11 16 8 13.1 2.5 12 8 10.9 11 8 12 2.5Z"/><path d="M12 8v8m-4-4h8"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6v15m0-15c-3-3-6-4-10-3v15c4-1 7 0 10 3 3-3 6-4 10-3V3c-4-1-7 0-10 3Z"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zm5 4 5 6m0-6-5 6"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 16C3 7 10 5 20 4c0 9-2 16-11 15m-5 2 11-11"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+    <symbol id="i-mix" viewBox="0 0 24 24"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
+    <symbol id="i-dash" viewBox="0 0 24 24"><path d="m13 3-8 11h7l-1 7 8-11h-7Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
+  <main id="home">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-art"></div><div class="hero-grain"></div>
+      <div class="hero-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="top-tools">
+        <button class="currency" data-action="records"><img src="./assets/ui/talents/harvest.png" alt="">生存榜</button>
+        <button class="currency" data-action="upgrade" aria-label="林种与永久升级"><img src="./assets/ui/talents/seed.png" alt=""><b id="seeds">0</b> 林种</button>
+        <button class="icon-button" data-action="mixer" aria-label="声音设置"><svg><use href="#i-mix"/></svg></button>
+        <button class="icon-button sound-toggle" data-action="sound" aria-label="开启声音"><svg><use href="#i-mute"/></svg></button>
+      </div>
+      <div class="hero-copy">
+        <h1 id="title" aria-label="露鸣之森"><img src="./assets/ui/camp/title.png" alt="露鸣之森"></h1>
+        <div class="eyebrow"><span></span>DEWDROP WILD<span></span></div>
+        <div class="hero-actions">
+          <div class="modes"><button class="primary" data-action="stages"><svg><use href="#i-play"/></svg>开始游戏</button><button class="secondary" data-action="endless">∞ 无尽模式</button></div>
+          <div class="camp-links">
+            <button data-action="upgrade"><img src="./assets/ui/talents/sprout.png" alt="">永久升级</button>
+            <button data-action="guide"><img src="./assets/ui/talents/book.png" alt="">冒险图鉴</button>
+          </div>
+        </div>
+      </div>
+      <footer class="forest-foot"><span><kbd>WASD</kbd> 移动　 <kbd>空格</kbd> 闪避　 <kbd>Esc</kbd> 暂停</span><span><svg><use href="#i-map"/></svg> 林间营地</span></footer>
+    </section>
+  </main>
+  <section id="playfield" hidden aria-label="战斗区域">
+    <canvas id="arena" aria-label="战斗画面"></canvas>
+    <div id="hud">
+      <div class="hud-head">
+        <div class="hud-vital"><figure><img id="hud-portrait" src="./assets/actors/player/slime.png" alt=""></figure><div><b id="level">Lv. 1</b><span id="health-text">125 / 125</span><div class="health"><div id="health-fill"></div></div><div class="xp-strip" aria-label="经验"><div id="xp-fill"></div></div></div></div>
+        <div class="wave-panel"><span id="phase">林缘</span><strong id="time">00:00</strong><small id="boss-count">首领 0 / 5</small><small id="next-alert"></small></div>
+        <div class="hud-tools"><span id="kill-count" title="击败数">✦ 0</span><button class="icon-button sound-toggle" data-action="sound" aria-label="开启声音"><svg><use href="#i-mute"/></svg></button><button class="icon-button" data-action="pause" aria-label="暂停"><svg><use href="#i-pause"/></svg></button></div>
+      </div>
+      <small id="royal-note" role="status" aria-live="polite" hidden></small>
+      <small id="condition" hidden></small>
+      <small id="field-hint" hidden></small>
+      <div id="incoming" role="status" hidden></div>
+      <div id="boss-bar" hidden><strong id="boss-name"></strong><b id="boss-percent"></b><small id="boss-guard"></small><div><i id="boss-fill"></i></div><span id="poise-meter" aria-hidden="true"><em></em></span></div>
+      <div id="notice" role="status" hidden><strong></strong><small></small></div>
+      <div class="hud-foot">
+        <div class="loadout">
+          <div id="skill-slots" aria-label="武器装备槽"></div>
+          <div class="passive-loadout"><span id="passive-count">被动 0/5</span><div id="passive-slots" aria-label="被动技能槽"></div></div>
+        </div>
+        <span class="desktop-controls"><kbd>WASD</kbd> 移动 <kbd>Esc</kbd> 暂停 <span class="dash-status"><svg><use href="#i-dash"/></svg><kbd>空格</kbd> <b id="dash-text">闪避</b></span></span>
+      </div>
+    </div>
+    <button type="button" id="crown-skill" hidden aria-label="开启王权，15 秒内造成 1.5 倍真伤" aria-keyshortcuts="E"><svg aria-hidden="true" viewBox="0 0 32 22"><path d="M2 3l8 6 6-9 6 9 8-6-3 14H5zM5 19h22v3H5z"/></svg><b>王权</b><small>15s</small></button>
+    <div class="touch-ui" aria-label="触屏操作">
+      <div id="joystick" tabindex="0" aria-label="移动摇杆"><i></i></div>
+      <button id="touch-dash" aria-label="闪避"><svg><use href="#i-dash"/></svg><small>闪避</small></button>
+    </div>
+  </section>
+  <dialog id="overlay" aria-labelledby="dialog-title">
+    <div id="dialog-body"></div>
+  </dialog>
+  <dialog id="rotate-screen" aria-labelledby="rotate-title">
+    <div class="device"><img src="./assets/actors/player/slime.png" alt=""></div>
+    <h2 id="rotate-title">请横屏游玩</h2>
+    <p>将手机或平板转至横向</p>
+    <small>若画面没有旋转，请关闭屏幕旋转锁定</small>
+  </dialog>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

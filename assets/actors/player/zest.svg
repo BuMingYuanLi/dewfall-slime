@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <radialGradient id="jelly" cx=".42" cy=".35" r=".68">
+      <stop stop-color="#ffffd9"/><stop offset=".58" stop-color="#f7eb4f"/>
+      <stop offset=".88" stop-color="#71b32b"/><stop offset="1" stop-color="#f7eb4f"/>
+    </radialGradient>
+    <linearGradient id="gloss" x2=".1" y2="1">
+      <stop stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <g id="eye">
+      <ellipse rx="6.7" ry="9.8" fill="#131734"/>
+      <ellipse cy="5.7" rx="3.8" ry="2.2" fill="#f7eb4f"/>
+      <circle cx="-1.5" cy="-4" r="2.7" fill="#fff"/>
+    </g>
+  </defs>
+  <path d="M7 90Q10 68 34 50Q48 39 54 23Q60 13 69 23Q75 37 97 48Q116 61 122 91C127 116 102 123 65 123C29 123 3 117 7 90Z" fill="url(#jelly)" stroke="#19304a" stroke-width="3"/>
+  <path d="M19 78Q27 34 72 42Q99 45 105 65Q54 50 19 78" fill="url(#gloss)"/>
+  <path d="M21 68Q25 60 33 55" stroke="white" stroke-width="6" fill="none"/>
+  <circle cx="16" cy="79" r="3" fill="#fff" opacity=".84"/>
+  <path d="M21 105Q56 124 107 105" fill="none" stroke="#ffffd9" stroke-width="4" opacity=".46"/>
+  <path d="M62 36Q34 40 27 9Q58 8 62 36Z" fill="#6fe659" stroke="#226341" stroke-width="3"/>
+  <path d="M40 19L59 34" stroke="#cfff79" stroke-width="3"/>
+  <g transform="rotate(26 82 29)" stroke-width="3">
+    <circle cx="82" cy="29" r="24" fill="#aace38" stroke="#4a6720"/>
+    <circle cx="82" cy="29" r="19" fill="#ffcd38" stroke="#fff8c8"/>
+    <path d="M82 10V48M63 29H101M69 16L95 42M69 42L95 16" stroke="#fff8c8"/>
+  </g>
+  <ellipse cx="26" cy="94" rx="8" ry="4" fill="#ff84a0" opacity=".75"/>
+  <ellipse cx="102" cy="94" rx="8" ry="4" fill="#ff84a0" opacity=".75"/>
+  <use href="#eye" x="42" y="82"/><use href="#eye" x="86" y="82"/>
+  <path d="M55 91Q59 97 64 91Q69 97 73 91" stroke="#22213b" stroke-width="3" fill="none"/>
+  <path d="M69 53L56 68H65L60 80L76 63H67Z" fill="#fffafb" stroke="#e9a624" stroke-width="1.8"/>
+</svg>

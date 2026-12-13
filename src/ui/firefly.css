@@ -1,0 +1,108 @@
+/* 萤灯主题。沿用横屏安全区与触摸热区，视觉层独立于战斗尺寸。 */
+:root{--gold:#ffda90;--paper:#fff6dd;--green:#95ebdc;--gilt:#dfb76885;--night:#07192b;--jade:#113344}
+.hero-art{background-image:url("../../assets/cover/night-garden.webp");background-position:50% 54%}
+.hero-grain{background:linear-gradient(90deg,#010e2070,transparent 50%),linear-gradient(0deg,#010b1c9e,transparent 22%)}
+.hero-copy{left:22.5%;width:min(34vw,63dvh)}
+.hero h1 img{filter:sepia(.48) saturate(1.8) drop-shadow(0 3px 14px #f1c47525)}
+.eyebrow{color:#f2cb86;letter-spacing:.39em;font-weight:500}
+.frame{border-color:#dfbc7459;border-radius:3.6vmin}
+.hero-motes i{animation:glimmer 5s infinite alternate ease-in-out;width:4px;height:4px;background:#fff7c7;box-shadow:0 0 4px #ffb536,0 0 14px 3px #ffbf3b}
+@keyframes glimmer{0%{opacity:.14;transform:translate(-8px,9px) scale(.6)}50%{opacity:1}100%{opacity:.3;transform:translate(17px,-21px)}}
+.hero-actions{gap:clamp(11px,2.25dvh,30px)}
+.hero .modes{width:100%;gap:4%}
+.hero .modes button{letter-spacing:.09em;font-weight:700}
+.hero .modes .primary,.primary{border-color:#fff0b1;background:linear-gradient(174deg,#fff2c8,#ffda87 64%,#ecab53);box-shadow:inset 0 0 0 3px #b17430,inset 0 0 0 4px #ffeabe,0 3px 0 #694224,0 5px 22px #de9d413d}
+.hero .modes .secondary,.secondary,.currency,.icon-button,.camp-links button{background:linear-gradient(145deg,#193c50e8,#051627f0);box-shadow:inset 0 0 0 3px #07182aa6,0 5px 16px #0105146e;border-color:#caa368}
+.camp-links{width:94%;gap:4%}
+.camp-links button{background:#04132496;border-color:#a8d9ea52;color:#e1f4f8;box-shadow:none}
+.top-tools{gap:.72em}
+.forest-foot{color:#ffedc6b5}
+@media(min-aspect-ratio:21/10){.hero-art{background-size:auto 122%;background-position:right 47%}.hero-grain{background:linear-gradient(90deg,#040d1d calc(100vw - 214dvh),transparent calc(100vw - 173dvh))}}
+@media(max-aspect-ratio:7/5){.hero-copy{width:40%;left:23.5%}.hero-art{background-position:37% center}}
+@media(max-height:570px){.hero .modes button{letter-spacing:0}.top-tools .currency{padding:0 .68em;gap:.22em}.hero h1{width:91%;margin:auto}.hero-actions{margin-top:3.5dvh}.hero .modes,.camp-links{width:97%}}
+@media(max-width:680px) and (orientation:landscape){.top-tools .currency img{width:1.4em}.top-tools{font-size:11px}.hero .modes{gap:6px}}
+dialog::backdrop{background:#010a18b8;backdrop-filter:blur(7px)}
+dialog{background:radial-gradient(ellipse at 12% 0,#24506a80,transparent 58%),linear-gradient(150deg,#0d2338,#071427 82%);box-shadow:0 24px 90px #000b,inset 0 0 0 4px #051527,inset 0 0 0 5px #e7bb6f4f;border-color:#e7bb6fc9}
+.modal-head{border-image:linear-gradient(90deg,#eabc7a85,#eabc7a30,transparent) 1;color:#ffe1a4}
+.modal-head h2{letter-spacing:.1em}
+.modal-head img{filter:drop-shadow(0 0 6px #ffd27840)}
+.modal p,.modal li,.option .option-desc,.armory-entry small,.draft-head{color:#c6dce9}
+.modal-head .icon-button{border-color:#cbb47e70;background:#0d2539;box-shadow:none}
+#overlay[data-type=stages]{width:min(91vw,110dvh,1200px)}
+.stage-card{isolation:isolate;border-color:#e7c98170;background:#071628;box-shadow:inset 0 0 0 3px #161b25;transition:transform .23s,border-color .23s}
+.stage-card:before,.stage-card:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
+.stage-card:before{background:var(--chapter-cover) 64% center/cover;transition:transform .55s ease}
+.stage-card:after{background:linear-gradient(0deg,#031021fc,transparent 77%),linear-gradient(90deg,#02132899,transparent 83%)}
+.stage-card small{font:600 .79em Georgia,var(--serif);color:#ffdb91;letter-spacing:.14em}
+.stage-card span{color:#d8ecf5}
+.stage-card strong,.stage-card span,.stage-card small{text-shadow:0 2px 4px #031427}
+.stage-card svg{color:var(--gold)}
+.stage-card:is(:hover,:focus-visible):before{transform:scale(1.07)}
+.stage-card:is(:hover,:focus-visible){border-color:#ffe2a1;transform:translateY(-2px)}
+@media(min-height:571px){.stage-card{min-height:min(28dvh,347px)}.stage-card strong{font-size:clamp(24px,2.35vw,41px)}}
+@media(max-height:570px){#overlay[data-type=stages]{width:min(93vw,169dvh,860px)}}
+.hero-card,.armory-entry,.starter-passive,.starter-weapon,.results div,.dmg-summary,.dmg-rows thead th,.starter-weapon select,.book-tabs button,.redraw{background:#0a2034;border-color:#86acc448}
+.hero-card{background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--hero-color) 12%,transparent),transparent 72%),#0b2034;transition:background .23s,border-color .23s}
+.hero-card[aria-pressed=true]{background:radial-gradient(ellipse at 50% 15%,color-mix(in srgb,var(--hero-color) 36%,transparent),transparent 80%),#11273b;border-color:var(--hero-color);box-shadow:inset 0 0 0 3px #041626,inset 0 0 0 4px color-mix(in srgb,var(--hero-color) 39%,transparent)}
+.hero-card img,.starter-passive img{filter:drop-shadow(0 5px 3px #020c19a6)}
+.talent{background:radial-gradient(ellipse at top left,#19425a,#091e32 75%);border-color:var(--gilt)}
+.option{background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--accent) 18%,transparent),transparent 72%),#0a1d31;border-color:color-mix(in srgb,var(--accent) 46%,#081a32)}
+.option:is(:hover,:focus-visible){background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--accent) 28%,transparent),transparent 82%),#112943;outline-color:var(--accent)}
+.option .tier{font-weight:600;letter-spacing:.05em}
+@media(min-height:571px) and (min-width:761px){
+ #overlay[data-type=choice]{width:min(90vw,clamp(765px,57vw,1160px))}
+ .option{padding:1.15em;gap:.64em;min-height:15.2em;align-items:center;text-align:center}
+ .option .glyph{display:grid;place-items:center;width:4.8em;height:3.2em;background:radial-gradient(ellipse,color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%)}
+ .option .glyph img{width:2.5em;height:2.5em}
+ .option .option-desc{font-size:.91em}
+ .route{justify-content:center;text-align:left;font-size:.8em}
+ .redraw{min-height:42px}
+}
+.touch-layout .modal-actions{background:linear-gradient(transparent,#08192b 17%)}
+.hud-vital,.wave-panel,.hud-tools span,#boss-bar,.slot,.passive-loadout,#notice{background:linear-gradient(155deg,#13354be8,#061328ea);border-color:#dcb97591}
+.hud-vital,.wave-panel,#boss-bar{box-shadow:inset 0 0 0 2px #040f215e,0 3px 13px #0005}
+.health div{background:linear-gradient(90deg,#23b8b7,#91ffcd)}
+.xp-strip div{background:linear-gradient(90deg,#4186dd,#7bf1ff);box-shadow:0 0 9px #52eaff}
+#boss-bar i{background:linear-gradient(90deg,#ba354f,#ff9750 74%,#ffdc7c)}
+#boss-bar div{position:relative}
+#boss-bar div:after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:#2c111b}
+#notice{border-inline:0;border-radius:0;border-image:linear-gradient(90deg,transparent,#ffcd73,transparent) 1;background:linear-gradient(90deg,transparent,#06172bee 16% 84%,transparent);padding-inline:3em}
+#overlay[data-type=mixer]{width:min(510px,90vw)}
+.mix-panel{display:grid;gap:1em;padding:.7em .3em}
+.mix-panel label{display:grid;grid-template-columns:5em 1fr 3em;align-items:center;gap:.6em;color:#ffe5b4}
+.mix-panel input{accent-color:#f5cc80;width:100%;margin:0;min-width:0;height:30px;cursor:pointer;touch-action:pan-y}
+.mix-panel output{color:#a6eadd;font-variant-numeric:tabular-nums;text-align:right}
+.mix-panel button{justify-self:center;min-width:9em}
+@media(max-height:450px){.mix-panel{gap:.45em}.mix-panel button{min-height:36px}}
+/* 桌面和平板整备页，与手机保持同样的角色排列。 */
+@media(min-height:571px) and (min-width:760px){
+ #overlay[data-type=setup]{width:min(92vw,110dvh,1160px);max-height:95dvh}
+ #overlay[data-type=setup] .modal{display:grid;grid-template-columns:49% minmax(0,1fr);gap:clamp(8px,1.2dvh,22px) 2.5%}
+ [data-type=setup] .modal-head{grid-area:1/1/2/3;margin:0}
+ [data-type=setup] .modal-head+p{grid-area:1/2;align-self:center;text-align:right;margin:0 56px .85em 0;color:var(--gold);pointer-events:none}
+ [data-type=setup] .hero-roster{grid-area:2/1/5/2;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:1fr}
+ [data-type=setup] .hero-card{align-content:center;padding:1dvh .2em;gap:.35em;font-size:clamp(14px,1.2vw,23px)}
+ [data-type=setup] .hero-card img{width:100%;height:clamp(33px,7.1dvh,98px)}
+ [data-type=setup] .starter-passive,[data-type=setup] .starter-weapon{margin:0;padding:1em;gap:1em;font-size:clamp(14px,1.12vw,20px)}
+ [data-type=setup] .starter-passive strong{color:#ffdf9a;font:700 1.22em var(--serif);line-height:1.8}
+ [data-type=setup] .starter-passive img{width:24%;height:auto;max-height:12dvh;object-fit:contain}
+ [data-type=setup] .starter-weapon img{width:16%;height:auto}
+ [data-type=setup] .starter-weapon small{font-size:.88em;line-height:1.55}
+ [data-type=setup] .modal-actions{margin:0;padding:0;align-self:end;position:static;background:none}
+}
+@media(prefers-reduced-motion:reduce){.hero-motes{display:none}.stage-card:before{transition:none}}
+@media(max-height:570px){
+ .touch-layout #notice strong{font-size:12px}
+ .touch-layout #notice small{margin-top:1px}
+}
+
+
+
+
+
+/* 八个章节按阅读顺序排列。小屏纵向滚动，不压缩触控区域。 */
+@media(min-width:650px){
+  #overlay[data-type=stages] .stage-select{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#overlay[data-type=records] .book-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#overlay[data-type=records] .book-tabs button{padding:.55em .1em}
