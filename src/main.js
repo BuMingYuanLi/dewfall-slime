@@ -28,7 +28,7 @@ import { actives as normalArts, schools, recipes, ACTIVE_SLOTS, PASSIVE_SLOTS, M
 import { url, weaponIcon, passiveIcon, weaponModels, effectsArt } from './data/art.js';
 import { heroes, DEFAULT_HERO } from './data/heroes.js';
 import { rankNotes } from './data/weapon-ranks.js';
-import { Input } from './ui/input.js';
+import { Input, battleKey } from './ui/input.js';
 import { Sound } from './ui/sound.js';
 import { damageReport } from './ui/damage-report.js';
 
@@ -63,11 +63,20 @@ function modal(type,title,content,dismiss=true){
   dialogBody.querySelector(type==='choice'?'[data-option]':'button:not(:disabled)')?.focus({preventScroll:true});
   if(type!=='upgrade'||!overlay.querySelector('.learned'))overlay.scrollTop=0;
 }
+const arena=get('arena');
+function focusBattle(){
+  if(!field.hidden&&!overlay.open&&!rotate.open&&game?.status==='running'){
+    arena.focus({preventScroll:true});
+  }
+}
+arena.addEventListener('pointerdown',focusBattle);
 function closeModal(){
   cancelDraft();
   clearTimeout(chestTimer);
   dialogType='';
   if(overlay.open)overlay.close();
+  // 选牌、传送等会在关闭窗口后同步恢复战斗状态。
+  queueMicrotask(focusBattle);
 }
 function saveUi(){
   get('seeds').textContent=save.seeds;
@@ -314,7 +323,7 @@ function loop(now){
   const reveal=game.crownReveal==null||renderer.motion.matches?1:Math.max(0,(now-game.crownReveal)/820);
   if(reveal>=1){
     game.crownReveal=null;
-    if(game.status==='running'&&!overlay.open)game.step(dt,input.read(),renderer.size);
+    if(dt>0&&game.status==='running'&&!overlay.open)game.step(dt,input.read(),renderer.size);
     hideReveal();
     renderer.draw(game);
   }else showReveal(renderer,reveal);
@@ -351,7 +360,9 @@ async function start(stageId,setup=setupDraft){
   renderer=new Renderer(get('arena'));renderer.resize();
   closeModal();hud();requestFrame();
   sound.play('newMap');
-  notice(stage.name,stage.music?stage.subtitle:'移动并闪避，武器会自动攻击。');
+  const keys='WASD / 方向键移动 · 空格闪避'+(setup.hero==='yuzu'?' · E 王权':'');
+  const tip=document.documentElement.classList.contains('touch-layout')?'移动并闪避，武器会自动攻击。':keys;
+  notice(stage.name,stage.music?stage.subtitle:tip);
 }
 function leave(){
   resetField();sound.sync(null);closeModal();field.hidden=true;home.hidden=false;
@@ -509,7 +520,7 @@ dialogBody.addEventListener('change',event=>{
 });
 overlay.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
 addEventListener('keydown',event=>{
-  if(event.code==='Escape'&&!overlay.open&&game?.status==='running'){event.preventDefault();pause();}
+  if(battleKey(event)==='Escape'&&!overlay.open&&game?.status==='running'){event.preventDefault();pause();}
 });
 // 部分桌面驱动也会报告十点触控。混合设备按最近一次真实指针切换。
 let lastTouch=false;

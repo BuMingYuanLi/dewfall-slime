@@ -24,7 +24,7 @@ let active=true;
 const input=new Input(stick,dash,()=>active);
 function fire(target,type,pointerId=1,clientX=100,clientY=200,extra={}){
   const e={target,type,pointerId,clientX,clientY,pointerType:'touch',button:0,
-    preventDefault(){this.prevented=true;},...extra};
+    preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;},...extra};
   win.send(e);
   if(target!==win)target.send(e);
   if(type==='pointerdown'&&target!==field)field.send(e);
@@ -85,4 +85,28 @@ fire(win,'keydown',0,0,0,{code:'Space'});
 const key=input.read();near(key.x,Math.SQRT1_2);near(key.y,-Math.SQRT1_2);assert(key.dash);
 fire(win,'keydown',0,0,0,{code:'Space',repeat:true});assert(!input.read().dash);
 input.clear();still();
+// 物理键、中文输入法、无 code 的内嵌浏览器、旧版键值与两帧之间的短按。
+const press=(extra,type='keydown')=>fire(win,type,0,0,0,extra);
+for(const [event,x,y] of [
+  [{code:'KeyW',key:'Process',isComposing:true,keyCode:229},0,-1],
+  [{key:'A',code:'Unidentified'},-1,0],[{key:'s'},0,1],[{keyCode:68},1,0],
+  [{key:'ArrowLeft'},-1,0],[{which:38},0,-1]
+]){
+  const down=press(event);assert(down.prevented&&down.stopped);
+  for(let n=0;n<2;n++)assert.deepEqual(input.read(),{x,y,dash:false});
+  press(event,'keyup');still();
+  press(event);press(event,'keyup');
+  assert.deepEqual(input.read(),{x,y,dash:false});still();
+}
+press({key:'W'});press({key:'d'});
+const upRight=input.read();near(upRight.x,Math.SQRT1_2);near(upRight.y,-Math.SQRT1_2);
+press({key:'w'},'keyup');assert.equal(input.read().x,1);
+fire(win,'blur');still();
+press({key:'a'});fire(win,'pagehide');still();
+for(const extra of [{altKey:true},{metaKey:true},{ctrlKey:true},{target:{tagName:'INPUT'}},{target:{isContentEditable:true}}]){
+  assert(!press({key:'s',...extra}).prevented);still();
+}
+active=false;
+assert(!press({code:'KeyD'}).prevented);active=true;still();
+press({key:' '});assert(input.read().dash);still();
 console.log('安卓双指、轻推、边缘起滑、取消、失焦与键盘输入通过。');

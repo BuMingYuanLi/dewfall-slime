@@ -12,20 +12,49 @@ function release(node,id){
 const sizeOf=rect=>Math.min(rect.width,rect.height);
 const accepts=e=>e.pointerType==='touch'||e.button===0;
 
+// 优先读实体键位，输入法可能把 key 改成 Process。部分内嵌浏览器只有 key 或键值。
+const controls=new Map([[87,'KeyW'],[65,'KeyA'],[83,'KeyS'],[68,'KeyD'],[69,'KeyE'],
+  [37,'ArrowLeft'],[38,'ArrowUp'],[39,'ArrowRight'],[40,'ArrowDown'],[32,'Space'],[27,'Escape']]);
+const codes=new Set(controls.values());
+export function battleKey(e){
+  if(codes.has(e.code))return e.code;
+  const key=e.key;
+  if(codes.has(key))return key;
+  if(key==='Spacebar')return 'Space';
+  if(key==='Esc')return 'Escape';
+  if(key?.length===1)return controls.get(key.toUpperCase().charCodeAt(0));
+  return controls.get(e.keyCode||e.which);
+}
+export function shortcutBlocked(e){
+  const t=e.target;
+  return e.ctrlKey||e.altKey||e.metaKey||t?.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(t?.tagName);
+}
+
 export class Input {
   constructor(stick,dash,active){
     this.keys=new Set();
     this.stick=stick;this.button=dash;
     this.x=0;this.y=0;this.dash=false;
     this.pointer=null;this.dashPointer=null;this.dashTap=false;
-    const movement=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'];
+    this.taps=new Set();
     addEventListener('keydown',event=>{
-      if(!active()||!movement.includes(event.code))return;
+      if(!active()||shortcutBlocked(event))return;
+      const code=battleKey(event);
+      if(!code||code==='KeyE'||code==='Escape')return;
       event.preventDefault();
-      this.keys.add(event.code);
-      if(event.code==='Space'&&!event.repeat)this.dash=true;
-    });
-    addEventListener('keyup',event=>this.keys.delete(event.code));
+      // 在窗口捕获阶段消费战斗按键，避免文档层的媒体快捷键同时响应。
+      event.stopPropagation();
+      if(code==='Space'){
+        if(!event.repeat)this.dash=true;
+        return;
+      }
+      // 同一帧内按下又松开的方向键，保留到下一次有效的移动更新。
+      if(!event.repeat&&!this.keys.has(code))this.taps.add(code);
+      this.keys.add(code);
+    },true);
+    addEventListener('keyup',event=>{
+      if(this.keys.delete(battleKey(event))&&active()&&!shortcutBlocked(event))event.stopPropagation();
+    },true);
     for(const type of ['blur','pagehide'])addEventListener(type,()=>this.clear());
     document.addEventListener('visibilitychange',()=>{if(document.hidden)this.clear();});
 
@@ -95,13 +124,14 @@ export class Input {
     release(this.button,id);
   }
   clear(){
-    this.keys.clear();this.resetStick();this.resetDash();
+    this.keys.clear();this.taps.clear();this.resetStick();this.resetDash();
     this.dash=false;this.dashTap=false;
   }
   read(){
-    const key=(...codes)=>Number(codes.some(code=>this.keys.has(code)));
+    const key=(...codes)=>Number(codes.some(code=>this.keys.has(code)||this.taps.has(code)));
     const x=this.x+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft');
     const y=this.y+key('KeyS','ArrowDown')-key('KeyW','ArrowUp');
+    this.taps.clear();
     const dash=this.dash||this.dashTap;
     this.dash=false;this.dashTap=false;
     // 闪避只取方向，不让轻推时的步行速度缩短闪避距离。
