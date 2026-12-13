@@ -1,3 +1,4 @@
+import {bossFrame} from './voxel-boss.js';
 import {eliteAura,eliteMark,pairedBody} from './elite-art.js';
 import {stages} from '../data/stages.js';
 import {monsterTypes} from '../data/monsters.js';
@@ -114,9 +115,10 @@ export function drawCreature(view,e,x,y,size,defeat=0){
   if(!species.has(e.type))return false;
   const c=view.ctx,z=view.zoom,p=view.hero,calm=view.motion.matches;
   const distant=!e.boss&&!e.monsterAction&&!e.action&&!e.maneuver&&p&&((p.x-e.x)**2+(p.y-e.y)**2>310**2||(view.fxDensity??1)<.6);
-  const a=poseOf(e,calm,distant),model=frame(e,a,view.battleTime),boss=e.boss;
+  const a=poseOf(e,calm,distant),boss=e.boss;
   const slack=boss&&!defeat&&e.poise?.left>0?
     (calm?1:Math.min(1,(3-e.poise.left)*6,e.poise.left*4)):0;
+  const model=(boss&&bossFrame(e,a,calm,view.fxDensity??1,slack))||frame(e,a,view.battleTime);
   const hover=e.float?10:monsterTypes[e.type]?.hover||0;
   const lift=Math.min(e.lift||0,Math.max(46,y/z-size*.88-30));
   const altitude=lift+(hover?hover+(calm?0:3*a.breath):0);
